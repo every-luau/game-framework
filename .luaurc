@@ -1,0 +1,16 @@
+{
+  "languageMode": "nonstrict",
+  "aliases": {
+    "client": "./framework/client",
+    "framework": "./framework/shared",
+    "luau": "./framework/packages/luau",
+    "pkg": "./framework/packages/shared",
+    "server": "./framework/server",
+    "serverpkg": "./framework/packages/server",
+    "shared": "./framework/shared",
+    "lest": "./.lest/core",
+    "lunepkg": "./framework/packages/lune",
+    "lune": "~/.lune/.typedefs/0.10.5/",
+    "common": "./framework/shared/Common"
+  }
+}

@@ -1,0 +1,26 @@
+# Secrets. Never commit an Open Cloud key.
+.env
+
+# lpm, rebuilt from lpm.lock on every install
+framework/packages/
+.lpm-patch/
+
+# larvae: cache, derived build project, processed output
+.larvae/
+dist/
+
+# rogen: generated from src/ and base.project.json
+default.project.json
+
+# lest
+.lest/
+
+# rojo
+sourcemap.json
+
+# luau-lsp definitions, fetched by `lpm run typecheck`
+.luau-lsp/
+
+# place file, built only by the release workflow
+*.rbxl
+*.rbxlx

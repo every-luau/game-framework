@@ -1,0 +1,16 @@
+# Written by `lpm run hive sync`; do not edit it by hand.
+# Maps each declaration to the id Roblox gave it, per environment, and parks
+# retired ids so they can be handed out again instead of creating new ones.
+version = 1
+
+[test]
+gamePasses = {}
+badges = {}
+retiredGamePasses = []
+retiredBadges = []
+
+[live]
+gamePasses = {}
+badges = {}
+retiredGamePasses = []
+retiredBadges = []

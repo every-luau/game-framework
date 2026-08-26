@@ -1,0 +1,39 @@
+{
+	"name": "framework",
+	"globIgnorePaths": [
+		"**/*.toml"
+	],
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"$className": "ReplicatedStorage",
+			"Framework": {
+				"$path": "framework/shared"
+			},
+			"Packages": {
+				"$path": "framework/packages/shared"
+			},
+			"LuauPackages": {
+				"$path": "framework/packages/luau"
+			}
+		},
+		"ServerScriptService": {
+			"$className": "ServerScriptService",
+			"Framework": {
+				"$path": "framework/server"
+			},
+			"Packages": {
+				"$path": "framework/packages/server"
+			}
+		},
+		"StarterPlayer": {
+			"$className": "StarterPlayer",
+			"StarterPlayerScripts": {
+				"$className": "StarterPlayerScripts",
+				"Framework": {
+					"$path": "framework/client"
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "JohnnyMorganz.luau-lsp",
+    "AndrewBordis.larvae",
+    "tamasfe.even-better-toml",
+    "jgclark.vscode-todo-highlight",
+    "littensy.charmed-icons"
+  ],
+  "unwantedRecommendations": [
+    "Kampfkarren.selene-vscode",
+    "JohnnyMorganz.stylua"
+  ]
+}

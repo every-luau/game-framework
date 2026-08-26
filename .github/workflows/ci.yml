@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Keep in step with the pins in lpm.toml.
+  LPM_VERSION: v0.5.4
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install lpm
+        run: |
+          mkdir -p "$HOME/.lpm/bin"
+          curl -fsSL -o "$HOME/.lpm/bin/lpm" \
+            "https://github.com/luaupm/lpm/releases/download/${LPM_VERSION}/lpm-linux-x86_64"
+          chmod +x "$HOME/.lpm/bin/lpm"
+          echo "$HOME/.lpm/bin" >> "$GITHUB_PATH"
+
+      - name: Cache tool binaries
+        uses: actions/cache@v4
+        with:
+          path: ~/.lpm/tools
+          key: lpm-tools-${{ runner.os }}-${{ hashFiles('lpm.toml') }}
+
+      # Installs every [tools] pin and runs the postinstall hook, which is what
+      # writes default.project.json from src/ and base.project.json.
+      - name: Install dependencies and tools
+        run: lpm install
+
+      - name: Check formatting
+        run: larvae fmt --check framework/client framework/server framework/shared src lune tests
+
+      - name: Lint
+        run: lpm run lint
+
+      - name: Typecheck
+        run: lpm run typecheck
+
+      # Named explicitly rather than `lpm test`: a suite marked `default = false`
+      # turns itself on whenever $CI is set, and the engine suite runs on the
+      # studio backend, which no Linux runner has.
+      - name: Test
+        run: |
+          lest run unit
+          lest run tools

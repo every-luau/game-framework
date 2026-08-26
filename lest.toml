@@ -1,0 +1,35 @@
+# Suites group spec files and pin them to the backend they run on.
+# `lest` runs every default suite; `lest run <name>` runs one.
+
+[suites.unit]
+include = ["tests/unit/**/*.spec.luau", "tests/*.spec.luau"]
+# backend = "native" (the default): a plain Luau VM with no Roblox globals. The
+# only backend with coverage, and the only one fast enough for watch mode.
+
+[suites.tools]
+include = ["tests/lune/**/*.spec.luau"]
+backend = "lune" # these specs require @lune/*, so they need the real runtime
+
+[suites.engine]
+include = ["tests/engine/**/*.spec.luau"]
+backend = "studio"
+# Off by default locally, on whenever $CI is set. The framework reaches for
+# `game` while its modules load, so anything built on it needs a real engine;
+# there is no honest way to run these on `native`.
+default = false
+
+[settings]
+backend = "native" # default for suites that don't declare one
+timeout_ms = 5000
+workers = 0 # 0 = one per CPU
+
+[coverage]
+exclude = ["**/*.spec.luau", "framework/**/packages/**", "framework/**/luau/**", "dist/**"]
+
+[place]
+# Needed by the engine suite. Both ids are public, not secrets; `file` is what
+# the studio backend launches.
+# universe_id = 0
+# place_id = 0
+file = "build/game.rbxl"
+rojo = "default.project.json"

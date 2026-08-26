@@ -1,0 +1,107 @@
+{
+  "luau-lsp.require.mode": "rojo",
+  "luau-lsp.fflags.enableNewSolver": true,
+  "luau-lsp.completion.imports.stringRequires.enabled": true,
+  "luau-lsp.completion.imports.requireStyle": "alwaysAbsolute",
+  "luau-lsp.completion.imports.ignoreGlobs": [
+    "**/packages/**",
+    "**/luau/**",
+    "dist/**",
+    ".larvae/**"
+  ],
+  "luau-lsp.sourcemap.enabled": true,
+  "luau-lsp.sourcemap.autogenerate": true,
+  "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
+  "luau-lsp.types.robloxSecurityLevel": "PluginSecurity",
+  "luau-lsp.require.directoryAliases": {
+    "@lune/": "~/.lune/.typedefs/0.10.5/"
+  },
+  "luau-lsp.ignoreGlobs": ["**/.lest/**", "**/packages/**", "**/luau/**"],
+  "[luau]": {
+    "editor.defaultFormatter": "AndrewBordis.larvae",
+    "editor.formatOnSave": true
+  },
+  "charmed-icons.associations.folders": {
+    "framework": "folder_builder",
+    "src": "folder_src"
+  },
+  "files.exclude": {
+    ".claude": true,
+    ".gitignore": true,
+    ".larvae": true,
+    ".lest": true,
+    ".luau-lsp": true,
+    ".luaurc": true,
+    ".rogen.json": true,
+    "base.project.json": true,
+    "default.project.json": true,
+    "dist": true,
+    "larvae.toml": true,
+    "lest.toml": true,
+    "lpm.lock": true,
+    "sourcemap.json": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "*": "${basename}.*.${extname}",
+    "init.lua": "*.lua",
+    "init.luau": "*.luau"
+  },
+  "todohighlight.defaultStyle": {
+    "color": "#FFFFFF",
+    "fontWeight": "bold",
+    "backgroundColor": "transparent"
+  },
+  "todohighlight.keywords": [
+    {
+      "text": "TODO:",
+      "regex": {
+        "pattern": "TODO(-\\d+)?:"
+      },
+      "diagnosticSeverity": "information"
+    },
+    {
+      "text": "FIX:",
+      "regex": {
+        "pattern": "FIX(-\\d+)?:"
+      },
+      "diagnosticSeverity": "warning"
+    },
+    {
+      "text": "DEBUG:",
+      "regex": {
+        "pattern": "DEBUG(-\\d+)?:"
+      },
+      "diagnosticSeverity": "warning"
+    },
+    {
+      "text": "CHECK:",
+      "regex": {
+        "pattern": "CHECK(-\\d+)?:"
+      }
+    },
+    {
+      "text": "INFO:",
+      "regex": {
+        "pattern": "INFO(-\\d+)?:"
+      }
+    }
+  ],
+  "todohighlight.include": [
+    "**/*.luau",
+    "**/*.lua",
+    "**/*.toml",
+    "**/*.json",
+    "**/*.md",
+    "**/*.yml"
+  ],
+  "todohighlight.exclude": [
+    "**/dist/**",
+    "**/build/**",
+    "**/.larvae/**",
+    "**/.lest/**",
+    "**/.luau-lsp/**",
+    "**/packages/**",
+    "**/luau/**"
+  ]
+}
