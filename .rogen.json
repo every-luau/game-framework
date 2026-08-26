@@ -1,22 +1,17 @@
 {
-	"source": [
-		"src"
-	],
-	"casing": "PascalCase",
-	"project": "base.project.json",
-	"globIgnorePaths": [
-		"**/*.spec.luau",
-		"**/*.test.luau"
-	],
-	"luau": {
-		"output": "default.project.json",
-		"build": "src"
-	},
-	"aliases": {
-		"Controller": "StarterPlayerScripts",
-		"Service": "ServerScriptService",
-		"Constants": "ReplicatedStorage",
-		"Remotes": "ReplicatedStorage"
-	},
-	"verbatim": true
+  "source": ["features"],
+  "casing": "PascalCase",
+  "project": "base.project.json",
+  "globIgnorePaths": ["**/*.spec.luau", "**/*.test.luau"],
+  "luau": {
+    "output": "default.project.json",
+    "build": "src"
+  },
+  "aliases": {
+    "Controller": "StarterPlayerScripts",
+    "Service": "ServerScriptService",
+    "Constants": "ReplicatedStorage",
+    "Remotes": "ReplicatedStorage"
+  },
+  "verbatim": true
 }

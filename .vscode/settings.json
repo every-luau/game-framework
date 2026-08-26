@@ -22,8 +22,7 @@
     "editor.formatOnSave": true
   },
   "charmed-icons.associations.folders": {
-    "framework": "folder_builder",
-    "src": "folder_src"
+    "features": "folder_builder"
   },
   "files.exclude": {
     ".claude": true,
@@ -57,22 +56,19 @@
       "text": "TODO:",
       "regex": {
         "pattern": "TODO(-\\d+)?:"
-      },
-      "diagnosticSeverity": "information"
+      }
     },
     {
       "text": "FIX:",
       "regex": {
         "pattern": "FIX(-\\d+)?:"
-      },
-      "diagnosticSeverity": "warning"
+      }
     },
     {
       "text": "DEBUG:",
       "regex": {
         "pattern": "DEBUG(-\\d+)?:"
-      },
-      "diagnosticSeverity": "warning"
+      }
     },
     {
       "text": "CHECK:",

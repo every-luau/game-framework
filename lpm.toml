@@ -36,11 +36,11 @@ luau-lsp = "JohnnyMorganz/luau-lsp@1.69.0"
 # framework/client. lpm DELETES AND REBUILDS every one of these folders on each
 # install, so a realm root here wipes the framework. That is not theoretical: it
 # happened on 2026-08-24 and cost every module under framework/shared.
-shared-packages-out = "framework/packages/shared"
-server-packages-out = "framework/packages/server"
-luau-packages-out = "framework/packages/luau"
-lune-packages-out = "framework/packages/lune"
-lute-packages-out = "framework/packages/lute"
+shared-packages-out = "packages/shared"
+server-packages-out = "packages/server"
+luau-packages-out = "packages/luau"
+lune-packages-out = "packages/lune"
+lute-packages-out = "packages/lute"
 
 [dependencies]
 # Ported from the pesde manifest of the previous project. BetterScale and
@@ -109,9 +109,3 @@ place = "rogen build && larvae process && rojo build .larvae/build.project.json 
 # Regenerate the project file and sourcemap after an install, which is exactly
 # when framework/packages/ has just been rebuilt underneath them.
 postinstall = "rogen build && rojo sourcemap default.project.json -o sourcemap.json"
-
-[studio]
-# `lpm studio open` is lpm's own; `lpm start studio` reads .hive.toml instead and
-# is the one wired to your environments.
-# universe = 0
-# place = 0
