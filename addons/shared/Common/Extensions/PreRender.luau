@@ -2,9 +2,5 @@ const Extension = require("@framework/Extension")
 
 const RunService = game:GetService("RunService")
 
---- PreRender(self, deltaTime) - Each frame before rendering. Inline. Client only.
-if RunService:IsServer() then
-	return nil
-end
-
-return Extension.wrapSignal(RunService.PreRender, "PreRender", true)
+--- PreRender(self, deltaTime) - Each frame before rendering. Register on the client only.
+return Extension.wrapSignal(RunService.PreRender, "PreRender", "Inline")

@@ -1,7 +1,7 @@
 input = "."
 output = "dist"
 target = "roblox-string"
-include = ["addons/**/*.luau", "features/**/*.luau", "packages/**/*.luau"]
+include = ["addons/**/*.luau", "bootstrap/**/*.luau", "features/**/*.luau", "packages/**/*.luau"]
 exclude = [
 	".env",
 	".env.*",
@@ -37,6 +37,12 @@ project = "default.project.json"
 addons = "./addons"
 features = "./features"
 packages = "./packages"
+chief = "./packages/shared"
+core = "./packages/shared/core.luau"
+dependencies = "./packages/shared/dependencies.luau"
+lifecycles = "./packages/shared/lifecycles.luau"
+traits = "./packages/shared/traits.luau"
+bin = "./packages/shared/bin.luau"
 
 framework = "./addons/shared"
 shared = "./addons/shared"
@@ -54,6 +60,7 @@ include = [
 	"addons/client/**",
 	"addons/server/**",
 	"addons/shared/**",
+	"bootstrap/**",
 	"features/**",
 	"tests/**",
 ]
@@ -83,6 +90,7 @@ include = [
 	"addons/client/**",
 	"addons/server/**",
 	"addons/shared/**",
+	"bootstrap/**",
 	"features/**",
 	"config/roblox/**",
 	"tests/**",

@@ -1,0 +1,16 @@
+[package]
+name = "chief/lifecycles"
+version = "0.3.0"
+description = "The Lifecycles extension for Chief: binds events to module methods."
+authors = ["ryancundiff", "savruun"]
+repository = "https://github.com/ryancundiff/chief"
+license = "MIT"
+
+[target]
+environment = "shared"
+main = "out/lpm"
+includes = ["out/lpm", "LICENSE", "README.md", "lpm.toml"]
+
+[dependencies.core]
+name = "chief/core"
+version = "^0.2.0"

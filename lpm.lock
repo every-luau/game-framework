@@ -11,6 +11,51 @@ type = "tar-gz"
 url = "https://registry.pesde.daimond113.com/v1/packages/bloxlibs%2Fbetterscale/2.1.0/roblox/archive"
 
 [[package]]
+name = "chief/bin"
+version = "0.2.0"
+environment = "roblox"
+link = "bin"
+index = "https://github.com/luaupm/index"
+type = "tar-gz"
+url = "https://cdn.luaupm.com/chief/bin/0.2.0.tar.gz"
+
+[[package]]
+name = "chief/core"
+version = "0.2.0"
+environment = "roblox"
+link = "core"
+index = "https://github.com/luaupm/index"
+type = "tar-gz"
+url = "https://cdn.luaupm.com/chief/core/0.2.0.tar.gz"
+
+[[package]]
+name = "chief/dependencies"
+version = "0.2.0"
+environment = "roblox"
+link = "dependencies"
+index = "https://github.com/luaupm/index"
+type = "tar-gz"
+url = "https://cdn.luaupm.com/chief/dependencies/0.2.0.tar.gz"
+
+[[package]]
+name = "chief/lifecycles"
+version = "0.3.0"
+environment = "roblox"
+link = "lifecycles"
+index = "https://github.com/luaupm/index"
+type = "tar-gz"
+url = "https://cdn.luaupm.com/chief/lifecycles/0.3.0.tar.gz"
+
+[[package]]
+name = "chief/traits"
+version = "0.2.0"
+environment = "roblox"
+link = "traits"
+index = "https://github.com/luaupm/index"
+type = "tar-gz"
+url = "https://cdn.luaupm.com/chief/traits/0.2.0.tar.gz"
+
+[[package]]
 name = "daily3014/cryptography"
 version = "3.1.3"
 environment = "luau"

@@ -2,9 +2,5 @@ const Extension = require("@framework/Extension")
 
 const RunService = game:GetService("RunService")
 
---- PreAnimation(self, deltaTime) - Each frame before animations advance. Inline. Client only.
-if RunService:IsServer() then
-	return nil
-end
-
-return Extension.wrapSignal(RunService.PreAnimation, "PreAnimation", true)
+--- PreAnimation(self, deltaTime) - Each frame before animations advance. Register on the client only.
+return Extension.wrapSignal(RunService.PreAnimation, "PreAnimation", "Inline")

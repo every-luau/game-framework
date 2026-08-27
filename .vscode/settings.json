@@ -4,8 +4,8 @@
   "luau-lsp.completion.imports.stringRequires.enabled": true,
   "luau-lsp.completion.imports.requireStyle": "alwaysAbsolute",
   "luau-lsp.completion.imports.ignoreGlobs": [
-    "**/packages/**",
-    "**/luau/**",
+    "**/packages/**/.lpm/**",
+    "**/packages/luau/**",
     "dist/**",
     ".larvae/**"
   ],
@@ -14,7 +14,7 @@
   "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
   "luau-lsp.sourcemap.rojoPath": ".editor-bin/rojo.exe",
   "luau-lsp.types.robloxSecurityLevel": "PluginSecurity",
-  "luau-lsp.ignoreGlobs": ["**/.lest/**", "**/packages/**", "**/luau/**"],
+  "luau-lsp.ignoreGlobs": ["**/.lest/**", "**/packages/**/.lpm/**", "**/packages/luau/**"],
 
   "[luau]": {
     "editor.defaultFormatter": "AndrewBordis.larvae",

@@ -1,106 +1,47 @@
+--!strict
 --!native
 --!optimize 2
 
 --[=[
-	Extension
+	Builds lifecycle descriptors accepted by chief/lifecycles.
 
-	Builds Lifecycle descriptors: `{ Method: string, Connect: (fire) -> any, Inline: boolean? }`.
-	`Method` is the name modules should implement (e.g. "OnPlayerAdded"). `Connect` receives a
-	`fire(...)` callback and hooks up whatever should call it - a Roblox event, a timer, anything.
-
-	This module only builds descriptors - looping over a set of modules and calling `fire`'s
-	matching method on each is `Bootstrapper.wire`'s job.
-
-	Example:
-	```lua
-	const Extension = require("@framework/Extension")
-	const Players = game:GetService("Players")
-
-	local PlayerAdded = Extension.new("OnPlayerAdded", function(fire)
-		for _, player in Players:GetPlayers() do
-			task.spawn(fire, player)
-		end
-
-		return Players.PlayerAdded:Connect(fire)
-	end)
-
-	Bootstrapper.wire(modules, PlayerAdded)
-	```
-
-	Shorthands:
-	```lua
-	Extension.wrapSignal(Players.PlayerRemoving, "OnPlayerRemoving")
-	Extension.every(30, "OnAutoSave")
-	```
+	Use these helpers for custom event sources, then pass the returned descriptor to
+	`Lifecycles.new` alongside Chief's built-in lifecycles.
 ]=]
 
---[ Types ]--
-export type Lifecycle = {
-	Method: string,
-	Connect: (fire: (...any) -> ()) -> any,
-	Inline: boolean?,
+const Lifecycles = require("@lifecycles")
+
+export type Dispatch = Lifecycles.Dispatch
+export type Lifecycle = Lifecycles.Lifecycle
+export type SignalLike = {
+	Connect: (self: SignalLike, callback: (...any) -> ()) -> RBXScriptConnection,
 }
 
-export type SignalLike = { Connect: (self: any, callback: (...any) -> ()) -> any }
-
---[ Extension ]--
 local Extension = {}
 
---[=[
-	**Builds** a Lifecycle descriptor. `connect` receives `fire(...)` and hooks it up to
-	whatever should trigger `methodName`. Pass `inline = true` for per-frame lifecycles,
-	where the method should be called directly instead of spawned on the thread pool.
-
-	```luau
-	Extension.new("OnPlayerAdded", function(fire)
-		return Players.PlayerAdded:Connect(fire)
-	end)
-	```
-]=]
-function Extension.new(methodName: string, connect: (fire: (...any) -> ()) -> any, inline: boolean?): Lifecycle
+--- Builds a Chief lifecycle descriptor for a custom event source.
+function Extension.new(
+	methodName: string,
+	connect: (fire: (...any) -> ()) -> RBXScriptConnection?,
+	dispatch: Dispatch?
+): Lifecycle
 	return {
 		Method = methodName,
 		Connect = connect,
-		Inline = inline,
+		Dispatch = dispatch,
 	}
 end
 
---[=[
-	**Builds** a Lifecycle that just forwards a signal - RBXScriptSignal, `Signal`, anything with `:Connect`.
-
-	```luau
-	Extension.wrapSignal(Players.PlayerRemoving, "OnPlayerRemoving")
-	```
-]=]
-function Extension.wrapSignal(signal: SignalLike, methodName: string, inline: boolean?): Lifecycle
-	return Extension.new(
-		methodName,
-		function(fire)
-			return signal:Connect(fire)
-		end,
-		inline
-	)
+--- Wraps any Roblox-style signal as a Chief lifecycle descriptor.
+function Extension.wrapSignal(signal: SignalLike, methodName: string, dispatch: Dispatch?): Lifecycle
+	return Extension.new(methodName, function(fire)
+		return signal:Connect(fire)
+	end, dispatch)
 end
 
---[=[
-	**Builds** a Lifecycle that fires on a fixed interval.
-
-	```luau
-	Extension.every(30, "OnAutoSave")
-	```
-]=]
+--- Fires `methodName(deltaTime)` roughly every `seconds`.
 function Extension.every(seconds: number, methodName: string): Lifecycle
-	return Extension.new(
-		methodName,
-		function(fire)
-			task.spawn(function()
-				while true do
-					task.wait(seconds)
-					fire()
-				end
-			end)
-		end
-	)
+	return Lifecycles.every(seconds, methodName)
 end
 
 return table.freeze(Extension)

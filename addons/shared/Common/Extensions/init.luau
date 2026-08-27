@@ -1,12 +1,14 @@
 --[=[
-	Every built-in Extension lifecycle, in one place:
+	Every project lifecycle descriptor, in one place:
 	```lua
 	local Extensions = require("@common/Extensions")
-	Bootstrapper.wire(modules, Extensions.PlayerAdded)
-	Bootstrapper.wire(modules, Extensions.OnOpen(myScreenGui))
+	Lifecycles.new({
+		Extensions.PlayerAdded,
+		Extensions.OnOpen(myScreenGui),
+	})
 	```
-	Most are ready-to-wire Lifecycles. OnOpen/OnClose are factories - call them with the
-	ScreenGui to wire against first.
+	OnOpen/OnClose are factories: call them with the ScreenGui before passing them to
+	`Lifecycles.new`.
 ]=]
 
 return table.freeze({

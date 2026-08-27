@@ -1,7 +1,7 @@
 const Extension = require("@framework/Extension")
 
 --- OnClose(self) - fires when `screenGui.Enabled` becomes false. Factory, like OnOpen.
---- `Bootstrapper.wire(modules, OnClose(myScreenGui))`
+--- `Lifecycles.new({ OnClose(myScreenGui) })`
 return function(screenGui: ScreenGui): Extension.Lifecycle
 	return Extension.new(
 		"OnClose",
