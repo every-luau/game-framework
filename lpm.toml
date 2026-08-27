@@ -1,6 +1,3 @@
-# Manifest for this project. See https://luaupm.com/docs
-# Add dependencies with `lpm add <scope/name>`, then run `lpm install`.
-
 [indices]
 wally = "https://github.com/UpliftGames/wally-index"
 pesde = "https://github.com/pesde-pkg/index"
@@ -8,34 +5,12 @@ pesde = "https://github.com/pesde-pkg/index"
 [tools]
 larvae = "larvae-luau/larvae@0.6.0"
 rogen = "LDGerrits/rogen@1.4.4"
-# Pinned to 7.6.1 on purpose, not out of date. 7.7.0 mishandles Windows paths
-# that point outside the project folder, which is every $path in the derived
-# .larvae/build.project.json, and it panics when a watched directory disappears
-# (rojo-rbx/rojo#1305, #1315). Both are fixed in master but unreleased; move to
-# 7.7.1 when it ships. Optional $path, which rogen emits, has existed since
-# 7.1.0, so 7.6.1 understands the whole project file.
 rojo = "rojo-rbx/rojo@7.6.1"
 lest = "lest-luau/lest@0.6.0"
 lune = "lune-org/lune@0.10.5"
 luau-lsp = "JohnnyMorganz/luau-lsp@1.69.0"
 
 [config]
-# lpm's defaults, rooted under framework/ so dependencies live with the code
-# that uses them. They stay in one subtree on purpose: larvae processes them,
-# because a mount pointing outside `input` would resolve to a dist/ path that
-# never exists, but fmt and lint keep out by simply never listing this folder.
-#
-# Every one of these is deleted and rebuilt on a full install, so nothing
-# hand-written may live under framework/packages/.
-#
-# There is no client environment, and adding one would do nothing: lpm ignores
-# unknown [config] keys without a word. In Roblox a client package is a
-# replicated package, which is what `shared` already is; only `server` is
-# genuinely separate, because it is never replicated.
-# DO NOT point any of these at framework/shared, framework/server or
-# framework/client. lpm DELETES AND REBUILDS every one of these folders on each
-# install, so a realm root here wipes the framework. That is not theoretical: it
-# happened on 2026-08-24 and cost every module under framework/shared.
 shared-packages-out = "packages/shared"
 server-packages-out = "packages/server"
 luau-packages-out = "packages/luau"
@@ -43,21 +18,11 @@ lune-packages-out = "packages/lune"
 lute-packages-out = "packages/lute"
 
 [dependencies]
-# Ported from the pesde manifest of the previous project. BetterScale and
-# Genesis are shared (replicated); Cryptography is a pure-Luau package, so it
-# lands in framework/shared/luau and is required as @luau/Cryptography.
 BetterScale = { name = "bloxlibs/betterscale", version = "^2.1.0", index = "pesde" }
 Genesis = { name = "triankl3/genesis", version = "1.0.0", index = "wally" }
 Cryptography = { name = "daily3014/cryptography", version = "^3.1.1", index = "pesde" }
 
 [scripts]
-# `lpm serve`, `lpm start`, `lpm test` and `lpm fmt` skip the `run` subcommand.
-# Everything else is `lpm run <name>`.
-
-# rogen maps src/ into default.project.json; larvae rewrites framework/ and src/
-# into dist/ and derives .larvae/build.project.json from it; rojo serves that.
-# The list form runs its commands at once, so `preserve` does the first build to
-# keep rojo from starting against a project file that is not there yet.
 preserve = "rogen build && larvae process"
 serve = [
 	"rogen watch",
@@ -65,39 +30,16 @@ serve = [
 	"rojo serve .larvae/build.project.json",
 ]
 
-# Open the experience. The environment defaults to `default` in config/roblox/Places.toml.
-#   lpm start studio        edit the start place in Studio
-#   lpm start game          launch it in the Roblox client
-#   lpm start dashboard     open it on create.roblox.com
-#   lpm start studio live   any target, on another environment
 start = "lune run lune/start"
 
 test = "lest run"
-# First-party roots are named one by one so packages/ stays out:
-# larvae's [fmt]/[lint] include only adds paths, it cannot subtract them.
 fmt = "larvae fmt addons features config/roblox"
 lint = "larvae lint addons features config/roblox"
 check = "rogen build && larvae check"
+typecheck = "lune run lune/typecheck"
 sourcemap = "rojo sourcemap default.project.json -o sourcemap.json"
 
-# luau-lsp over the whole project, the same checks the editor shows.
-typecheck = "lune run lune/typecheck"
-
-# Refresh the editor's private copy of larvae after bumping its pin. The
-# extension holds whatever binary it launched open, and a held shim is what
-# makes `lpm install` fail with os error 32.
 lsp = "lune run lune/lsp"
-
-# Group-owned dev/prod place routing and Open Cloud commerce synchronization.
-#   lpm run monetization status dev
-#   lpm run monetization sync dev
-#   lpm run monetization generate
 monetization = "lune run config/roblox/SyncMonetization"
-
-# Building a place is a release concern, not a daily one: the release workflow
-# does it and attaches the .rbxl. Locally, `lpm serve` is what you want.
 place = "rogen build && larvae process && rojo build .larvae/build.project.json -o game.rbxl"
-
-# Regenerate the project file and sourcemap after an install, which is exactly
-# when framework/packages/ has just been rebuilt underneath them.
 postinstall = "rogen build && rojo sourcemap default.project.json -o sourcemap.json"

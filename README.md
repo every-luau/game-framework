@@ -105,8 +105,9 @@ service rogen routed that file to:
 
 ```luau
 local Types = require("@features/Inventory/InventoryTypes")
--- becomes require("@game/ReplicatedStorage/Shared/Inventory/InventoryTypes")
 ```
+
+At build time that becomes `require("@game/ReplicatedStorage/Shared/Inventory/InventoryTypes")`.
 
 That is checked, not hoped for. Requiring a module that rogen routed somewhere the
 caller cannot reach is a `larvae check` error, not a runtime surprise:

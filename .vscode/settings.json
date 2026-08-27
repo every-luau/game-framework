@@ -14,15 +14,16 @@
   "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
   "luau-lsp.sourcemap.rojoPath": ".editor-bin/rojo.exe",
   "luau-lsp.types.robloxSecurityLevel": "PluginSecurity",
-
   "luau-lsp.ignoreGlobs": ["**/.lest/**", "**/packages/**", "**/luau/**"],
+
   "[luau]": {
     "editor.defaultFormatter": "AndrewBordis.larvae",
     "editor.formatOnSave": true
   },
-  "charmed-icons.associations.folders": {
-    "features": "folder_builder"
+  "evenBetterToml.schema.associations": {
+    "larvae.toml": "./larvae.json"
   },
+
   "files.exclude": {
     ".claude": true,
     ".gitignore": true,
@@ -37,7 +38,9 @@
     "larvae.toml": false,
     "lest.toml": true,
     "lpm.lock": true,
-    "sourcemap.json": true
+    "sourcemap.json": true,
+    "config/roblox/ProductIds.json": true,
+    "config/roblox/SyncMonetization.luau": true
   },
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.patterns": {
@@ -45,9 +48,10 @@
     "init.lua": "*.lua",
     "init.luau": "*.luau"
   },
-  "evenBetterToml.schema.associations": {
-    "larvae.toml": "./larvae.json"
+  "charmed-icons.associations.folders": {
+    "features": "folder_builder"
   },
+
   "todohighlight.defaultStyle": {
     "color": "#FFFFFF",
     "fontWeight": "bold",
