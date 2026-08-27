@@ -17,3 +17,5 @@ sourcemap.json
 *.rbxlx
 
 .editor-bin/
+
+.rogen-build.json

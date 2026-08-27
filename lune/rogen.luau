@@ -1,20 +1,19 @@
 --!strict
---- Runs `rogen build`, then renames rogen's realm wrapper folders to a single
---- `Features` folder.
+--- Builds the Rojo project with rogen, but with a single `Features` folder per
+--- realm instead of rogen's hardcoded Server/Client/Shared wrappers.
 ---
----   lune run lune/rogen              build once, then merge
----   lune run lune/rogen --watch      keep merging whatever rogen writes
+---   lune run lune/rogen              build once
+---   lune run lune/rogen --watch      rebuild on any change under features/
 ---
---- rogen groups routed feature code under a folder named after the realm -
---- `Server` in ServerScriptService, `Client` in StarterPlayerScripts, `Shared`
---- in ReplicatedStorage - and 1.4.4 has no option to rename it. We want one
---- `Features` folder per realm instead, so this merges each wrapper into a
---- sibling `Features` node (base.project.json declares the empty ones so the
---- folder shows even before a realm has any features).
+--- rogen 1.4.4 groups routed feature code under a folder named after the realm
+--- (`getWrapperFolder` in its dist/route.js) and offers no way to rename it. So
+--- rogen writes to a scratch file, this folds each wrapper into a sibling
+--- `Features` node, and only the folded tree is ever written to
+--- default.project.json - the Server/Client name never lands on disk, so
+--- `larvae process` / `rojo serve` never see it either.
 ---
---- The --watch mode runs beside `rogen watch` in `lpm serve`: rogen rewrites
---- default.project.json on every source change, and this folds the wrapper back
---- out again each time.
+--- base.project.json declares an empty Features folder in ServerScriptService
+--- and StarterPlayerScripts so it shows before a realm has any features.
 ---
 --- Like every other script under lune/, this is run straight by lune and is
 --- never processed by larvae, so it is plain Luau: no `const`, no dialect.
@@ -25,6 +24,11 @@ local serde = require("@lune/serde")
 local task = require("@lune/task")
 
 local PROJECT = "default.project.json"
+local SCRATCH = ".rogen-build.json"
+
+-- What rogen reads: its own config, the base tree, and the feature source.
+local WATCHED_FILES = { ".rogen.json", "base.project.json" }
+local WATCHED_DIRS = { "features" }
 
 -- realm container path in the tree -> the wrapper folder rogen puts there
 local WRAPPERS: { { container: { string }, wrapper: string } } = {
@@ -87,67 +91,87 @@ local function merge(container: { [string]: any }, wrapperName: string)
 	container[wrapperName] = nil
 end
 
---- Rewrite PROJECT with every realm wrapper folded into Features. Returns true
---- when it actually changed the file.
-local function foldWrappers(): boolean
-	local meta = fs.metadata(PROJECT)
+--- Run rogen into the scratch file, fold the wrappers, write default.project.json.
+local function buildAndFold()
+	run("rogen", { "build", "-o", SCRATCH })
 
-	if not meta.exists then
-		return false
-	end
+	local project = serde.decode("json", fs.readFile(SCRATCH))
+	fs.removeFile(SCRATCH)
 
-	local project = serde.decode("json", fs.readFile(PROJECT))
 	local tree = project.tree
-	local touched = false
 
 	for _, entry in WRAPPERS do
 		local container = descend(tree, entry.container)
 
-		if container and type(container[entry.wrapper]) == "table" then
+		if container then
 			merge(container, entry.wrapper)
-			touched = true
 		end
 	end
 
-	if touched then
-		fs.writeFile(PROJECT, serde.encode("json", project, true))
-	end
-
-	return touched
+	fs.writeFile(PROJECT, serde.encode("json", project, true))
 end
 
-local function modifiedMillis(): number?
-	local meta = fs.metadata(PROJECT)
-	local stamp = if meta.exists then meta.modifiedAt else nil
+--- A cheap string that changes whenever a watched file or feature source does.
+local function fingerprint(): string
+	local parts = {}
 
-	return if stamp then stamp.unixTimestampMillis else nil
+	local function stamp(path: string)
+		local meta = fs.metadata(path)
+
+		if meta.exists then
+			local modified = meta.modifiedAt
+			local millis = if modified then modified.unixTimestampMillis else 0
+			table.insert(parts, `{path}:{millis}`)
+		end
+	end
+
+	local function walk(dir: string)
+		if not fs.metadata(dir).exists then
+			return
+		end
+
+		for _, name in fs.readDir(dir) do
+			local child = `{dir}/{name}`
+
+			if fs.metadata(child).kind == "dir" then
+				walk(child)
+			else
+				stamp(child)
+			end
+		end
+	end
+
+	for _, file in WATCHED_FILES do
+		stamp(file)
+	end
+
+	for _, dir in WATCHED_DIRS do
+		walk(dir)
+	end
+
+	return table.concat(parts, "\n")
 end
 
 if table.find(process.args, "--watch") then
-	print(`rogen: watching {PROJECT}, folding realm wrappers into Features`)
+	print("rogen: watching features/ (Server/Client folded into Features)")
 
-	local lastSeen: number? = nil
+	local last = ""
 
 	while true do
-		local stamp = modifiedMillis()
+		local current = fingerprint()
 
-		if stamp and stamp ~= lastSeen then
-			local ok, rewrote = pcall(foldWrappers)
+		if current ~= last then
+			last = current
 
-			-- our own write bumps the mtime; record it so we do not re-trigger
-			lastSeen = modifiedMillis() or stamp
+			local ok, err = pcall(buildAndFold)
 
-			if ok and rewrote then
-				print("rogen: merged realm wrappers into Features")
+			if not ok then
+				print(`rogen: build failed: {err}`)
 			end
 		end
 
-		task.wait(0.3)
+		task.wait(0.4)
 	end
 else
-	run("rogen", { "build", table.unpack(process.args) })
-
-	if foldWrappers() then
-		print("rogen: merged realm wrappers into Features")
-	end
+	buildAndFold()
 end

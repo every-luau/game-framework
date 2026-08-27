@@ -30,7 +30,6 @@ bin = { name = "chief/bin", version = "^" }
 [scripts]
 preserve = "lune run lune/rogen && larvae process"
 serve = [
-	"rogen watch",
 	"lune run lune/rogen --watch",
 	"larvae process --watch",
 	"rojo serve .larvae/build.project.json",
