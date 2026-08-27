@@ -13,7 +13,7 @@ export type Configuration = {
 	DeveloperProducts: { [string]: ProductDefinition },
 }
 
-local configuration: Configuration = {
+const configuration: Configuration = {
 	GamePasses = {
 		VIP = {
 			Name = "VIP",
@@ -34,7 +34,7 @@ local configuration: Configuration = {
 	},
 }
 
-return table.freeze({
-	GamePasses = table.freeze(configuration.GamePasses),
-	DeveloperProducts = table.freeze(configuration.DeveloperProducts),
+return table.freeze ({
+	GamePasses = table.freeze (configuration.GamePasses),
+	DeveloperProducts = table.freeze (configuration.DeveloperProducts),
 })

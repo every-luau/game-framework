@@ -27,7 +27,7 @@
   "files.exclude": {
     ".claude": true,
     ".gitignore": true,
-    ".larvae": false,
+    ".larvae": true,
     ".lest": true,
     ".luau-lsp": true,
     ".luaurc": true,
@@ -35,60 +35,29 @@
     "base.project.json": true,
     "default.project.json": true,
     "dist": true,
-    "larvae.toml": false,
+    "larvae.toml": true,
     "lest.toml": true,
     "lpm.lock": true,
     "sourcemap.json": true,
     "config/roblox/ProductIds.json": true,
-    "config/roblox/SyncMonetization.luau": true
+    "config/roblox/Supply.luau": true
   },
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.patterns": {
-    "*": "${basename}.*.${extname}",
-    "init.lua": "*.lua",
-    "init.luau": "*.luau"
+    "*": "${basename}.*.${extname}"
   },
   "charmed-icons.associations.folders": {
     "features": "folder_builder"
   },
 
+  "todohighlight.isEnable": true,
+  "todohighlight.isCaseSensitive": true,
+  "todohighlight.keywordsPattern": "(?<=^|[\\s\"'(])(TODO|WARNING|NOTE|INFO|FIXME|BUG|DEBUG)(-\\d+)?:?(?!\\w)",
   "todohighlight.defaultStyle": {
     "color": "#FFFFFF",
-    "fontWeight": "bold",
-    "backgroundColor": "transparent"
+    "backgroundColor": "rgba(0,0,0,0)",
+    "border": "none"
   },
-  "todohighlight.keywords": [
-    {
-      "text": "TODO:",
-      "regex": {
-        "pattern": "TODO(-\\d+)?:"
-      }
-    },
-    {
-      "text": "FIX:",
-      "regex": {
-        "pattern": "FIX(-\\d+)?:"
-      }
-    },
-    {
-      "text": "DEBUG:",
-      "regex": {
-        "pattern": "DEBUG(-\\d+)?:"
-      }
-    },
-    {
-      "text": "CHECK:",
-      "regex": {
-        "pattern": "CHECK(-\\d+)?:"
-      }
-    },
-    {
-      "text": "INFO:",
-      "regex": {
-        "pattern": "INFO(-\\d+)?:"
-      }
-    }
-  ],
   "todohighlight.include": [
     "**/*.luau",
     "**/*.lua",

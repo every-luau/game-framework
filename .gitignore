@@ -1,29 +1,19 @@
-# Secrets. Never commit an Open Cloud key.
 .env
 
-# lpm patch staging. packages/ itself is checked in, so it is not listed here.
 .lpm-patch/
 
-# larvae: cache, derived build project, processed output
 .larvae/
 dist/
 
-# rogen: generated from features/ and base.project.json
 default.project.json
 
-# lest
 .lest/
 
-# rojo
 sourcemap.json
 
-# luau-lsp definitions, fetched by `lpm run typecheck`
 .luau-lsp/
 
-# place file, built only by the release workflow
 *.rbxl
 *.rbxlx
 
-# editor's private copy of rojo, refreshed by `lpm run lsp` so the extensions
-# never hold ~/.lpm/bin open against `lpm install`
 .editor-bin/

@@ -55,7 +55,6 @@ include = [
 	"addons/server/**",
 	"addons/shared/**",
 	"features/**",
-	"config/roblox/**",
 	"tests/**",
 ]
 recommended = true

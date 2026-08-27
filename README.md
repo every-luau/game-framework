@@ -21,6 +21,8 @@ writes `default.project.json`. That file is generated, so it is not in the repo.
 
 ## Commands
 
+<details><summary>the full <code>lpm</code> command list</summary>
+
 Five of these are lpm subcommands and skip `run`: `build`, `test`, `serve`, `fmt` and
 `check`. The rest need `lpm run <name>`.
 
@@ -30,19 +32,23 @@ Five of these are lpm subcommands and skip `run`: `build`, `test`, `serve`, `fmt
 - `lpm start dashboard`: opens the experience on create.roblox.com.
 - `lpm start studio prod`: any of the three, on another environment. The default comes from `default` in `config/roblox/Places.toml`.
 - `lpm test`: runs every Lest suite.
-- `lpm fmt`: formats `addons`, `features` and `config/roblox` with larvae.
-- `lpm run lint`: larvae lint over the same folders.
+- `lpm fmt`: formats `addons` and `features` with larvae.
+- `lpm run lint`: larvae lint over `addons`, `features` and `config/roblox`.
 - `lpm run typecheck`: luau-lsp over the whole project, the same errors the editor shows.
 - `lpm run check`: validates every require resolves, without writing output.
 - `lpm run sourcemap`: regenerates `sourcemap.json`. `lpm serve` and `lpm install` both do it for you.
-- `lpm run monetization status <dev|prod>`: validates the grouped place routing and shows known product IDs offline.
-- `lpm run monetization sync <dev|prod>`: creates, adopts, or updates the configured game passes and developer products.
-- `lpm run monetization generate`: writes the environment-aware `addons/shared/Products.luau` module.
+- `lpm run supply status <dev|prod>`: validates the grouped place routing and shows known product IDs offline.
+- `lpm run supply sync <dev|prod>`: creates, adopts, or updates the configured game passes and developer products.
+- `lpm run supply generate`: writes the environment-aware `addons/shared/Products.luau` module.
 - `lpm run place`: builds `game.rbxl`. Only needed if you want a place file by hand; the release workflow does it for you.
 - `lpm add <scope/name>`: adds a dependency, then `lpm install`.
 - `lpm tool add <owner/repo>`: pins another tool.
 
+</details>
+
 ## Layout
+
+<details><summary>directory tree and what rogen routes where</summary>
 
 ```
 addons/             the framework itself, not routed by rogen
@@ -75,7 +81,11 @@ on its name:
 
 Registered keywords live under `aliases` in `.rogen.json`.
 
+</details>
+
 ## Requires
+
+<details><summary>aliases and how cross-feature requires resolve</summary>
 
 Aliases are declared once in `larvae.toml` and mirrored into `.luaurc` by
 `larvae self sync-luaurc`, so both larvae and the editor agree. They are written as
@@ -117,24 +127,16 @@ error: client code cannot require @features/Transaction/TransactionService
        - ServerScriptService does not replicate to clients
 ```
 
+</details>
+
 ## Roblox configuration
 
-All hand-edited Roblox routing and commerce files live together in `config/roblox`:
+Game passes and developer products live in `config/roblox`, synced to Roblox with
+Open Cloud by `lpm run supply`. Set `SUPPLY_API_KEY` in `.env` and your universe IDs
+in `config/roblox/Places.toml`, then edit `config/roblox/Products.luau`. See
+[`config/roblox/README.md`](config/roblox/README.md).
 
-- `Places.toml` declares the shared group and the separate `dev` and `prod` universes/start places. It references environment-variable names rather than duplicating IDs.
-- `Products.luau` declares game passes and developer products in separate typed tables.
-- `ProductIds.json` records the IDs assigned in each environment.
-- `SyncMonetization.luau` validates, synchronizes, and generates the runtime module.
-
-Copy `.env.example` to the gitignored `.env` and fill in the API key, group ID, and both
-universe/place pairs. The dev environment is the default so an unknown universe never
-falls through to production.
-
-Run `lpm run monetization status dev` before synchronizing. A sync adopts an exact-name
-match when possible, otherwise creates the resource, then records the resulting ID in
-`ProductIds.json`. Removing a declaration does not delete or retire its Roblox resource.
-
-Game code reads the result as a normal module:
+Game code reads the generated module:
 
 ```luau
 local Products = require("@framework/Products")
@@ -146,6 +148,8 @@ MarketplaceService:PromptProductPurchase(player, Products.Products.Coins1000)
 `Products.environment` tells you which environment the running place resolved to.
 
 ## Tests
+
+<details><summary>Lest suites and backends</summary>
 
 Lest suites are declared in `lest.toml`, and each one names the backend it runs on.
 
@@ -164,7 +168,11 @@ The `native` backend has no Roblox globals, and the framework reaches for `game`
 its modules load, so anything built on it belongs in the `engine` suite. Only code that
 never touches the engine can live in `unit`.
 
+</details>
+
 ## The larvae language server
+
+<details><summary><code>larvae.path</code> and the <code>os error 32</code> gotcha</summary>
 
 Point the extension's `larvae.path` at `~/.larvae-lsp/larvae.exe`, not at the lpm shim.
 
@@ -176,7 +184,11 @@ tools step with `os error 32`, every time, until you close the editor.
 `lpm run lsp` copies the pinned larvae into `~/.larvae-lsp`, which lpm does not manage.
 Run it after bumping the larvae pin, then reload the window.
 
+</details>
+
 ## Rojo is pinned to 7.6.1, not 7.7.0
+
+<details><summary>why the pin</summary>
 
 Deliberate, and not out of date. 7.7.0 mishandles Windows `$path` values that point
 outside the project folder, which is every path in the derived
@@ -188,20 +200,28 @@ Both are fixed in rojo's master branch but unreleased. Move the pin to 7.7.1 whe
 ships. Optional `$path`, which rogen emits, has existed since 7.1.0, so 7.6.1
 understands the whole project file.
 
+</details>
+
 ## Editor
+
+<details><summary>recommended extensions</summary>
 
 Open the folder and accept the recommended extensions, or install them by hand:
 
 - `JohnnyMorganz.luau-lsp`: types, go to definition, sourcemap. Required.
 - `AndrewBordis.larvae`: formatting and lint diagnostics from larvae.
 - `tamasfe.even-better-toml`: completion for `larvae.toml`, wired up by `larvae self code`.
-- `jgclark.vscode-todo-highlight`: highlights `TODO:`, `FIX:`, `DEBUG:`, `CHECK:` and `INFO:`, including the ticket form `TODO-42:`. The v1 by `wayou` does not support these patterns.
+- `jgclark.vscode-todo-highlight`: paints `TODO`, `WARNING`, `NOTE`, `INFO`, `FIXME`, `BUG` and `DEBUG` white, with or without a `-42` ticket number and a trailing `:`. Configured through `keywordsPattern`, which the v1 by `wayou` does not support.
 - `littensy.charmed-icons`: folder icons. Cosmetic.
 
 `@lune/*` types come from `lune setup`, which writes them under `~/.lune/.typedefs/`.
 The version is in the path in `.vscode/settings.json`, so bump it when Lune is upgraded.
 
+</details>
+
 ## CI
+
+<details><summary>the two workflows</summary>
 
 Two workflows, both installing the pinned tools and caching them on `lpm.toml`.
 
@@ -210,6 +230,8 @@ Two workflows, both installing the pinned tools and caching them on `lpm.toml`.
 
 That is the only thing that produces a place file. There is no `.rbxl` in the repo and
 none in a normal working tree; `lpm serve` syncs straight into Studio instead.
+
+</details>
 
 ## License
 

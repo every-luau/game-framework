@@ -33,13 +33,13 @@ serve = [
 start = "lune run lune/start"
 
 test = "lest run"
-fmt = "larvae fmt addons features config/roblox"
+fmt = "larvae fmt addons features"
 lint = "larvae lint addons features config/roblox"
 check = "rogen build && larvae check"
 typecheck = "lune run lune/typecheck"
 sourcemap = "rojo sourcemap default.project.json -o sourcemap.json"
 
 lsp = "lune run lune/lsp"
-monetization = "lune run config/roblox/SyncMonetization"
+supply = "lune run config/roblox/Supply"
 place = "rogen build && larvae process && rojo build .larvae/build.project.json -o game.rbxl"
 postinstall = "rogen build && rojo sourcemap default.project.json -o sourcemap.json"
