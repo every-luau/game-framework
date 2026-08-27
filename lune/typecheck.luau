@@ -86,6 +86,12 @@ if not fs.isFile(DEFINITIONS) then
 	fetchDefinitions()
 end
 
+-- The lune/ scripts require @lune/*, which .luaurc aliases to the type
+-- definitions `lune setup` writes under ~/.lune. An editor has run that; a fresh
+-- CI runner has not, so do it here (the defs are bundled in the binary, so this
+-- is offline and idempotent).
+run("lune", { "setup" })
+
 run("rogen", { "build" })
 run("rojo", { "sourcemap", "default.project.json", "-o", "sourcemap.json" })
 
