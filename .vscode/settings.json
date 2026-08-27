@@ -13,9 +13,7 @@
   "luau-lsp.sourcemap.autogenerate": true,
   "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
   "luau-lsp.types.robloxSecurityLevel": "PluginSecurity",
-  "luau-lsp.require.directoryAliases": {
-    "@lune/": "~/.lune/.typedefs/0.10.5/"
-  },
+
   "luau-lsp.ignoreGlobs": ["**/.lest/**", "**/packages/**", "**/luau/**"],
   "[luau]": {
     "editor.defaultFormatter": "AndrewBordis.larvae",
@@ -27,7 +25,7 @@
   "files.exclude": {
     ".claude": true,
     ".gitignore": true,
-    ".larvae": true,
+    ".larvae": false,
     ".lest": true,
     ".luau-lsp": true,
     ".luaurc": true,
@@ -35,7 +33,7 @@
     "base.project.json": true,
     "default.project.json": true,
     "dist": true,
-    "larvae.toml": true,
+    "larvae.toml": false,
     "lest.toml": true,
     "lpm.lock": true,
     "sourcemap.json": true
@@ -45,6 +43,9 @@
     "*": "${basename}.*.${extname}",
     "init.lua": "*.lua",
     "init.luau": "*.luau"
+  },
+  "evenBetterToml.schema.associations": {
+    "larvae.toml": "./larvae.json"
   },
   "todohighlight.defaultStyle": {
     "color": "#FFFFFF",
