@@ -12,6 +12,7 @@
   "luau-lsp.sourcemap.enabled": true,
   "luau-lsp.sourcemap.autogenerate": true,
   "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
+  "luau-lsp.sourcemap.rojoPath": ".editor-bin/rojo.exe",
   "luau-lsp.types.robloxSecurityLevel": "PluginSecurity",
 
   "luau-lsp.ignoreGlobs": ["**/.lest/**", "**/packages/**", "**/luau/**"],

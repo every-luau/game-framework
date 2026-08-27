@@ -1,0 +1,19 @@
+# Both environments are owned by this one Roblox group. Values remain in the
+# root .env file; this manifest is the source of truth for how they are routed.
+groupIdEnv = "ROBLOX_GROUP_ID"
+default = "dev"
+startPlace = "start"
+
+# Dev/test and production are separate universes so their commerce resources
+# and receipts cannot affect one another.
+[environments.dev]
+universeIdEnv = "ROBLOX_DEV_UNIVERSE_ID"
+
+[environments.dev.places]
+start = "ROBLOX_DEV_PLACE_ID"
+
+[environments.prod]
+universeIdEnv = "ROBLOX_PROD_UNIVERSE_ID"
+
+[environments.prod.places]
+start = "ROBLOX_PROD_PLACE_ID"

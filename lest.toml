@@ -24,7 +24,7 @@ timeout_ms = 5000
 workers = 0 # 0 = one per CPU
 
 [coverage]
-exclude = ["**/*.spec.luau", "framework/**/packages/**", "framework/**/luau/**", "dist/**"]
+exclude = ["**/*.spec.luau", "packages/**", "dist/**"]
 
 [place]
 # Needed by the engine suite. Both ids are public, not secrets; `file` is what
