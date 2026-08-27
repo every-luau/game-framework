@@ -92,7 +92,7 @@ end
 -- is offline and idempotent).
 run("lune", { "setup" })
 
-run("rogen", { "build" })
+run("lune", { "run", "lune/rogen" })
 run("rojo", { "sourcemap", "default.project.json", "-o", "sourcemap.json" })
 
 local params = {

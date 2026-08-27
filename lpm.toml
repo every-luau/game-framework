@@ -28,7 +28,7 @@ traits = { name = "chief/traits", version = "^" }
 bin = { name = "chief/bin", version = "^" }
 
 [scripts]
-preserve = "rogen build && larvae process"
+preserve = "lune run lune/rogen && larvae process"
 serve = [
 	"rogen watch",
 	"larvae process --watch",
@@ -40,11 +40,11 @@ start = "lune run lune/start"
 test = "lest run"
 fmt = "larvae fmt addons bootstrap features"
 lint = "larvae lint addons bootstrap features config/roblox"
-check = "rogen build && larvae check"
+check = "lune run lune/rogen && larvae check"
 typecheck = "lune run lune/typecheck"
 sourcemap = "rojo sourcemap default.project.json -o sourcemap.json"
 
 lsp = "lune run lune/lsp"
 supply = "lune run config/roblox/Supply"
-place = "rogen build && larvae process && rojo build .larvae/build.project.json -o game.rbxl"
-postinstall = "rogen build && rojo sourcemap default.project.json -o sourcemap.json"
+place = "lune run lune/rogen && larvae process && rojo build .larvae/build.project.json -o game.rbxl"
+postinstall = "lune run lune/rogen && rojo sourcemap default.project.json -o sourcemap.json"

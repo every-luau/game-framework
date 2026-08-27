@@ -2,7 +2,7 @@
   "languageMode": "nonstrict",
   "aliases": {
     "addons": "./addons",
-    "features": "./features/Features",
+    "features": "./features",
     "packages": "./packages",
     "pkg": "./packages/shared",
     "serverpkg": "./packages/server",

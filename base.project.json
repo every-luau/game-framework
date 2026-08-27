@@ -27,6 +27,9 @@
 			},
 			"Packages": {
 				"$path": "packages/server"
+			},
+			"Features": {
+				"$className": "Folder"
 			}
 		},
 		"StarterPlayer": {
@@ -38,6 +41,9 @@
 				},
 				"Addons": {
 					"$path": "addons/client"
+				},
+				"Features": {
+					"$className": "Folder"
 				}
 			}
 		}

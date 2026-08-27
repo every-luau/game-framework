@@ -41,7 +41,7 @@ project = "default.project.json"
 
 [aliases]
 addons = "./addons"
-features = "./features/Features"
+features = "./features"
 packages = "./packages"
 
 pkg = "./packages/shared"
