@@ -1,4 +1,4 @@
-local module = require("./.lpm/chief_core/out/lpm")
+const module = require ("./.lpm/chief_core/out/lpm")
 export type Module = module.Module
 export type Entry = module.Entry
 export type InternalPhase = module.InternalPhase
