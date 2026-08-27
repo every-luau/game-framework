@@ -1,11 +1,11 @@
 --!strict
 
-const Chief = require("@core")
-const Dependencies = require("@dependencies")
-const Lifecycles = require("@lifecycles")
+const Chief = require("@pkg/core")
+const Dependencies = require("@pkg/dependencies")
+const Lifecycles = require("@pkg/lifecycles")
 
-const LifecycleAliases = require("@framework/ChiefLifecycleAliases")
-const Extensions = require("@common/Extensions")
+const LifecycleAliases = require("@addons/shared/ChiefLifecycleAliases")
+const Extensions = require("@addons/shared/Extensions")
 
 local function getModules(container: Instance): { ModuleScript }
 	local modules = {}

@@ -7,10 +7,10 @@
 ]=]
 
 --[ Dependencies ]--
-const Destroyable = require("@framework/Destroyable")
-const Signal = require("@framework/Signal")
-const Void = require("@framework/Void")
-const Volume = require("@framework/Volume")
+const Destroyable = require("@addons/shared/Destroyable")
+const Signal = require("@addons/shared/Signal")
+const Void = require("@addons/shared/Void")
+const Volume = require("@addons/shared/Volume")
 
 const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")

@@ -22,7 +22,7 @@ local TableUtil = {}
 
 const HttpService = game:GetService("HttpService")
 
-const Repr = require("@common/TableUtil/Repr")
+const Repr = require("@addons/shared/TableUtil/Repr")
 const Cryptography = require("@luau/Cryptography")
 
 const CSPRNG = Cryptography.Utilities.CSPRNG

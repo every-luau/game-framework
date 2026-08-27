@@ -1,4 +1,4 @@
-const Extension = require("@framework/Extension")
+const Extension = require("@addons/shared/Extension")
 
 --- OnClose(self) - fires when `screenGui.Enabled` becomes false. Factory, like OnOpen.
 --- `Lifecycles.new({ OnClose(myScreenGui) })`

@@ -1,6 +1,6 @@
 --!strict
 
-const Chief = require("@core")
+const Chief = require("@pkg/core")
 
 local function onModule(_chief: Chief.Self, event: Chief.ModuleEvent, entry: Chief.Entry)
 	if event ~= "Loaded" then

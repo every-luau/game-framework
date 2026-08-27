@@ -1,7 +1,6 @@
 --!native
 --!optimize 2
 
-const TableUtil = require("@common/TableUtil")
 --[=[
 	Signal
 
@@ -31,9 +30,10 @@ const TableUtil = require("@common/TableUtil")
 	```
 ]=]
 
-const Connection = require("@framework/Connection")
-const Future = require("@framework/Future")
-const Spawn = require("@framework/Spawn")
+const Connection = require("@addons/shared/Connection")
+const Future = require("@addons/shared/Future")
+const Spawn = require("@addons/shared/Spawn")
+const TableUtil = require("@addons/shared/TableUtil")
 
 export type Connection = Connection.Connection<() -> ()>
 export type Signal<T...> = { [(T...) -> ()]: number } & setmetatable<

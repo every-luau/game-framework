@@ -1,5 +1,5 @@
-const Spawn = require("@framework/Spawn")
-const Void = require("@framework/Void")
+const Spawn = require("@addons/shared/Spawn")
+const Void = require("@addons/shared/Void")
 
 const FINALIZERS = {
 	["function"] = Spawn,

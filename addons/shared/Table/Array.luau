@@ -135,8 +135,8 @@ export type Array<T> =
 		}
 	>
 
-const SetModule = require("@common/Table/Set")
-const TableUtil = require("@common/TableUtil")
+const SetModule = require("@addons/shared/Table/Set")
+const TableUtil = require("@addons/shared/TableUtil")
 
 type Set<T> = SetModule.Set<T>
 

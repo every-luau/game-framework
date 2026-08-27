@@ -1,4 +1,4 @@
-const Void = require("@framework/Void")
+const Void = require("@addons/shared/Void")
 
 export type Destroyable = setmetatable<{
 	_void: Void.Void,

@@ -1,6 +1,6 @@
-const Array = require("@common/Table/Array")
-const Dictionary = require("@common/Table/Dictionary")
-const Set = require("@common/Table/Set")
+const Array = require("@addons/shared/Table/Array")
+const Dictionary = require("@addons/shared/Table/Dictionary")
+const Set = require("@addons/shared/Table/Set")
 
 return table.freeze({
 	ClassName = {

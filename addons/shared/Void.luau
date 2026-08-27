@@ -1,8 +1,8 @@
 --!native
 --!optimize 2
 
-const TableUtil = require("@common/TableUtil")
-const Spawn = require("@framework/Spawn")
+const Spawn = require("@addons/shared/Spawn")
+const TableUtil = require("@addons/shared/TableUtil")
 
 --[ Types ]--
 export type Item = Instance | { Destroy: () -> () } | { destroy: () -> () } | { disconnect: () -> () } | RBXScriptConnection | ((...any) -> ...any) | { [any]: any } | thread

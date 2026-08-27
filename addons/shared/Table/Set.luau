@@ -15,7 +15,7 @@
 	```
 ]=]
 
-const TableUtil = require("@common/TableUtil")
+const TableUtil = require("@addons/shared/TableUtil")
 
 export type Set<T> = { [T]: true } & setmetatable<
 	{

@@ -1,6 +1,7 @@
 --!native
 --!optimize 2
 
+const Destroyable = require("@addons/shared/Destroyable")
 --[=[
 	Weight
 
@@ -15,8 +16,7 @@
 	```
 ]=]
 
-const TableUtil = require("@common/TableUtil")
-const Destroyable = require("@framework/Destroyable")
+const TableUtil = require("@addons/shared/TableUtil")
 const Cryptography = require("@luau/Cryptography")
 
 const CSPRNG = Cryptography.Utilities.CSPRNG

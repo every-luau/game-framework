@@ -21,7 +21,7 @@
 	```
 ]=]
 
-const Spawn = require("@framework/Spawn")
+const Spawn = require("@addons/shared/Spawn")
 
 export type Future<T...> = {
 	_values: { any }?,

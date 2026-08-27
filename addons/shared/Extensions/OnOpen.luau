@@ -1,4 +1,4 @@
-const Extension = require("@framework/Extension")
+const Extension = require("@addons/shared/Extension")
 
 --- OnOpen(self) - fires when `screenGui.Enabled` becomes true (also once immediately if
 --- already true when wired). Needs the ScreenGui explicitly, so this is a factory: call it

@@ -1,4 +1,4 @@
-const Extension = require("@framework/Extension")
+const Extension = require("@addons/shared/Extension")
 
 const RunService = game:GetService("RunService")
 

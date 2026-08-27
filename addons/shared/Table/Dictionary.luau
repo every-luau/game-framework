@@ -15,9 +15,9 @@
 	```
 ]=]
 
-const ArrayModule = require("@common/Table/Array")
-const SetModule = require("@common/Table/Set")
-const TableUtil = require("@common/TableUtil")
+const ArrayModule = require("@addons/shared/Table/Array")
+const SetModule = require("@addons/shared/Table/Set")
+const TableUtil = require("@addons/shared/TableUtil")
 
 type Array<T> = ArrayModule.Array<T>
 type Set<T> = SetModule.Set<T>

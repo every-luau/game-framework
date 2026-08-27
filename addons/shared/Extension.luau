@@ -9,7 +9,7 @@
 	`Lifecycles.new` alongside Chief's built-in lifecycles.
 ]=]
 
-const Lifecycles = require("@lifecycles")
+const Lifecycles = require("@pkg/lifecycles")
 
 export type Dispatch = Lifecycles.Dispatch
 export type Lifecycle = Lifecycles.Lifecycle
