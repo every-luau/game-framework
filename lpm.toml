@@ -41,6 +41,7 @@ test = "lest run"
 fmt = "larvae fmt addons bootstrap features"
 lint = "larvae lint addons bootstrap features config/roblox"
 check = "lune run lune/rogen && larvae check"
+clean = "lune run lune/rogen --clean"
 typecheck = "lune run lune/typecheck"
 sourcemap = "rojo sourcemap default.project.json -o sourcemap.json"
 

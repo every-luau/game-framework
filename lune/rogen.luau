@@ -4,6 +4,7 @@
 ---
 ---   lune run lune/rogen              build once
 ---   lune run lune/rogen --watch      rebuild on any change under features/
+---   lune run lune/rogen --clean      delete the build artifacts, then build once
 ---
 --- rogen 1.4.4 groups routed feature code under a folder named after the realm
 --- (`getWrapperFolder` in its dist/route.js) and offers no way to rename it. So
@@ -152,6 +153,31 @@ local function fingerprint(): string
 	return table.concat(parts, "\n")
 end
 
+--- larvae never prunes its output dir, so a feature deleted from features/
+--- lingers in dist/features/ (and thus in the served tree). Drop the mirror
+--- after a rebuild; `larvae process --watch` repopulates it from features/.
+local function pruneDistFeatures()
+	if fs.metadata("dist/features").exists then
+		fs.removeDir("dist/features")
+	end
+end
+
+if table.find(process.args, "--clean") then
+	for _, path in { "dist", ".larvae", SCRATCH, "sourcemap.json", "game.rbxl", PROJECT } do
+		local meta = fs.metadata(path)
+
+		if meta.exists then
+			if meta.kind == "dir" then
+				fs.removeDir(path)
+			else
+				fs.removeFile(path)
+			end
+		end
+	end
+
+	print("rogen: cleaned build artifacts")
+end
+
 if table.find(process.args, "--watch") then
 	print("rogen: watching features/ (Server/Client folded into Features)")
 
@@ -165,7 +191,9 @@ if table.find(process.args, "--watch") then
 
 			local ok, err = pcall(buildAndFold)
 
-			if not ok then
+			if ok then
+				pcall(pruneDistFeatures)
+			else
 				print(`rogen: build failed: {err}`)
 			end
 		end
