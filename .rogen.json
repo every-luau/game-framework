@@ -13,5 +13,6 @@
     "Constants": "ReplicatedStorage",
     "Remotes": "ReplicatedStorage"
   },
-  "verbatim": true
+  "verbatim": true,
+  "unwrap": true
 }

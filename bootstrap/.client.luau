@@ -19,10 +19,10 @@ local function getModules(container: Instance): { ModuleScript }
 	return modules
 end
 
-local client = script.Parent:WaitForChild("Client")
+local features = script.Parent:WaitForChild("Features")
 
 Chief.new()
-	:AddModules(getModules(client))
+	:AddModules(getModules(features))
 	:AddExtensions({
 		LifecycleAliases,
 		Dependencies.new(),

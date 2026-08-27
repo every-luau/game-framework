@@ -29,8 +29,9 @@ exclude = [
 ]
 
 [requires.mounts]
-"addons/server" = "@game/ServerScriptService/Framework"
-"addons/client" = "@game/StarterPlayer/StarterPlayerScripts/Framework"
+"addons/shared" = "@game/ReplicatedStorage/Addons"
+"addons/server" = "@game/ServerScriptService/Addons"
+"addons/client" = "@game/StarterPlayer/StarterPlayerScripts/Addons"
 "packages/shared" = "@game/ReplicatedStorage/Packages"
 "packages/server" = "@game/ServerScriptService/Packages"
 "packages/luau" = "@game/ReplicatedStorage/LuauPackages"
@@ -40,7 +41,7 @@ project = "default.project.json"
 
 [aliases]
 addons = "./addons"
-features = "./features"
+features = "./features/Features"
 packages = "./packages"
 
 pkg = "./packages/shared"
