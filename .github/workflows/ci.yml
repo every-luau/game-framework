@@ -32,12 +32,12 @@ jobs:
           key: lpm-tools-${{ runner.os }}-${{ hashFiles('lpm.toml') }}
 
       # Installs every [tools] pin and runs the postinstall hook, which is what
-      # writes default.project.json from src/ and base.project.json.
+      # writes default.project.json from features/ and base.project.json.
       - name: Install dependencies and tools
         run: lpm install
 
       - name: Check formatting
-        run: larvae fmt --check framework/client framework/server framework/shared src lune tests
+        run: larvae fmt --check addons features config/roblox
 
       - name: Lint
         run: lpm run lint

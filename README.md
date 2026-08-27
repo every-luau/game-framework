@@ -28,19 +28,16 @@ Five of these are lpm subcommands and skip `run`: `build`, `test`, `serve`, `fmt
 - `lpm start studio`: opens the start place in Roblox Studio.
 - `lpm start game`: launches the experience in the Roblox client.
 - `lpm start dashboard`: opens the experience on create.roblox.com.
-- `lpm start studio live`: any of the three, on another environment. The default comes from `default` in `.hive.toml`.
+- `lpm start studio prod`: any of the three, on another environment. The default comes from `default` in `config/roblox/Places.toml`.
 - `lpm test`: runs every Lest suite.
-- `lpm fmt`: formats `framework`, `src`, `lune` and `tests` with larvae.
+- `lpm fmt`: formats `addons`, `features` and `config/roblox` with larvae.
 - `lpm run lint`: larvae lint over the same folders.
 - `lpm run typecheck`: luau-lsp over the whole project, the same errors the editor shows.
 - `lpm run check`: validates every require resolves, without writing output.
 - `lpm run sourcemap`: regenerates `sourcemap.json`. `lpm serve` and `lpm install` both do it for you.
-- `lpm run game status <env>`: prints what a universe and place sync would change, offline.
-- `lpm run game sync <env>`: makes Roblox match `.game.toml`.
-- `lpm run hive status <env>`: prints what a product sync would change, offline.
-- `lpm run hive sync <env>`: makes Roblox match `.hive.toml`.
-- `lpm run hive pull <env>`: adopts what the universe already holds.
-- `lpm run hive generate`: writes `framework/shared/Products.luau`.
+- `lpm run monetization status <dev|prod>`: validates the grouped place routing and shows known product IDs offline.
+- `lpm run monetization sync <dev|prod>`: creates, adopts, or updates the configured game passes and developer products.
+- `lpm run monetization generate`: writes the environment-aware `addons/shared/Products.luau` module.
 - `lpm run place`: builds `game.rbxl`. Only needed if you want a place file by hand; the release workflow does it for you.
 - `lpm add <scope/name>`: adds a dependency, then `lpm install`.
 - `lpm tool add <owner/repo>`: pins another tool.
@@ -48,22 +45,28 @@ Five of these are lpm subcommands and skip `run`: `build`, `test`, `serve`, `fmt
 ## Layout
 
 ```
-framework/          the framework itself, not routed by rogen
+addons/             the framework itself, not routed by rogen
   shared/           replicated core, @framework and @shared
     Common/         extensions, lifecycles and table utilities, @common
-    packages/       shared dependencies, @pkg
-    luau/           pure Luau dependencies, @luau
   server/           server only, @server
-    packages/       server dependencies, @serverpkg
   client/           client only, @client
-  lune/             Lune dependencies, @lunepkg
-src/                features, routed by rogen
-lune/               out of game tooling, run with Lune
+features/           features, routed by rogen
+packages/           installed dependencies, written by lpm
+  shared/           replicated, @pkg
+  server/           server only, @serverpkg
+  luau/             pure Luau, @luau
+  lune/             Lune only, @lunepkg
+config/roblox/      out of game tooling and commerce config, run with Lune
 tests/              Lest specs
 ```
 
-A feature is one folder under `src/`, and rogen sends each file to a service based on
-its name:
+`addons/`, `features/` and `packages/` are the three roots larvae processes; everything
+else is either generated or out of game. `addons/server` and `addons/client` are dropped
+from the Rojo tree until they hold a module, so `larvae.toml` names them under
+`[requires.mounts]`, which tells larvae where they will land before they exist.
+
+A feature is one folder under `features/`, and rogen sends each file to a service based
+on its name:
 
 - `InventoryController.luau`: goes to `StarterPlayerScripts`.
 - `InventoryService.luau`: goes to `ServerScriptService`.
@@ -75,72 +78,60 @@ Registered keywords live under `aliases` in `.rogen.json`.
 ## Requires
 
 Aliases are declared once in `larvae.toml` and mirrored into `.luaurc` by
-`larvae self sync-luaurc`, so both larvae and the editor agree.
+`larvae self sync-luaurc`, so both larvae and the editor agree. They are written as
+filesystem paths rather than DataModel paths: both resolve the same at build time, but
+only a path survives the sync verbatim, which is what gives luau-lsp go to definition
+on `require("@framework/Signal")`.
 
-- `@framework`, `@shared`: the replicated core, `framework/shared`.
-- `@common`: extensions, lifecycles and table utilities, `framework/shared/Common`.
-- `@server`: `framework/server`, never replicated.
-- `@client`: `framework/client`.
+- `@addons`, `@features`, `@packages`: the three roots, for naming one without counting `../` back out of a folder.
+- `@framework`, `@shared`: the replicated core, `addons/shared`.
+- `@common`: extensions, lifecycles and table utilities, `addons/shared/Common`.
+- `@server`: `addons/server`, never replicated.
+- `@client`: `addons/client`.
 - `@pkg`, `@serverpkg`, `@luau`: installed dependencies, per realm.
 - `@lunepkg`: Lune dependencies. `@lune` is Lune's own stdlib namespace and cannot be reused.
 - `@lest`: the test framework, inside specs only.
 
-One rule to remember. A feature's files land in three different services, so a relative
-require between two of them crosses a service boundary. larvae resolves that, but
-luau-lsp cannot, and you silently lose every type from that module. Across realms, use
-the full path:
+Inside one feature, a relative require is shortest and larvae resolves it even though
+the two files land in different services:
 
 ```luau
-local Constants = require("@game/ReplicatedStorage/Shared/Inventory/InventoryConstants")
+local Constants = require("./InventoryConstants")
 ```
 
-`lpm run typecheck` catches it if you forget.
+Across features, reach for `@features`. It names the folder on disk, so luau-lsp follows
+it straight to the source and you keep every type, while larvae rewrites it to whichever
+service rogen routed that file to:
 
-## The experience
-
-Two files, on purpose, because the two halves carry different risk.
-
-- `.game.toml`: where the experience lives. Universes, places, and the settings pushed to them. It also owns `[environments]`, which everything else reads, so one file holds every universe and place id.
-- `.hive.toml`: what the experience sells and awards. Game passes and badges.
-
-`lpm run game sync` only writes text fields, under an Open Cloud update mask, so a key
-you leave out of `.game.toml` is left alone on Roblox. It is safe to rerun and it
-creates nothing. Roblox has no endpoint for *creating* a place, only for updating one:
-make new places in the dashboard, then record the id under
-`[environments.<env>.places]`.
-
-`lpm run hive sync` is the one to be careful with. It can spend Robux and it can retire
-a product for good. Keeping them apart means you can push a place rename without going
-anywhere near that.
-
-`.hive.lock` holds the ids Roblox assigned, per environment. The split from `.hive.toml`
-is what lets a sync run without rewriting the config, so its comments survive, and it is
-what makes a deletion detectable: drop a declaration and its lock entry is orphaned.
-
-Put your Open Cloud key in a `.env` file at the repo root, which is gitignored:
-
-```
-ROBLOX_API_KEY=your-key
+```luau
+local Types = require("@features/Inventory/InventoryTypes")
+-- becomes require("@game/ReplicatedStorage/Shared/Inventory/InventoryTypes")
 ```
 
-The key needs `game-pass:read`, `game-pass:write`, `legacy-badge:manage`,
-`legacy-universe.badge:write` and `legacy-universe.badge:manage-and-spend-robux`.
+That is checked, not hoped for. Requiring a module that rogen routed somewhere the
+caller cannot reach is a `larvae check` error, not a runtime surprise:
 
-Roblox never deletes a game pass or a badge, so removing a declaration does not delete
-anything. Instead:
+```
+error: client code cannot require @features/Transaction/TransactionService
+       - ServerScriptService does not replicate to clients
+```
 
-- Removing a declaration retires its product: renamed to `Deprecated01`, `Deprecated02` and so on, taken off sale or disabled, and parked in a pool.
-- Adding a declaration takes the oldest parked id back out before it ever creates a new one.
-- Numbers keep two digits and widen on their own, so the pool reads `Deprecated01` through `Deprecated153`.
+## Roblox configuration
 
-That matters most for badges: you get five free per game per 24 hours, then each one
-costs 100 Robux. Reusing a retired badge costs nothing.
+All hand-edited Roblox routing and commerce files live together in `config/roblox`:
 
-Set `badges = false` under `[options]` to switch badges off entirely. The generated
-module then omits the `Badges` table.
+- `Places.toml` declares the shared group and the separate `dev` and `prod` universes/start places. It references environment-variable names rather than duplicating IDs.
+- `Products.luau` declares game passes and developer products in separate typed tables.
+- `ProductIds.json` records the IDs assigned in each environment.
+- `SyncMonetization.luau` validates, synchronizes, and generates the runtime module.
 
-Run `lpm run hive status <env>` before a sync. It is offline and shows every create,
-revive, update and retire the sync would perform.
+Copy `.env.example` to the gitignored `.env` and fill in the API key, group ID, and both
+universe/place pairs. The dev environment is the default so an unknown universe never
+falls through to production.
+
+Run `lpm run monetization status dev` before synchronizing. A sync adopts an exact-name
+match when possible, otherwise creates the resource, then records the resulting ID in
+`ProductIds.json`. Removing a declaration does not delete or retire its Roblox resource.
 
 Game code reads the result as a normal module:
 
@@ -148,7 +139,7 @@ Game code reads the result as a normal module:
 local Products = require("@framework/Products")
 
 MarketplaceService:PromptGamePassPurchase(player, Products.GamePasses.VIP)
-BadgeService:AwardBadge(player.UserId, Products.Badges.FirstWin)
+MarketplaceService:PromptProductPurchase(player, Products.Products.Coins1000)
 ```
 
 `Products.environment` tells you which environment the running place resolved to.
@@ -189,7 +180,7 @@ Run it after bumping the larvae pin, then reload the window.
 Deliberate, and not out of date. 7.7.0 mishandles Windows `$path` values that point
 outside the project folder, which is every path in the derived
 `.larvae/build.project.json`, and it panics when a directory it is watching disappears.
-`lpm install` deletes and rebuilds `framework/packages/` on every run, so that panic
+`lpm install` deletes and rebuilds `packages/` on every run, so that panic
 took out the sourcemap watcher mid-session.
 
 Both are fixed in rojo's master branch but unreleased. Move the pin to 7.7.1 when it

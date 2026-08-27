@@ -1,15 +1,14 @@
 # Secrets. Never commit an Open Cloud key.
 .env
 
-# lpm, rebuilt from lpm.lock on every install
-framework/packages/
+# lpm patch staging. packages/ itself is checked in, so it is not listed here.
 .lpm-patch/
 
 # larvae: cache, derived build project, processed output
 .larvae/
 dist/
 
-# rogen: generated from src/ and base.project.json
+# rogen: generated from features/ and base.project.json
 default.project.json
 
 # lest
@@ -24,3 +23,7 @@ sourcemap.json
 # place file, built only by the release workflow
 *.rbxl
 *.rbxlx
+
+# editor's private copy of rojo, refreshed by `lpm run lsp` so the extensions
+# never hold ~/.lpm/bin open against `lpm install`
+.editor-bin/

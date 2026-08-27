@@ -5,7 +5,7 @@
   "globIgnorePaths": ["**/*.spec.luau", "**/*.test.luau"],
   "luau": {
     "output": "default.project.json",
-    "build": "src"
+    "build": "features"
   },
   "aliases": {
     "Controller": "StarterPlayerScripts",

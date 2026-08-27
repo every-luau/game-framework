@@ -8,22 +8,22 @@
 		"ReplicatedStorage": {
 			"$className": "ReplicatedStorage",
 			"Framework": {
-				"$path": "framework/shared"
+				"$path": "addons/shared"
 			},
 			"Packages": {
-				"$path": "framework/packages/shared"
+				"$path": "packages/shared"
 			},
 			"LuauPackages": {
-				"$path": "framework/packages/luau"
+				"$path": "packages/luau"
 			}
 		},
 		"ServerScriptService": {
 			"$className": "ServerScriptService",
 			"Framework": {
-				"$path": "framework/server"
+				"$path": "addons/server"
 			},
 			"Packages": {
-				"$path": "framework/packages/server"
+				"$path": "packages/server"
 			}
 		},
 		"StarterPlayer": {
@@ -31,7 +31,7 @@
 			"StarterPlayerScripts": {
 				"$className": "StarterPlayerScripts",
 				"Framework": {
-					"$path": "framework/client"
+					"$path": "addons/client"
 				}
 			}
 		}

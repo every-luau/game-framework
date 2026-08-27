@@ -1,21 +1,29 @@
 # larvae configuration, run `larvae self code` for editor completion.
 # Replaces darklua (process), stylua (fmt) and selene (lint) in one binary.
 
-# framework/ and src/ are both first-party and both need require rewriting, so
-# the input root is the project itself. Everything the Rojo project mounts must
-# then live under a processed path -- that is why packages/ sits inside
-# framework/ rather than at the root.
+# addons/, features/ and packages/ are all mounted by the Rojo project and all
+# need require rewriting, so the input root is the project itself. Everything
+# the project mounts has to live under a processed path: a $path pointing
+# outside `input` would be rewritten to a dist/ location that never exists.
+# That is also why packages/ can sit at the root now instead of hiding inside
+# the framework subtree -- `input = "."` already covers it.
 input = "."
 output = "dist"
 target = "roblox-string"
-include = ["framework/**/*.luau", "src/**/*.luau"]
+include = ["addons/**/*.luau", "features/**/*.luau", "packages/**/*.luau"]
 exclude = [
+	# .env holds the Open Cloud key. Without this it is copied verbatim into
+	# dist/, and from there into any place built off .larvae/build.project.json.
+	".env",
+	".env.*",
+	".git/**",
+	".github/**",
 	"dist/**",
 	".larvae/**",
 	".luau-lsp/**",
 	".lest/**",
 	".vscode/**",
-	"lune/**",
+	"config/**",
 	"tests/**",
 	"*.json",
 	"*.toml",
@@ -27,75 +35,107 @@ exclude = [
 ]
 
 [requires.mounts]
-# framework/packages/<env> only exists once something is installed for that
-# environment, and rogen drops a mount whose path is missing. Declaring them
-# here keeps @pkg, @serverpkg and @luau resolvable either way.
-"framework/packages/shared" = "@game/ReplicatedStorage/Packages"
-"framework/packages/server" = "@game/ServerScriptService/Packages"
-"framework/packages/luau" = "@game/ReplicatedStorage/LuauPackages"
+# rogen drops a mount whose path is missing, and two kinds of path here go
+# missing routinely: packages/<env> does not exist until something is installed
+# for that environment, and addons/server and addons/client do not exist until
+# that realm has its first module. Without a mount larvae knows the folder but
+# not where it lands in the DataModel, so a require into one cannot be
+# rewritten. Declaring them here answers that ahead of time; base.project.json
+# takes over on its own once the folder is real.
+"addons/server" = "@game/ServerScriptService/Framework"
+"addons/client" = "@game/StarterPlayer/StarterPlayerScripts/Framework"
+"packages/shared" = "@game/ReplicatedStorage/Packages"
+"packages/server" = "@game/ServerScriptService/Packages"
+"packages/luau" = "@game/ReplicatedStorage/LuauPackages"
 
 [rojo]
-# Written by rogen from src/ + base.project.json. larvae reads it for mounts and
-# derives .larvae/build.project.json from it, so there is no build.project.json
-# to keep in sync by hand.
+# Written by rogen from features/ + base.project.json. larvae reads it for
+# mounts and derives .larvae/build.project.json from it, so there is no
+# build.project.json to keep in sync by hand.
 project = "default.project.json"
 
 [aliases]
-# The three realms of the framework, mounted by base.project.json.
-# @framework is a synonym for @shared: the replicated core is what feature code
-# reaches for most, and spelling it @framework reads better at a call site.
-framework = "@game/ReplicatedStorage/Framework"
-shared = "@game/ReplicatedStorage/Framework"
-common = "@game/ReplicatedStorage/Framework/Common"
-server = "@game/ServerScriptService/Framework"
-client = "@game/StarterPlayer/StarterPlayerScripts/Framework"
+# Filesystem paths, not DataModel paths. Both forms resolve the same for
+# `larvae process` -- the mounts map one onto the other -- but only this form
+# survives `larvae self sync-luaurc` verbatim, which is what gives luau-lsp
+# go to definition on `require("@framework/Signal")`. It is also the form that
+# still resolves before rogen has run: a DataModel alias needs something
+# mounted at that path, and rogen drops a mount whose folder is missing.
 
-# Feature code has no alias on purpose: rogen splits one folder across three
-# services by filename affix, so no .luaurc alias could describe the mapping.
-# Inside a feature just write relative requires -- larvae resolves them through
-# the mounts, across service boundaries:
+# The three roots of the project, so a require can name one without counting
+# ../ back out of a feature.
+addons = "./addons"
+features = "./features"
+packages = "./packages"
+
+# The three realms of the framework, mounted by base.project.json out of
+# addons/. @framework is a synonym for @shared: the replicated core is what
+# feature code reaches for most, and spelling it @framework reads better at a
+# call site.
+framework = "./addons/shared"
+shared = "./addons/shared"
+common = "./addons/shared/Common"
+server = "./addons/server"
+client = "./addons/client"
+
+# Feature code still has no alias of its own beyond @features: rogen splits one
+# folder across three services by filename affix, so the alias names the folder
+# on disk while the require resolves through whichever service rogen routed
+# that file to. Inside a feature, relative requires are shorter and larvae
+# resolves them across the service boundary anyway:
 #   require("./InventoryConstants")
-# Across features, use the full DataModel path; luau-lsp follows the sourcemap:
-#   require("@game/ReplicatedStorage/Shared/Inventory/InventoryConstants")
+# Across features, @features is the spelling luau-lsp can follow to the source:
+#   require("@features/Inventory/InventoryConstants")
 
-# Installed dependencies. lpm writes them inside the realm they belong to, so
-# mounting framework/<realm> already carries them; see [config] in lpm.toml.
-pkg = "@game/ReplicatedStorage/Packages"
-serverpkg = "@game/ServerScriptService/Packages"
-luau = "@game/ReplicatedStorage/LuauPackages"
+# Installed dependencies. lpm writes them under packages/, one folder per
+# environment; see [config] in lpm.toml.
+pkg = "./packages/shared"
+serverpkg = "./packages/server"
+luau = "./packages/luau"
 
 [fmt]
-# lune/ and tests/ sit outside `input` because they must never be processed
-# into dist/, but they are still first-party code. Without these, larvae
-# treats them as outside the project: fmt and lint skip them in silence and
-# the editor extension refuses to touch an open spec.
+if_expression = { expand = "when-large", width = 60, style = "leading", placement = "same-line", indent = 1 }
 include = [
-	# First-party only. framework/packages/ is left out rather than excluded:
-	# larvae still processes it, but formatting and linting somebody else's code
-	# is noise, and it is rewritten on every install anyway.
-	"framework/client/**",
-	"framework/server/**",
-	"framework/shared/**",
-	"src/**",
-	"lune/**",
-	"tests/**",
+    # First-party only. framework/packages/ is left out rather than excluded:
+    # larvae still processes it, but formatting and linting somebody else's code
+    # is noise, and it is rewritten on every install anyway.
+    "framework/client/**",
+    "framework/server/**",
+    "framework/shared/**",
+    "src/**",
+    "lune/**",
+    "tests/**",
 ]
 recommended = true
 column_width = 120
 indent_type = "tabs"
 indent_width = 4
 quote_style = "auto-prefer-double"
+call_parentheses = "always"
+space_after_function_names = "always"
+magic_trailing_comma = false
+space_inside_braces = true
+space_inside_parens = false
+space_inside_brackets = false
+trailing_comma = true
+block_newline_gaps = "never"
+require_binding = "const"
+prefer_const = { enabled = true, mutated_tables_stay_local = true }
+function_call = { expand = "when-needed", style = "hug-last", indent = 1 }
+function_declaration = { expand = "when-needed", indent = 1 }
+table_types = { enabled = true, width = 60, separator = "comma" }
+final_newline = true
 
 [lint]
 include = [
-	# First-party only. framework/packages/ is left out rather than excluded:
-	# larvae still processes it, but formatting and linting somebody else's code
-	# is noise, and it is rewritten on every install anyway.
-	"framework/client/**",
-	"framework/server/**",
-	"framework/shared/**",
-	"src/**",
-	"lune/**",
+	# First-party only. packages/ is left out rather than excluded: larvae still
+	# processes it, but formatting and linting somebody else's code is noise,
+	# and it is rewritten on every install anyway.
+	"addons/client/**",
+	"addons/server/**",
+	"addons/shared/**",
+	"features/**",
+	"config/roblox/**",
 	"tests/**",
 ]
 recommended = true
