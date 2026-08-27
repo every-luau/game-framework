@@ -2,7 +2,8 @@
 --- Runs `rogen build`, then renames rogen's realm wrapper folders to a single
 --- `Features` folder.
 ---
----   lune run lune/rogen        (forwards extra args to `rogen build`)
+---   lune run lune/rogen              build once, then merge
+---   lune run lune/rogen --watch      keep merging whatever rogen writes
 ---
 --- rogen groups routed feature code under a folder named after the realm -
 --- `Server` in ServerScriptService, `Client` in StarterPlayerScripts, `Shared`
@@ -11,12 +12,17 @@
 --- sibling `Features` node (base.project.json declares the empty ones so the
 --- folder shows even before a realm has any features).
 ---
+--- The --watch mode runs beside `rogen watch` in `lpm serve`: rogen rewrites
+--- default.project.json on every source change, and this folds the wrapper back
+--- out again each time.
+---
 --- Like every other script under lune/, this is run straight by lune and is
 --- never processed by larvae, so it is plain Luau: no `const`, no dialect.
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
+local task = require("@lune/task")
 
 local PROJECT = "default.project.json"
 
@@ -81,23 +87,67 @@ local function merge(container: { [string]: any }, wrapperName: string)
 	container[wrapperName] = nil
 end
 
-run("rogen", { "build", table.unpack(process.args) })
+--- Rewrite PROJECT with every realm wrapper folded into Features. Returns true
+--- when it actually changed the file.
+local function foldWrappers(): boolean
+	local meta = fs.metadata(PROJECT)
 
-local project = serde.decode("json", fs.readFile(PROJECT))
-local tree = project.tree
-
-local touched = false
-
-for _, entry in WRAPPERS do
-	local container = descend(tree, entry.container)
-
-	if container and type(container[entry.wrapper]) == "table" then
-		merge(container, entry.wrapper)
-		touched = true
+	if not meta.exists then
+		return false
 	end
+
+	local project = serde.decode("json", fs.readFile(PROJECT))
+	local tree = project.tree
+	local touched = false
+
+	for _, entry in WRAPPERS do
+		local container = descend(tree, entry.container)
+
+		if container and type(container[entry.wrapper]) == "table" then
+			merge(container, entry.wrapper)
+			touched = true
+		end
+	end
+
+	if touched then
+		fs.writeFile(PROJECT, serde.encode("json", project, true))
+	end
+
+	return touched
 end
 
-if touched then
-	fs.writeFile(PROJECT, serde.encode("json", project, true))
-	print("rogen: merged realm wrappers into Features")
+local function modifiedMillis(): number?
+	local meta = fs.metadata(PROJECT)
+	local stamp = if meta.exists then meta.modifiedAt else nil
+
+	return if stamp then stamp.unixTimestampMillis else nil
+end
+
+if table.find(process.args, "--watch") then
+	print(`rogen: watching {PROJECT}, folding realm wrappers into Features`)
+
+	local lastSeen: number? = nil
+
+	while true do
+		local stamp = modifiedMillis()
+
+		if stamp and stamp ~= lastSeen then
+			local ok, rewrote = pcall(foldWrappers)
+
+			-- our own write bumps the mtime; record it so we do not re-trigger
+			lastSeen = modifiedMillis() or stamp
+
+			if ok and rewrote then
+				print("rogen: merged realm wrappers into Features")
+			end
+		end
+
+		task.wait(0.3)
+	end
+else
+	run("rogen", { "build", table.unpack(process.args) })
+
+	if foldWrappers() then
+		print("rogen: merged realm wrappers into Features")
+	end
 end
