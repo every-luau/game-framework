@@ -38,9 +38,11 @@
     "larvae.toml": true,
     "lest.toml": true,
     "lpm.lock": true,
+    "lune": true,
     "sourcemap.json": true,
     "config/roblox/ProductIds.json": true,
-    "config/roblox/Supply.luau": true
+    "config/roblox/Supply.luau": true,
+    "**/.gitkeep": true
   },
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.patterns": {
