@@ -14,7 +14,11 @@
   "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
   "luau-lsp.sourcemap.rojoPath": ".editor-bin/rojo.exe",
   "luau-lsp.types.robloxSecurityLevel": "PluginSecurity",
-  "luau-lsp.ignoreGlobs": ["**/.lest/**", "**/packages/**/.lpm/**", "**/packages/luau/**"],
+  "luau-lsp.ignoreGlobs": [
+    "**/.lest/**",
+    "**/packages/**/.lpm/**",
+    "**/packages/luau/**"
+  ],
 
   "[luau]": {
     "editor.defaultFormatter": "AndrewBordis.larvae",
@@ -35,7 +39,7 @@
     "base.project.json": true,
     "default.project.json": true,
     "dist": true,
-    "larvae.toml": true,
+    "larvae.toml": false,
     "lest.toml": true,
     "lpm.lock": true,
     "lune": true,

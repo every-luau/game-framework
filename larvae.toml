@@ -1,7 +1,12 @@
 input = "."
 output = "dist"
 target = "roblox-string"
-include = ["addons/**/*.luau", "bootstrap/**/*.luau", "features/**/*.luau", "packages/**/*.luau"]
+include = [
+	"addons/**/*.luau",
+	"bootstrap/**/*.luau",
+	"features/**/*.luau",
+	"packages/**/*.luau",
+]
 exclude = [
 	".env",
 	".env.*",
@@ -70,7 +75,7 @@ indent_type = "tabs"
 indent_width = 4
 quote_style = "auto-prefer-double"
 call_parentheses = "always"
-space_after_function_names = "always"
+space_after_function_names = "never"
 magic_trailing_comma = false
 space_inside_braces = true
 space_inside_parens = false
