@@ -9,8 +9,8 @@
 --[ Dependencies ]--
 const Destroyable = require("@framework/Destroyable")
 const Signal = require("@framework/Signal")
-const Volume = require("@framework/Volume")
 const Void = require("@framework/Void")
+const Volume = require("@framework/Volume")
 
 const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
@@ -157,8 +157,8 @@ function RegionBuilder.SetPreset(self: RegionBuilder<any>, preset: string, tag: 
 		end
 
 		self._rule = function(basePart: BasePart)
-			local character = basePart.Parent :: Instance
-			local player = Players:GetPlayerFromCharacter(character)
+			const character = basePart.Parent :: Instance
+			const player = Players:GetPlayerFromCharacter(character)
 
 			if preset == "LocalPlayer" and player ~= Players.LocalPlayer then
 				return nil
@@ -180,7 +180,7 @@ function RegionBuilder.SetPreset(self: RegionBuilder<any>, preset: string, tag: 
 end
 
 function RegionBuilder.Build(self: RegionBuilder<any>): Region<any>
-	local region = Region.new()
+	const region = Region.new()
 
 	-- TODO: Inserts metadatas
 
@@ -198,7 +198,7 @@ function Region.fromPart(part: BasePart): RegionBuilder<BasePart>
 end
 
 function Region.fromModel(model: Model): RegionBuilder<BasePart>
-	local cframe, size = model:GetBoundingBox()
+	const cframe, size = model:GetBoundingBox()
 	return (RegionBuilder.new() :: RegionBuilder<any>):SetCFrame(cframe):SetSize(size)
 end
 

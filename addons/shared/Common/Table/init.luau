@@ -1,5 +1,5 @@
-const Dictionary = require("@common/Table/Dictionary")
 const Array = require("@common/Table/Array")
+const Dictionary = require("@common/Table/Dictionary")
 const Set = require("@common/Table/Set")
 
 return table.freeze({

@@ -15,7 +15,7 @@
 	```
 ]=]
 
-local TableUtil = require("@common/TableUtil")
+const TableUtil = require("@common/TableUtil")
 
 export type Set<T> = { [T]: true } & setmetatable<
 	{
@@ -132,7 +132,7 @@ end
 
 function Set.Remove<T>(self: Set<T>, value: T): boolean
 	local tbl = self :: any
-	local existed = tbl[value] ~= nil
+	const existed = tbl[value] ~= nil
 	tbl[value] = nil
 
 	return existed
@@ -251,14 +251,11 @@ function Set.Count<T>(self: Set<T>): number
 end
 
 function Set.Weaken<T>(self: Set<T>): Set<T>
-	setmetatable(
-		self :: any,
-		{
-			__index = Set,
-			__tostring = Set.__tostring,
-			__mode = "k",
-		}
-	)
+	setmetatable(self :: any, {
+		__index = Set,
+		__tostring = Set.__tostring,
+		__mode = "k",
+	})
 
 	return self
 end

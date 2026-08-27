@@ -135,8 +135,8 @@ export type Array<T> =
 		}
 	>
 
-const TableUtil = require("@common/TableUtil")
 const SetModule = require("@common/Table/Set")
+const TableUtil = require("@common/TableUtil")
 
 type Set<T> = SetModule.Set<T>
 
@@ -162,7 +162,7 @@ function Array.Push<T>(self: Array<T>, value: T): Array<T>
 end
 
 function Array.Pop<T>(self: Array<T>): T?
-	local length = #(self :: any)
+	const length = #(self :: any)
 	if length == 0 then
 		return nil
 	end
@@ -180,13 +180,13 @@ function Array.Remove<T>(self: Array<T>, index: number): T?
 end
 
 function Array.SwapRemove<T>(self: Array<T>, index: number): T?
-	local length = #(self :: any)
+	const length = #(self :: any)
 	if index < 1 or index > length then
 		return nil
 	end
 
 	local tbl = self :: any
-	local value = tbl[index]
+	const value = tbl[index]
 	tbl[index] = tbl[length]
 	tbl[length] = nil
 
@@ -194,7 +194,7 @@ function Array.SwapRemove<T>(self: Array<T>, index: number): T?
 end
 
 function Array.RemoveValue<T>(self: Array<T>, value: T): boolean
-	local index = self:IndexOf(value)
+	const index = self:IndexOf(value)
 	if not index then
 		return false
 	end
@@ -210,7 +210,7 @@ function Array.RemoveDuplicates<T>(self: Array<T>): Array<T>
 	local index = 1
 
 	while index <= #(self :: any) do
-		local item = (self :: any)[index]
+		const item = (self :: any)[index]
 
 		if seen[item] then
 			self:SwapRemove(index)
@@ -292,10 +292,10 @@ end
 
 function Array.Reverse<T>(self: Array<T>): Array<T>
 	local tbl = self :: any
-	local length = #tbl
+	const length = #tbl
 
 	for i = 1, length // 2 do
-		local j = length - i + 1
+		const j = length - i + 1
 		tbl[i], tbl[j] = tbl[j], tbl[i]
 	end
 
@@ -311,8 +311,8 @@ function Array.Copy<T>(self: Array<T>, deep: boolean?): Array<T>
 end
 
 function Array.Slice<T>(self: Array<T>, from: number, to: number?): Array<T>
-	local tbl = self :: any
-	local stop = to or #tbl
+	const tbl = self :: any
+	const stop = to or #tbl
 
 	local sliced = {}
 	for i = from, stop do
@@ -343,15 +343,12 @@ function Array.ToSet<T>(self: Array<T>): Set<T>
 end
 
 function Array.Weaken<T>(self: Array<T>): Array<T>
-	setmetatable(
-		self :: any,
-		{
-			__index = Array,
-			__len = Array.__len,
-			__tostring = Array.__tostring,
-			__mode = "v",
-		}
-	)
+	setmetatable(self :: any, {
+		__index = Array,
+		__len = Array.__len,
+		__tostring = Array.__tostring,
+		__mode = "v",
+	})
 
 	return self
 end

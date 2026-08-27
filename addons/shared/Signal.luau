@@ -1,6 +1,7 @@
 --!native
 --!optimize 2
 
+const TableUtil = require("@common/TableUtil")
 --[=[
 	Signal
 
@@ -31,7 +32,6 @@
 ]=]
 
 const Connection = require("@framework/Connection")
-const TableUtil = require("@common/TableUtil")
 const Future = require("@framework/Future")
 const Spawn = require("@framework/Spawn")
 
@@ -124,7 +124,7 @@ end
 --- **Wraps** a native RBXScriptSignal so it behaves like a Signal.
 --- `local wrapped = Signal.wrap(workspace.ChildAdded)`
 function Signal.wrap<T...>(source: RBXScriptSignal<T...>): Signal<T...>
-	local signal = Signal.new() :: Signal<T...>
+	const signal = Signal.new() :: Signal<T...>
 
 	proxyConnections[signal] = Connection.new(
 		source:Connect(function(...)
@@ -168,7 +168,7 @@ function Signal.Connect<T...>(self: Signal<T...>, callback: (T...) -> ()): Conne
 end
 
 function Signal.DisconnectCallback<T...>(self: Signal<T...>, callback: (T...) -> ())
-	local newCount = math.max((self[callback] or 0) - 1, 0)
+	const newCount = math.max((self[callback] or 0) - 1, 0)
 	self[callback] = if newCount > 0 then newCount else nil
 end
 
@@ -215,7 +215,7 @@ function Signal.HasConnections<T...>(self: Signal<T...>): boolean
 end
 
 function Signal.Wait<T...>(self: Signal<T...>, timeout: number?): T...
-	local thread = coroutine.running()
+	const thread = coroutine.running()
 	local connection: Connection
 	local delayThread: thread?
 
@@ -229,13 +229,10 @@ function Signal.Wait<T...>(self: Signal<T...>, timeout: number?): T...
 	end)
 
 	if timeout then
-		delayThread = task.delay(
-			timeout,
-			function()
-				connection:Disconnect()
-				task.spawn(thread)
-			end
-		)
+		delayThread = task.delay(timeout, function()
+			connection:Disconnect()
+			task.spawn(thread)
+		end)
 	end
 
 	return coroutine.yield()
@@ -248,7 +245,7 @@ function Signal.ToFuture<T...>(self: Signal<T...>): Future.Future<T...>
 end
 
 function Signal.ToFunction<T...>(self: Signal<T...>): () -> ()
-	local connection = Connection.new(self)
+	const connection = Connection.new(self)
 
 	return function()
 		connection:Disconnect()
@@ -260,7 +257,7 @@ function Signal.DisconnectAll<T...>(self: Signal<T...>)
 end
 
 function Signal.Destroy<T...>(self: Signal<T...>)
-	local proxyConnection = proxyConnections[self]
+	const proxyConnection = proxyConnections[self]
 	if proxyConnection then
 		proxyConnection:Disconnect()
 		proxyConnections[self] = nil

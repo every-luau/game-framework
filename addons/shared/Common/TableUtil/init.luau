@@ -20,10 +20,10 @@
 
 local TableUtil = {}
 
-local HttpService = game:GetService("HttpService")
+const HttpService = game:GetService("HttpService")
 
-const Cryptography = require("@luau/Cryptography")
 const Repr = require("@common/TableUtil/Repr")
+const Cryptography = require("@luau/Cryptography")
 
 const CSPRNG = Cryptography.Utilities.CSPRNG
 
@@ -102,7 +102,7 @@ local function Sync<S, T>(srcTbl: S, templateTbl: T): T
 	-- If 'tbl' has something of a different type than 'templateTbl', copy from 'templateTbl'
 	-- If 'templateTbl' has something 'tbl' doesn't, then add it to 'tbl'
 	for k, v in tbl do
-		local vTemplate = (templateTbl :: any)[k]
+		const vTemplate = (templateTbl :: any)[k]
 
 		-- Remove keys not within template:
 		if vTemplate == nil then
@@ -124,7 +124,7 @@ local function Sync<S, T>(srcTbl: S, templateTbl: T): T
 
 	-- Add any missing keys:
 	for k, vTemplate in templateTbl :: any do
-		local v = tbl[k]
+		const v = tbl[k]
 
 		if v == nil then
 			if type(vTemplate) == "table" then
@@ -171,7 +171,7 @@ local function Reconcile<S, T>(src: S, template: T): S & T
 	local tbl: any = table.clone(src)
 
 	for k, v in template :: any do
-		local sv = (src :: any)[k]
+		const sv = (src :: any)[k]
 		if sv == nil then
 			if type(v) == "table" then
 				tbl[k] = Copy(v, true)
@@ -219,7 +219,7 @@ end
 	:::
 ]=]
 local function SwapRemove<T>(t: { T }, i: number)
-	local n = #t
+	const n = #t
 	t[i] = t[n]
 	t[n] = nil
 end
@@ -245,7 +245,7 @@ end
 	:::
 ]=]
 local function SwapRemoveFirstValue<T>(t: { T }, v: T): number?
-	local index: number? = table.find(t, v)
+	const index: number? = table.find(t, v)
 	if index then
 		SwapRemove(t, index)
 	end
@@ -505,7 +505,7 @@ end
 	:::
 ]=]
 local function Reverse<T>(tbl: { T }): { T }
-	local n = #tbl
+	const n = #tbl
 	local tblRev = table.create(n)
 	for i = 1, n do
 		tblRev[i] = tbl[n - i + 1]
@@ -537,7 +537,7 @@ local function Shuffle<T>(tbl: { T }): { T }
 	local shuffled = table.clone(tbl)
 
 	for i = #tbl, 2, -1 do
-		local j = CSPRNG.RandomInt(1, i)
+		const j = CSPRNG.RandomInt(1, i)
 		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 	end
 
@@ -569,19 +569,19 @@ local function Sample<T>(tbl: { T }, size: number): { T }
 	assert(type(size) == "number", "Second argument must be a number")
 
 	-- If given table is empty, just return a new empty table:
-	local len = #tbl
+	const len = #tbl
 	if len == 0 then
 		return {}
 	end
 
 	local shuffled = table.clone(tbl)
-	local sample = table.create(size)
+	const sample = table.create(size)
 
 	-- Clamp sample size to be no larger than the given table size:
 	size = math.clamp(size, 1, len)
 
 	for i = 1, size do
-		local j = CSPRNG.RandomInt(i, len)
+		const j = CSPRNG.RandomInt(i, len)
 		shuffled[i], shuffled[j] = shuffled[j], shuffled[i]
 	end
 
@@ -613,7 +613,7 @@ end
 	:::
 ]=]
 local function Flat<T>(tbl: { T }, depth: number?): { T }
-	local maxDepth: number = if type(depth) == "number" then depth else 1
+	const maxDepth: number = if type(depth) == "number" then depth else 1
 	local flatTbl = table.create(#tbl)
 	local function Scan(t: { any }, d: number)
 		for _, v in t do
@@ -833,9 +833,11 @@ end
 	```
 ]=]
 local function Truncate<T>(tbl: { T }, len: number): { T }
-	local n = #tbl
+	const n = #tbl
 	len = math.clamp(len, 1, n)
-	return if len == n then table.clone(tbl) else table.move(tbl, 1, len, 1, table.create(len))
+	return if len == n
+		then table.clone(tbl)
+		else table.move(tbl, 1, len, 1, table.create(len))
 end
 
 --[=[
@@ -871,7 +873,7 @@ local function Zip(...: { [any]: any }): ((t: { any }, k: any) -> (any, any), { 
 		k += 1
 		local values = {}
 		for i, t in all do
-			local v = t[k]
+			const v = t[k]
 			if v ~= nil then
 				values[i] = v
 			else
@@ -883,7 +885,7 @@ local function Zip(...: { [any]: any }): ((t: { any }, k: any) -> (any, any), { 
 	local function ZipIteratorMap(all: { [any]: any }, k: any): (number?, { any }?)
 		local values = {}
 		for i, t in all do
-			local v = next(t, k)
+			const v = next(t, k)
 			if v ~= nil then
 				values[i] = v
 			else
@@ -892,7 +894,7 @@ local function Zip(...: { [any]: any }): ((t: { any }, k: any) -> (any, any), { 
 		end
 		return k, values
 	end
-	local all = { ... }
+	const all = { ... }
 	if #all[1] > 0 then
 		return ZipIteratorArray, all, 0
 	else
@@ -1032,7 +1034,7 @@ local function Equals<K, V>(t1: { [K]: V }, t2: { [K]: V }, deep: boolean?): boo
 	end
 
 	for k, v1 in t1 do
-		local v2 = t2[k]
+		const v2 = t2[k]
 
 		if v2 == nil then
 			return false
@@ -1173,12 +1175,9 @@ end
 	```
 ]=]
 local function Weaken<T>(t: T, mode: "Key" | "Value" | "KeyValue"): T
-	local m = mode:gsub(
-		"([A-Z])",
-		function(c)
-			return c:lower()
-		end
-	)
+	const m = mode:gsub("([A-Z])", function(c)
+		return c:lower()
+	end)
 	return setmetatable(t :: any, { __mode = m })
 end
 

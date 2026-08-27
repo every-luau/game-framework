@@ -37,8 +37,8 @@ function Volume.GetSize(self: Volume): Vector3
 end
 
 function Volume.ContainsPoint(self: Volume, point: Vector3): boolean
-	local relative = self._cframe:PointToObjectSpace(point)
-	local half = self._size / 2
+	const relative = self._cframe:PointToObjectSpace(point)
+	const half = self._size / 2
 
 	return math.abs(relative.X) <= half.X and math.abs(relative.Y) <= half.Y and math.abs(relative.Z) <= half.Z
 end

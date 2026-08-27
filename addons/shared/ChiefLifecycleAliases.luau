@@ -8,8 +8,8 @@ local function onModule(_chief: Chief.Self, event: Chief.ModuleEvent, entry: Chi
 	end
 
 	local module = entry.Module
-	local onInit = module.OnInit
-	local onStart = module.OnStart
+	const onInit = module.OnInit
+	const onStart = module.OnStart
 
 	if onInit ~= nil then
 		assert(typeof(onInit) == "function", `{entry.Name}.OnInit must be a function`)

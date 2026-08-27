@@ -51,7 +51,7 @@ const function isCallable(value: any): boolean
 	end
 
 	if type(value) == "table" then
-		local mt = getmetatable(value)
+		const mt = getmetatable(value)
 		if mt and type(rawget(mt, "__call")) == "function" then
 			return true
 		end
@@ -70,7 +70,7 @@ function Future.is(object: any): boolean
 		return false
 	end
 
-	local mt = getmetatable(object)
+	const mt = getmetatable(object)
 
 	if mt == Future then
 		return true
@@ -86,7 +86,7 @@ end
 --- **Creates** a Future that runs the callback asynchronously.
 --- `local f = Future.new(function() return work() end)`
 function Future.new<T..., A...>(callback: (A...) -> T..., ...: A...): Future<T...>
-	local self = setmetatable(
+	const self = setmetatable(
 		{
 			_values = nil,
 			_errored = false,
@@ -105,7 +105,7 @@ function Future.new<T..., A...>(callback: (A...) -> T..., ...: A...): Future<T..
 			end
 
 			local packed = { pcall(fn, ...) }
-			local ok = table.remove(packed, 1)
+			const ok = table.remove(packed, 1)
 
 			if ok then
 				future._values = packed
@@ -173,7 +173,7 @@ end
 --- `Future.race({ a, b }):After(print)`
 function Future.race<T>(futures: { Future<T> }): Future<T>
 	return Future.new(function()
-		local thread = coroutine.running()
+		const thread = coroutine.running()
 		local settled = false
 		local yielded = false
 		local ok: boolean, result: { any }
@@ -278,7 +278,7 @@ end
 --- `future:Then(function(v) return v * 2 end)`
 function Future.Then<T...>(self: Future<T...>, callback: (T...) -> T...): Future<T...>
 	return Future.new(function()
-		local results = { self:Await() }
+		const results = { self:Await() }
 		return callback(table.unpack(results))
 	end)
 end
@@ -287,7 +287,7 @@ end
 --- `future:Catch(function(err) return fallback end)`
 function Future.Catch<T...>(self: Future<T...>, callback: (err: any) -> ...any): Future<T...>
 	return Future.new(function()
-		local success, result = pcall(function()
+		const success, result = pcall(function()
 			return self:Await()
 		end)
 
@@ -303,7 +303,7 @@ end
 --- `future:Finally(cleanup)`
 function Future.Finally<T...>(self: Future<T...>, callback: () -> ()): Future<T...>
 	return Future.new(function()
-		local results = {
+		const results = {
 			pcall(function()
 				return self:Await()
 			end),
@@ -322,10 +322,10 @@ end
 --- **Errors** if the Future doesn't complete within the given seconds.
 --- `future:Timeout(5)`
 function Future.Timeout<T...>(self: Future<T...>, seconds: number, message: string?): Future<T...>
-	local timeoutMessage = message or `Future timed out after {seconds} seconds`
+	const timeoutMessage = message or `Future timed out after {seconds} seconds`
 
 	return Future.new(function()
-		local thread = coroutine.running()
+		const thread = coroutine.running()
 		local settled = false
 		local yielded = false
 		local ok: boolean, result: { any }
@@ -342,12 +342,9 @@ function Future.Timeout<T...>(self: Future<T...>, seconds: number, message: stri
 			end
 		end
 
-		local delayThread = task.delay(
-			seconds,
-			function()
-				settle(false, { timeoutMessage })
-			end
-		)
+		const delayThread = task.delay(seconds, function()
+			settle(false, { timeoutMessage })
+		end)
 
 		Spawn(function()
 			local packed = {

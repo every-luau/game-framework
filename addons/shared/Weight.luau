@@ -16,8 +16,8 @@
 ]=]
 
 const TableUtil = require("@common/TableUtil")
-const Cryptography = require("@luau/Cryptography")
 const Destroyable = require("@framework/Destroyable")
+const Cryptography = require("@luau/Cryptography")
 
 const CSPRNG = Cryptography.Utilities.CSPRNG
 
@@ -32,7 +32,7 @@ const RESERVED_KEYS = TableUtil.Set({ "_intensity", "_void" })
 --[ INTERNAL ]--
 
 const function computeLuckAdjustedWeight(weight: number, luck: number, intensity: number): number
-	local scaledLuck = 1 + (luck - 1) * 0.8 ^ (intensity - 1)
+	const scaledLuck = 1 + (luck - 1) * 0.8 ^ (intensity - 1)
 	return weight ^ (1 / scaledLuck)
 end
 
@@ -58,7 +58,7 @@ local Weight = setmetatable({}, Destroyable)
 Weight.__index = Weight
 
 Weight.__add = function<T>(self: Weight<T>, other: Weight<T>): Weight<T>
-	local reconciled = TableUtil.Reconcile(self:GetValues(), other:GetValues())
+	const reconciled = TableUtil.Reconcile(self:GetValues(), other:GetValues())
 	return Weight.new(reconciled :: any, (other :: any)._intensity or (self :: any)._intensity)
 end
 
@@ -151,10 +151,10 @@ end
 function Weight.Generate<T>(self: Weight<T>, luck: number?): keyof<T>
 	luck = luck or DEFAULT_LUCK
 
-	local totalWeight = self:GetTotalWeight(luck)
+	const totalWeight = self:GetTotalWeight(luck)
 	assert(totalWeight > 0, `Weight table has no valid items (total weight is {totalWeight})`)
 
-	local randomValue = CSPRNG.Random() * totalWeight
+	const randomValue = CSPRNG.Random() * totalWeight
 	local currentWeight = 0
 
 	for item, weight in self :: any do

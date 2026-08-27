@@ -47,7 +47,7 @@ const FINALIZERS = {
 }
 
 local function getFinalizer(item: any): (any, string)
-	local typeName = typeof(item)
+	const typeName = typeof(item)
 	local finalizer = FINALIZERS[typeName]
 
 	if not finalizer and typeName == "table" then
@@ -83,7 +83,7 @@ end
 --- **Adds** an item to be cleaned when the Void is destroyed.
 --- `void:Add(connection)`
 function Void.Add<T>(self: Void, item: T): T
-	local finalizer, typeName = getFinalizer(item)
+	const finalizer, typeName = getFinalizer(item)
 	assert(finalizer, `Cannot add item of type '{typeName}'.`);
 
 	(self :: any)[item] = finalizer
@@ -100,7 +100,7 @@ end
 --- `local obj = void:Construct(MyClass, ...)`
 function Void.Construct(self: Void, class: any, ...: any): any
 	local object: any
-	local t = type(class)
+	const t = type(class)
 
 	if t == "table" then
 		object = class.new(...)
@@ -164,7 +164,7 @@ end
 --- **Cleans** a single tracked item immediately.
 --- `void:CleanItem(item)`
 function Void.CleanItem(self: Void, item: Item)
-	local finalizer = (self :: any)[item]
+	const finalizer = (self :: any)[item]
 	if finalizer then
 		finalizer(item);
 		(self :: any)[item] = nil

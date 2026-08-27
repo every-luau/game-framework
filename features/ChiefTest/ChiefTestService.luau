@@ -1,6 +1,6 @@
 --!strict
 
-local ChiefTestService = {
+const ChiefTestService = {
 	Status = "Created",
 }
 

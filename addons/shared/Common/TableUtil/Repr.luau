@@ -13,7 +13,7 @@ print(repr(myTable)) --> {hello = "world", isCool = true, score = 5}
 
 ]]
 
-local defaultSettings = {
+const defaultSettings = {
 	pretty = true,
 	robloxFullName = false,
 	robloxProperFullName = true,
@@ -24,7 +24,7 @@ local defaultSettings = {
 	sortKeys = true,
 }
 
-local keywords = {
+const keywords = {
 	["and"] = true,
 	["break"] = true,
 	["do"] = true,
@@ -85,7 +85,7 @@ local function properFullName(object)
 end
 
 local function reprImpl(v: any, settings: any, indent: string, depth: number, seen: { [any]: boolean }): string
-	local tabs = indent:rep(depth)
+	const tabs = indent:rep(depth)
 
 	if type(v) == "string" then
 		return ("%q"):format(v)
@@ -112,10 +112,10 @@ local function reprImpl(v: any, settings: any, indent: string, depth: number, se
 		for _ in pairs(v) do
 			count += 1
 		end
-		local isArray = count == #v and #v > 0
+		const isArray = count == #v and #v > 0
 
-		local sep = settings.semicolons and ";" or ","
-		local newline = settings.pretty and ("\n" .. indent .. tabs) or " "
+		const sep = settings.semicolons and ";" or ","
+		const newline = settings.pretty and ("\n" .. indent .. tabs) or " "
 		-- Collected then concatenated once: growing a string per element is
 		-- quadratic, and this runs over whole tables.
 		local parts: { string } = { "{", (settings.pretty and ("\n" .. indent .. tabs) or "") }
@@ -131,8 +131,8 @@ local function reprImpl(v: any, settings: any, indent: string, depth: number, se
 			local keyOrder = {}
 			local keyValueStrings = {}
 			for k, val in pairs(v) do
-				local kStr = isLuaIdentifier(k) and k or ("[" .. reprImpl(k, settings, indent, depth + 1, seen) .. "]")
-				local vStr = reprImpl(val, settings, indent, depth + 1, seen)
+				const kStr = isLuaIdentifier(k) and k or ("[" .. reprImpl(k, settings, indent, depth + 1, seen) .. "]")
+				const vStr = reprImpl(val, settings, indent, depth + 1, seen)
 				table.insert(keyOrder, kStr)
 				keyValueStrings[kStr] = vStr
 			end
@@ -274,8 +274,8 @@ local function reprImpl(v: any, settings: any, indent: string, depth: number, se
 		elseif typeof(v) == "Rect" then
 			return ("Rect.new(%g, %g, %g, %g)"):format(v.Min.X, v.Min.Y, v.Max.X, v.Max.Y)
 		elseif typeof(v) == "Region3" then
-			local min = v.CFrame.p + v.Size * -0.5
-			local max = v.CFrame.p + v.Size * 0.5
+			const min = v.CFrame.p + v.Size * -0.5
+			const max = v.CFrame.p + v.Size * 0.5
 			return ("Region3.new(%s, %s)"):format(
 				reprImpl(min, settings, indent, depth + 1, seen),
 				reprImpl(max, settings, indent, depth + 1, seen)
@@ -321,7 +321,7 @@ local function repr(value, reprSettings)
 			settings[k] = v
 		end
 	end
-	local indent = settings.tabs and "\t" or (" "):rep(settings.spaces)
+	const indent = settings.tabs and "\t" or (" "):rep(settings.spaces)
 	return reprImpl(value, settings, indent, 0, {})
 end
 

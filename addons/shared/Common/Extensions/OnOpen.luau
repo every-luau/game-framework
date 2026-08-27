@@ -5,18 +5,15 @@ const Extension = require("@framework/Extension")
 --- with the ScreenGui to get the Lifecycle.
 --- `Lifecycles.new({ OnOpen(myScreenGui) })`
 return function(screenGui: ScreenGui): Extension.Lifecycle
-	return Extension.new(
-		"OnOpen",
-		function(fire)
+	return Extension.new("OnOpen", function(fire)
+		if screenGui.Enabled then
+			fire()
+		end
+
+		return screenGui:GetPropertyChangedSignal("Enabled"):Connect(function()
 			if screenGui.Enabled then
 				fire()
 			end
-
-			return screenGui:GetPropertyChangedSignal("Enabled"):Connect(function()
-				if screenGui.Enabled then
-					fire()
-				end
-			end)
-		end
-	)
+		end)
+	end)
 end

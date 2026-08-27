@@ -15,9 +15,9 @@
 	```
 ]=]
 
-local ArrayModule = require("@common/Table/Array")
-local SetModule = require("@common/Table/Set")
-local TableUtil = require("@common/TableUtil")
+const ArrayModule = require("@common/Table/Array")
+const SetModule = require("@common/Table/Set")
+const TableUtil = require("@common/TableUtil")
 
 type Array<T> = ArrayModule.Array<T>
 type Set<T> = SetModule.Set<T>
@@ -174,7 +174,7 @@ function Dictionary.Set<K, V>(self: Dictionary<K, V>, key: K, value: V): Diction
 end
 
 function Dictionary.Get<K, V>(self: Dictionary<K, V>, key: K, default: V?): V?
-	local value = (self :: any)[key]
+	const value = (self :: any)[key]
 	if value == nil then
 		return default
 	end
@@ -184,7 +184,7 @@ end
 
 function Dictionary.Remove<K, V>(self: Dictionary<K, V>, key: K): V?
 	local tbl = self :: any
-	local value = tbl[key]
+	const value = tbl[key]
 	tbl[key] = nil
 
 	return value
@@ -351,21 +351,15 @@ function Dictionary.ToSet<K, V>(self: Dictionary<K, V>): Set<V>
 end
 
 function Dictionary.Weaken<K, V>(self: Dictionary<K, V>, mode: "Key" | "Value" | "KeyValue"): Dictionary<K, V>
-	local weakMode = mode:gsub(
-		"([A-Z])",
-		function(c)
-			return c:lower()
-		end
-	)
+	const weakMode = mode:gsub("([A-Z])", function(c)
+		return c:lower()
+	end)
 
-	setmetatable(
-		self :: any,
-		{
-			__index = Dictionary,
-			__tostring = Dictionary.__tostring,
-			__mode = weakMode,
-		}
-	)
+	setmetatable(self :: any, {
+		__index = Dictionary,
+		__tostring = Dictionary.__tostring,
+		__mode = weakMode,
+	})
 
 	return self
 end

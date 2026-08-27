@@ -17,14 +17,10 @@ export type SignalLike = {
 	Connect: (self: SignalLike, callback: (...any) -> ()) -> RBXScriptConnection,
 }
 
-local Extension = {}
+const Extension = {}
 
 --- Builds a Chief lifecycle descriptor for a custom event source.
-function Extension.new(
-	methodName: string,
-	connect: (fire: (...any) -> ()) -> RBXScriptConnection?,
-	dispatch: Dispatch?
-): Lifecycle
+function Extension.new(methodName: string, connect: (fire: (...any) -> ()) -> RBXScriptConnection?, dispatch: Dispatch?): Lifecycle
 	return {
 		Method = methodName,
 		Connect = connect,
@@ -34,9 +30,13 @@ end
 
 --- Wraps any Roblox-style signal as a Chief lifecycle descriptor.
 function Extension.wrapSignal(signal: SignalLike, methodName: string, dispatch: Dispatch?): Lifecycle
-	return Extension.new(methodName, function(fire)
-		return signal:Connect(fire)
-	end, dispatch)
+	return Extension.new(
+		methodName,
+		function(fire)
+			return signal:Connect(fire)
+		end,
+		dispatch
+	)
 end
 
 --- Fires `methodName(deltaTime)` roughly every `seconds`.
