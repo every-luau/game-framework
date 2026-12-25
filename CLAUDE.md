@@ -21,6 +21,7 @@ When the game starts, the Loader of each side (`src/bootstrap`) does this, in or
 3. `remotes` runs last, with `priority = -math.huge`, and opens the network.
 4. It calls every `start`, all at once.
 5. `Lifecycles.connect` connects the other methods, such as `player_added`.
+6. On the client, `Interfaces.connect` shows the interfaces.
 
 A module that fails is warned with its trace, and does not stop the others.
 
@@ -61,7 +62,7 @@ The scripts and the indices of `ember.toml` are written by hand.
 | `embr run setup` | for a new computer: installs the packages and tools, the Rojo plugin of Studio and the editor's copies of larvae and Rojo |
 | `embr dev` | cleans, builds, then watches the files, the packages and Studio. It never ends: run it in the background |
 | `embr build` | cleans, then makes `game.rbxl` |
-| `embr run new Shop` | makes the four files of a feature. `embr run new Shop Service Constants` makes only these |
+| `embr run new Shop` | makes the five files of a feature. `embr run new Shop Service` makes only this one and the ones it requires |
 | `embr run studio`, `game`, `dashboard` | opens the game there, with the ids of `[place]` in `lest.toml` |
 | `embr fmt` | larvae fmt |
 | `embr run verify` | the format, `check`, `lint`, `typecheck` and `specs`, in a few seconds. Run it before you say you are done |
@@ -85,12 +86,24 @@ A feature is one folder of `src/features`. The name of a file says where it goes
 | File | Goes to |
 | --- | --- |
 | `ShopService.luau`, or anything in `server/` | the server |
-| `ShopController.luau`, or anything in `client/` | the client |
-| `ShopRemotes.luau`, `ShopConstants.luau`, anything else, or in `shared/` | both |
+| `ShopController.luau`, `ShopInterface.luau`, or anything in `client/` | the client |
+| `ShopNetwork.luau`, `ShopConstants.luau`, anything else, or in `shared/` | both |
 
 `Shop@server.luau` routes a single file. `rogen where <file>` says where it lands.
 
 Server code that is not named `*Service` and is not in `server/` goes to every client, who can read it.
+
+### The five files
+
+| File | Its job | Never |
+| --- | --- | --- |
+| `ShopService` | the rules of the game on the server, and the saved data | trusts a price or a reward sent by a client |
+| `ShopController` | the link on the client between the network and the interface | makes instances of the screen |
+| `ShopInterface` | what is on the screen, see [Interfaces](#interfaces) | uses the network, or requires its controller |
+| `ShopNetwork` | the remotes, see [Network](#network) | |
+| `ShopConstants` | the fixed values of both sides | holds a secret: every client can read it |
+
+The files come from `src/automations/templates/feature`. Delete the ones a feature does not need.
 
 ### A module
 
@@ -98,14 +111,14 @@ Server code that is not named `*Service` and is not in `server/` goes to every c
 --!strict
 
 const Profile = require("@addons/server/profile")
-const Remotes = require("@features/Shop/ShopRemotes")
+const ShopNetwork = require("@features/Shop/ShopNetwork")
 
 const ShopService = {
 	priority = 5,
 }
 
 function ShopService.init()
-	Remotes.Buy:on_invoke(function(player, item)
+	ShopNetwork.Buy:on_invoke(function(player, item)
 		return ShopService.buy(player, item)
 	end)
 end
@@ -146,9 +159,77 @@ Use these methods instead of connecting `Players.PlayerAdded` or `RunService` yo
 
 Always use an alias, never `script.Parent`. `embr run check` fails when a client module requires a server one. The aliases are in `larvae.toml` and `.luaurc`: change both.
 
-## Remotes
+## Interfaces
 
-A feature defines its remotes in one shared module, when it loads:
+An interface is a plain table too, in a `*Interface` file. `render` returns what to show, made with [Design](https://every-luau.github.io/design), and the framework puts it in its own ScreenGui.
+
+```luau
+const Interfaces = require("@addons/client/interfaces")
+const Design = require("@pkg/design")
+const Signal = require("@pkg/signal")
+
+const ShopInterface = {
+	open = Design.atom(false),
+	window = true,
+
+	coins = Design.atom(0),
+	buy = Signal.new(),
+}
+
+function ShopInterface:render(_void: Design.Void)
+	return Design.create("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(400, 240),
+
+		[Design.children] = {
+			Interfaces.fit(),
+
+			Design.create("TextButton", {
+				Size = UDim2.fromScale(1, 1),
+				Text = Design.computed(self.coins, function(coins)
+					return `{coins} coins`
+				end),
+				Activated = function()
+					self.buy:fire("sword")
+				end,
+			}),
+		},
+	})
+end
+
+return ShopInterface
+```
+
+State goes in through atoms, and what the player does comes out through signals. The controller does both, and opens it:
+
+```luau
+function ShopController.init()
+	ShopInterface.buy:connect(function(item)
+		ShopNetwork.Buy:call(item)
+	end)
+end
+
+function ShopController:start()
+	ShopInterface.open:set(true)
+end
+```
+
+| Field | What it does |
+| --- | --- |
+| `render(self, void)` | returns a Design stream, an instance, or a list of them. It runs once, when every feature has started. What is added to `void` goes with the interface |
+| `open` | an atom that shows and hides it. Without it, the interface is always there, like a HUD |
+| `window = true` | opening it closes the other windows |
+| `close_time = 0.3` | it stays that long once closed, to animate with `Design.spring` on `self.open` |
+| `gui = { DisplayOrder = 5 }` | the properties of its ScreenGui |
+
+`Interfaces.fit()` in the children of a frame scales it with the screen, from a design made for 1280x720. It takes another resolution.
+
+For an interface made in Studio, return a clone of it, and use `Design(clone, { Design.find "Title" { Text = self.title } })` to fill it.
+
+## Network
+
+A feature defines its remotes in `ShopNetwork`, when it loads:
 
 ```luau
 const Network = require("@pkg/network")
@@ -225,6 +306,7 @@ after_publish = true
 | `@addons/server/profile` | the saved data of the players |
 | `@addons/server/purchases` | gives what `gives` says |
 | `@addons/server/funnels` | the analytics above |
+| `@addons/client/interfaces` | shows the interfaces of the features |
 | `@addons/shared/shop_visit` | what the client says about the shop |
 | `@addons/shared/lifecycles` | connects `player_added` and the others |
 | `@addons/shared/remotes` | opens the network |
@@ -317,6 +399,8 @@ After a change in `src/automations`, run `embr run specs`. After a change of an 
 
 ## Traps
 
+- Roblox copies `StarterPlayerScripts` to each player piece by piece. The Loader waits for `Addons` and `Features` before it requires a client module: keep that order. The tests of `embr test` do not see this, only a real playtest does.
+- `client_relative_requires` in `larvae.toml` lets a client module require another one. Leave it on.
 - `lune run` cannot read `const`. Run game code through a spec.
 - Do not run `larvae fmt` on `src/automations` or `lune/`: it writes `const`.
 - larvae stops a lint rule after a million steps, which counts the patterns of `string.find`. Keep the rules of `guard` cheap.

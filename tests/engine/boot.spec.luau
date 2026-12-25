@@ -2,6 +2,7 @@
 
 const ReplicatedStorage = game:GetService("ReplicatedStorage")
 const ServerScriptService = game:GetService("ServerScriptService")
+const StarterPlayer = game:GetService("StarterPlayer")
 
 const Lest = require("@lest")
 const describe, it, expect = Lest.describe, Lest.it, Lest.expect
@@ -109,6 +110,81 @@ describe("funnels", function()
 	it("has the steps it logs by itself", function()
 		const steps = load(ServerScriptService.Addons.funnels).tutorial:get_steps()
 		expect(steps[1]).toBe("Joined")
+	end)
+end)
+
+describe("interfaces", function()
+	const Interfaces = load(StarterPlayer.StarterPlayerScripts.Addons.interfaces)
+	const Design = load(ReplicatedStorage.Packages.design)
+
+	local function show(interface: any): (any, any)
+		const folder = Instance.new("Folder")
+
+		interface.render = function(self)
+			return Design.create("TextLabel", { Name = "Label", Text = self.text })
+		end
+
+		const void = Interfaces.mount(interface, "ShopInterface", folder)
+
+		return folder:FindFirstChild("ShopInterface"), void
+	end
+
+	it("follows its atoms, and goes with its void", function()
+		const interface = { open = Design.atom(false), text = Design.atom("a"), gui = { DisplayOrder = 5 } }
+		const gui, void = show(interface)
+
+		expect(gui.Enabled).toBe(false)
+		expect(gui.DisplayOrder).toBe(5)
+		expect(gui.Label.Text).toBe("a")
+
+		interface.open:set(true)
+		interface.text:set("b")
+		expect(gui.Enabled).toBe(true)
+		expect(gui.Label.Text).toBe("b")
+
+		void:clean()
+		expect(gui.Parent).toBe(nil)
+	end)
+
+	it("is always there without open", function()
+		const gui, void = show({ text = "a" })
+
+		expect(gui.Enabled).toBe(true)
+		void:clean()
+	end)
+
+	it("shows one window at a time", function()
+		const first = { open = Design.atom(true), window = true, text = "a" }
+		const second = { open = Design.atom(false), window = true, text = "b" }
+		const hud = { open = Design.atom(true), text = "c" }
+		const _, first_void = show(first)
+		const _, second_void = show(second)
+		const _, hud_void = show(hud)
+
+		second.open:set(true)
+		expect(first.open:get()).toBe(false)
+		expect(second.open:get()).toBe(true)
+		expect(hud.open:get()).toBe(true)
+
+		first_void:clean()
+		second_void:clean()
+		hud_void:clean()
+	end)
+
+	it("stays for close_time, and stays open when it opens again", function()
+		const interface = { open = Design.atom(true), close_time = 0.1, text = "a" }
+		const gui, void = show(interface)
+
+		interface.open:set(false)
+		expect(gui.Enabled).toBe(true)
+		interface.open:set(true)
+		task.wait(0.2)
+		expect(gui.Enabled).toBe(true)
+
+		interface.open:set(false)
+		task.wait(0.2)
+		expect(gui.Enabled).toBe(false)
+		void:clean()
 	end)
 end)
 

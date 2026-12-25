@@ -1,12 +1,18 @@
 --!strict
 
-const Remotes = require("@features/__NAME__/__NAME__Remotes")
+const Constants = require("@features/__NAME__/__NAME__Constants")
+const __NAME__Network = require("@features/__NAME__/__NAME__Network")
+const Ratelimit = require("@pkg/ratelimit")
+
+const can_request = Ratelimit(1, Constants.COOLDOWN)
 
 const __NAME__Service = {}
 
 function __NAME__Service.init()
-	Remotes.Request:connect(function(player, request)
-		Remotes.Changed:fire_client(player, request)
+	__NAME__Network.Request:connect(function(player, request)
+		if can_request(player) then
+			__NAME__Network.Changed:fire_client(player, request)
+		end
 	end)
 end
 

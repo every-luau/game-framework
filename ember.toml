@@ -101,7 +101,7 @@ specs = "lest run tools"
 fmt = "larvae fmt src/addons src/bootstrap src/features"
 lint = "larvae lint src/addons src/bootstrap src/features"
 typecheck = "lune run lune/typecheck"
-check = "lune run src/automations/packages check && rogen check && larvae check && lune run src/automations/cloud check"
+check = "lune run src/automations/packages check && rogen write && rogen check && larvae check && lune run src/automations/cloud check"
 verify = "larvae fmt --check src/addons src/bootstrap src/features && embr run check && embr run lint && embr run typecheck && embr run specs"
 
 packages = "lune run src/automations/packages"

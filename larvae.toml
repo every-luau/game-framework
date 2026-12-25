@@ -29,6 +29,9 @@ exclude = [
 	".gitignore",
 ]
 
+[requires]
+client_relative_requires = true
+
 [requires.mounts]
 "src/addons/shared" = "@game/ReplicatedStorage/Addons"
 "src/addons/server" = "@game/ServerScriptService/Addons"

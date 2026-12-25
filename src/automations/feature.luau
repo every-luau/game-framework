@@ -2,7 +2,7 @@
 --- Makes the files of a new feature, ready to run.
 ---
 ---   embr run new Shop                      every file
----   embr run new Shop Service Constants    only these
+---   embr run new Shop Service              this one, and the ones it requires
 ---
 --- The files come from templates/feature. Change them there, and every feature
 --- made after that has the change. A file that exists is never written over.
@@ -49,10 +49,12 @@ local function run()
 
 	local wanted = if #arguments > 0 then arguments else known
 
-	-- The service and the controller require the remotes.
-	local needs_remotes = table.find(wanted, "Service") or table.find(wanted, "Controller")
-	if needs_remotes and not table.find(wanted, "Remotes") then
-		table.insert(wanted, "Remotes")
+	for _, part in wanted do
+		for needed in string.gmatch(fs.readFile(`{TEMPLATES}/{part}.luau`), "@features/__NAME__/__NAME__(%a+)") do
+			if not table.find(wanted, needed) then
+				table.insert(wanted, needed)
+			end
+		end
 	end
 
 	local folder = `{FEATURES}/{name}`

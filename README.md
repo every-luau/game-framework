@@ -61,7 +61,15 @@ embr run dev
 ```
 
 Open a place in Studio, then click **Connect** in the Rojo plugin. Your code is in
-`src/features/Shop`, and each save goes to Studio.
+`src/features/Shop`, and each save goes to Studio:
+
+| File | What it is for |
+| --- | --- |
+| `ShopService` | the server: what players can do, what they own |
+| `ShopController` | the client: listens to the server and to the interface |
+| `ShopInterface` | what is on the screen |
+| `ShopNetwork` | what the client and the server send each other |
+| `ShopConstants` | the fixed values |
 
 ## embr run
 
