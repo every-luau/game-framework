@@ -1,8 +1,0 @@
-default = "dev"
-output = "addons/shared/Products.luau"
-
-[environments.dev]
-universe = 0
-
-[environments.prod]
-universe = 0

@@ -1,13 +1,13 @@
 {
   "languageMode": "nonstrict",
   "aliases": {
-    "addons": "./addons",
-    "features": "./features",
-    "packages": "./packages",
-    "pkg": "./packages/shared",
-    "serverpkg": "./packages/server",
-    "luau": "./packages/luau",
-    "lunepkg": "./packages/lune",
+    "addons": "./src/addons",
+    "features": "./src/features",
+    "packages": "./src/packages",
+    "pkg": "./src/packages/shared",
+    "serverpkg": "./src/packages/server",
+    "luau": "./src/packages/luau",
+    "lunepkg": "./src/packages/lune",
     "lest": "./.lest/core",
     "lune": "~/.lune/.typedefs/0.10.5/"
   }

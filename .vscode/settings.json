@@ -4,7 +4,7 @@
   "luau-lsp.completion.imports.stringRequires.enabled": true,
   "luau-lsp.completion.imports.requireStyle": "alwaysAbsolute",
   "luau-lsp.completion.imports.ignoreGlobs": [
-    "**/packages/**/.lpm/**",
+    "**/packages/**/.ember/**",
     "**/packages/luau/**",
     "dist/**",
     ".larvae/**"
@@ -16,7 +16,7 @@
   "luau-lsp.types.robloxSecurityLevel": "PluginSecurity",
   "luau-lsp.ignoreGlobs": [
     "**/.lest/**",
-    "**/packages/**/.lpm/**",
+    "**/packages/**/.ember/**",
     "**/packages/luau/**"
   ],
 
@@ -35,25 +35,33 @@
     ".lest": true,
     ".luau-lsp": true,
     ".luaurc": true,
-    ".rogen.json": true,
-    "base.project.json": true,
+    "default.rogen.json": true,
     "default.project.json": true,
     "dist": true,
     "larvae.toml": false,
     "lest.toml": true,
-    "lpm.lock": true,
+    "ember.lock": true,
+    "ember.toml": true,
     "lune": true,
     "sourcemap.json": true,
-    "config/roblox/ProductIds.json": true,
-    "config/roblox/Supply.luau": true,
+    ".packages.sync": true,
+    "game.rbxl": true,
+    "graphify-out": true,
+    "**/.ember": true,
     "**/.gitkeep": true
   },
   "explorer.fileNesting.enabled": true,
   "explorer.fileNesting.patterns": {
+    ".env": ".env.*",
+    "*.luau": "${capture}.spec.luau, ${capture}.test.luau, ${capture}.template.luau, ${capture}.*.luau",
     "*": "${basename}.*.${extname}"
   },
   "charmed-icons.associations.folders": {
-    "features": "folder_builder"
+    "features": "folder_model",
+    "addons": "folder_lib",
+    "automations": "folder_event",
+    "bootstrap": "folder_video",
+    "guard": "folder_auth"
   },
 
   "todohighlight.isEnable": true,

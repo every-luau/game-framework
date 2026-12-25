@@ -2,10 +2,10 @@ input = "."
 output = "dist"
 target = "roblox-string"
 include = [
-	"addons/**/*.luau",
-	"bootstrap/**/*.luau",
-	"features/**/*.luau",
-	"packages/**/*.luau",
+	"src/addons/**/*.luau",
+	"src/bootstrap/**/*.luau",
+	"src/features/**/*.luau",
+	"src/packages/**/*.luau",
 ]
 exclude = [
 	".env",
@@ -17,7 +17,8 @@ exclude = [
 	".luau-lsp/**",
 	".lest/**",
 	".vscode/**",
-	"config/**",
+	"src/automations/**",
+	"lune/**",
 	"tests/**",
 	"*.json",
 	"*.toml",
@@ -29,33 +30,33 @@ exclude = [
 ]
 
 [requires.mounts]
-"addons/shared" = "@game/ReplicatedStorage/Addons"
-"addons/server" = "@game/ServerScriptService/Addons"
-"addons/client" = "@game/StarterPlayer/StarterPlayerScripts/Addons"
-"packages/shared" = "@game/ReplicatedStorage/Packages"
-"packages/server" = "@game/ServerScriptService/Packages"
-"packages/luau" = "@game/ReplicatedStorage/LuauPackages"
+"src/addons/shared" = "@game/ReplicatedStorage/Addons"
+"src/addons/server" = "@game/ServerScriptService/Addons"
+"src/addons/client" = "@game/StarterPlayer/StarterPlayerScripts/Addons"
+"src/packages/shared" = "@game/ReplicatedStorage/Packages"
+"src/packages/server" = "@game/ServerScriptService/Packages"
+"src/packages/luau" = "@game/ReplicatedStorage/LuauPackages"
 
 [rojo]
 project = "default.project.json"
 
 [aliases]
-addons = "./addons"
-features = "./features"
-packages = "./packages"
+addons = "./src/addons"
+features = "./src/features"
+packages = "./src/packages"
 
-pkg = "./packages/shared"
-serverpkg = "./packages/server"
-luau = "./packages/luau"
+pkg = "./src/packages/shared"
+serverpkg = "./src/packages/server"
+luau = "./src/packages/luau"
 
 [fmt]
 if_expression = { expand = "when-large", width = 60, style = "leading", placement = "same-line", indent = 1 }
 include = [
-	"addons/client/**",
-	"addons/server/**",
-	"addons/shared/**",
-	"bootstrap/**",
-	"features/**",
+	"src/addons/client/**",
+	"src/addons/server/**",
+	"src/addons/shared/**",
+	"src/bootstrap/**",
+	"src/features/**",
 	"tests/**",
 ]
 recommended = true
@@ -81,16 +82,20 @@ sort_requires = { enabled = true, grouping = "by-kind" }
 
 [lint]
 include = [
-	"addons/client/**",
-	"addons/server/**",
-	"addons/shared/**",
-	"bootstrap/**",
-	"features/**",
-	"config/roblox/**",
+	"src/addons/client/**",
+	"src/addons/server/**",
+	"src/addons/shared/**",
+	"src/bootstrap/**",
+	"src/features/**",
 	"tests/**",
 ]
 recommended = true
 std = "roblox"
+
+[lint.rules]
+global_usage = "deny"
+ignored_pcall_result = "deny"
+unscoped_variables = "deny"
 
 [check]
 cycles = "deny"
@@ -98,3 +103,6 @@ unused_modules = "allow"
 
 [profile.ship.process]
 generator = "dense"
+
+[worms.guard]
+path = "src/automations/guard"

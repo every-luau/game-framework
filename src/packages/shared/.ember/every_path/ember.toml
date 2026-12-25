@@ -1,0 +1,31 @@
+[package]
+name = "every/path"
+version = "0.0.1"
+description = "Path walks NPCs to a place or behind a target, around walls and over gaps, and makes smooth curves through points."
+repository = "every-luau/libraries"
+license = "MIT"
+visibility = "unlisted"
+
+[target]
+environment = "roblox"
+main = "src/init.luau"
+includes = ["src", "default.project.json", "README.md", "LICENSE"]
+
+[dependencies.Future]
+name = "every/future"
+version = "^0.0.1"
+
+[dependencies.Signal]
+name = "every/signal"
+version = "^0.0.2"
+
+[dependencies.Void]
+name = "every/void"
+version = "^0.0.1"
+
+[tools]
+lest = "lest-luau/lest@0.6.0"
+rojo = "rojo-rbx/rojo@7.7.0"
+
+[scripts]
+test = "lest"

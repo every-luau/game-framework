@@ -12,7 +12,9 @@ on:
         required: true
 
 env:
-  LPM_VERSION: v0.5.4
+  EMBR_VERSION: v1.1.0
+  # The every/* packages are unlisted, so installing them needs a login.
+  EMBER_TOKEN: ${{ secrets.EMBER_TOKEN }}
 
 jobs:
   place:
@@ -23,25 +25,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install lpm
+      - name: Install embr
         run: |
-          mkdir -p "$HOME/.lpm/bin"
-          curl -fsSL -o "$HOME/.lpm/bin/lpm" \
-            "https://github.com/luaupm/lpm/releases/download/${LPM_VERSION}/lpm-linux-x86_64"
-          chmod +x "$HOME/.lpm/bin/lpm"
-          echo "$HOME/.lpm/bin" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.ember/bin"
+          curl -fsSL -o "$HOME/.ember/bin/embr" \
+            "https://github.com/ember-luau/ember/releases/download/${EMBR_VERSION}/embr-linux-x86_64"
+          chmod +x "$HOME/.ember/bin/embr"
+          echo "$HOME/.ember/bin" >> "$GITHUB_PATH"
 
       - name: Cache tool binaries
         uses: actions/cache@v4
         with:
-          path: ~/.lpm/tools
-          key: lpm-tools-${{ runner.os }}-${{ hashFiles('lpm.toml') }}
+          path: ~/.ember/tools
+          key: embr-tools-${{ runner.os }}-${{ hashFiles('ember.toml') }}
 
       - name: Install dependencies and tools
-        run: lpm install
+        run: embr install
 
       - name: Build the place
-        run: lpm run place
+        run: embr build
 
       # Named after the tag so a release page with several builds stays readable.
       - name: Name the file after the tag

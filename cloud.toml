@@ -1,0 +1,42 @@
+# Everything this game has on Roblox outside of its place file.
+#
+#   embr run plan     shows what would change
+#   embr run sync     does it, then writes the modules the game reads
+#
+# See src/automations/README.md.
+
+[experience]
+# The Universe ID, not a Place ID: every place of the game shares what is below.
+universe = 0
+# The other places of the game, for after_publish. The root place is already known.
+# places = { arena = 0 }
+# Who owns the uploaded assets: { user = 123 } or { group = 123 }.
+# creator = { user = 0 }
+
+# Another experience with the same content: embr run sync --env test
+# [env.test]
+# universe = 0
+# places = { arena = 0 }
+
+[passes.vip]
+name = "VIP"
+description = "Unlocks VIP benefits."
+price = 99
+# icon = "assets/icons/vip.png"
+# A change waits until the place is published, so the servers of the old version keep the
+# old price. true is the root place, "arena" or ["root", "arena"] are others.
+after_publish = true
+
+[products.coins_1000]
+name = "1,000 Coins"
+description = "Gives you 1,000 Coins."
+price = 99
+# Added to the saved data of the player, by src/addons/server/purchases.luau.
+gives = { coins = 1000 }
+
+[configs.Example]
+description = "A number config. Delete this once you have real ones."
+value = 100
+
+[assets]
+paths = ["assets"]

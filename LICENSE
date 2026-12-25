@@ -1,84 +1,21 @@
-Copyright (c) 2026 pcoidev. All rights reserved.
+MIT License
 
-This repository contains the source code, configuration and assets of a Roblox
-experience. It is published for reference and collaboration only. It is not
-open source, and no licence is granted by the mere fact that you can read it.
+Copyright (c) 2026 PcoiDev
 
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-1. WHAT YOU MAY NOT DO
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Without prior written permission from the copyright holder, you may not:
-
-   a. copy, reproduce or redistribute this repository or any part of it,
-      whether modified or not;
-
-   b. publish, upload or republish any experience, place, model, plugin or
-      other asset built from this repository, in whole or in part, on Roblox
-      or on any other platform;
-
-   c. create derivative works from it, including reskins, ports, forks and
-      translations;
-
-   d. use its code, systems, assets, data or configuration in another project,
-      commercial or not;
-
-   e. sell, licence, rent, lend or otherwise make it available to a third
-      party;
-
-   f. remove or alter this notice, or any copyright or attribution notice it
-      contains.
-
-Extracting assets or code from a published place, a client cache, a network
-capture or any other distribution channel does not grant any of the rights
-listed above.
-
-
-2. WHAT YOU MAY DO
-
-   a. Read this repository, and run it locally in Roblox Studio, for the sole
-      purpose of evaluating it or contributing to it.
-
-   b. Submit contributions to the copyright holder. By submitting one, you
-      grant the copyright holder a perpetual, worldwide, irrevocable, royalty
-      free licence to use, modify and distribute it as part of this project.
-
-   c. Exercise any right expressly granted to you in a separate written
-      agreement with the copyright holder, which prevails over this notice for
-      the rights it covers.
-
-
-3. THIRD PARTY DEPENDENCIES
-
-This notice covers only the work of the copyright holder.
-
-Dependencies installed by lpm are not covered. They are downloaded into the
-package directories declared under [config] in lpm.toml, currently:
-
-   framework/shared/packages
-   framework/shared/luau
-   framework/server/packages
-   framework/lune
-
-Everything in those directories remains the property of its respective authors
-and stays governed by its own licence, which you must read and respect. Those
-directories are generated and are not tracked in version control.
-
-The same applies to any third party asset used under its own licence, and to
-the Roblox API type definitions cached in .luau-lsp, which come from the
-luau-lsp project.
-
-
-4. NO WARRANTY
-
-This repository is provided "as is", without warranty of any kind, express or
-implied, including but not limited to the warranties of merchantability,
-fitness for a particular purpose and non infringement. In no event shall the
-copyright holder be liable for any claim, damages or other liability, whether
-in an action of contract, tort or otherwise, arising from, out of or in
-connection with this repository or its use.
-
-
-5. CONTACT
-
-For any permission not granted above, contact the copyright holder before
-using anything in this repository.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,12 +1,11 @@
 --!strict
 --- Runs luau-lsp over the project the same way the editor does.
 ---
----   lpm run typecheck
+---   embr run typecheck
 ---
 --- luau-lsp needs three things the editor gives it for free: the Roblox API
 --- definitions, a fresh sourcemap, and the project's aliases. This fetches the
---- first once, regenerates the second (rogen writes default.project.json, rojo
---- turns it into a sourcemap), and points at .luaurc for the third.
+--- first once, regenerates the second with `rogen sourcemap`, and points at .luaurc for the third.
 ---
 --- Like every other script under lune/, this one is run straight by lune and is
 --- never processed by larvae, so it is plain Luau: no `const`, no dialect.
@@ -23,7 +22,8 @@ local DEFINITIONS_URL = "https://raw.githubusercontent.com/JohnnyMorganz/luau-ls
 -- of diagnostics from a dependency. Entries that are absent or hold no Luau
 -- (the addons/{client,server} placeholders start life as a lone .gitkeep) are
 -- dropped below rather than handed to luau-lsp, which errors on an empty target.
-local CANDIDATES = { "addons/client", "addons/server", "addons/shared", "bootstrap", "features", "lune", "tests" }
+local CANDIDATES =
+	{ "src/addons/client", "src/addons/server", "src/addons/shared", "src/bootstrap", "src/features", "lune", "tests" }
 
 local function run(program: string, params: { string })
 	local result = process.exec(program, params, { stdio = "forward" })
@@ -92,8 +92,7 @@ end
 -- is offline and idempotent).
 run("lune", { "setup" })
 
-run("lune", { "run", "lune/rogen" })
-run("rojo", { "sourcemap", "default.project.json", "-o", "sourcemap.json" })
+run("rogen", { "sourcemap", "-o", "sourcemap.json" })
 
 local params = {
 	"analyze",

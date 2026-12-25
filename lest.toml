@@ -24,12 +24,12 @@ timeout_ms = 5000
 workers = 0 # 0 = one per CPU
 
 [coverage]
-exclude = ["**/*.spec.luau", "packages/**", "dist/**"]
+exclude = ["**/*.spec.luau", "src/packages/**", "dist/**"]
 
 [place]
 # Needed by the engine suite. Both ids are public, not secrets; `file` is what
 # the studio backend launches.
 # universe_id = 0
 # place_id = 0
-file = "build/game.rbxl"
+file = "game.rbxl"
 rojo = "default.project.json"

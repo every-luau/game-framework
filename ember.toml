@@ -1,0 +1,121 @@
+[indices]
+wally = "https://github.com/UpliftGames/wally-index"
+pesde = "https://github.com/pesde-pkg/index"
+ember = "https://github.com/ember-luau/index"
+
+[tools]
+larvae = "larvae-luau/larvae@0.9.0"
+rogen = "LDGerrits/rogen@2.0.0"
+rojo = "rojo-rbx/rojo@7.8.1"
+lest = "lest-luau/lest@0.6.0"
+lune = "lune-org/lune@0.10.5"
+luau-lsp = "JohnnyMorganz/luau-lsp@1.69.0"
+
+[config]
+aliases = false
+roblox-packages-out = "src/packages/shared"
+server-packages-out = "src/packages/server"
+luau-packages-out = "src/packages/luau"
+lune-packages-out = "src/packages/lune"
+lute-packages-out = "src/packages/lute"
+
+[dependencies]
+alpha_tween = { name = "every/alpha-tween", version = "^0.0.1", index = "ember" }
+analystic = { name = "every/analystic", version = "^0.0.1", index = "ember" }
+cryptography = { name = "daily3014/cryptography", version = "^3.1.1", index = "pesde" }
+lync = { name = "axp3cter/lync", version = "^", index = "wally" }
+png = { name = "picguin/png", version = "^", index = "pesde" }
+
+atom = { name = "every/atom", version = "^0.0.1", index = "ember" }
+audio = { name = "every/audio", version = "^0.0.1", index = "ember" }
+badge = { name = "every/badge", version = "^0.0.1", index = "ember" }
+better_scale = { name = "every/better-scale", version = "^0.0.1", index = "ember" }
+bootstrapper = { name = "every/bootstrapper", version = "^0.0.1", index = "ember" }
+brio = { name = "every/brio", version = "^0.0.1", index = "ember" }
+broadcast = { name = "every/broadcast", version = "^0.0.1", index = "ember" }
+caffeine = { name = "every/caffeine", version = "^0.0.1", index = "ember" }
+chat = { name = "every/chat", version = "^0.0.1", index = "ember" }
+cieluv = { name = "every/cieluv", version = "^0.0.1", index = "ember" }
+clock = { name = "every/clock", version = "^0.0.1", index = "ember" }
+connection = { name = "every/connection", version = "^0.0.2", index = "ember" }
+design = { name = "every/design", version = "^0.0.1", index = "ember" }
+device = { name = "every/device", version = "^0.0.1", index = "ember" }
+feed = { name = "every/feed", version = "^0.0.1", index = "ember" }
+format = { name = "every/format", version = "^0.0.1", index = "ember" }
+friend = { name = "every/friend", version = "^0.0.1", index = "ember" }
+future = { name = "every/future", version = "^0.0.1", index = "ember" }
+ghost = { name = "every/ghost", version = "^0.0.1", index = "ember" }
+global = { name = "every/global", version = "^0.0.1", index = "ember" }
+gradient = { name = "every/gradient", version = "^0.0.1", index = "ember" }
+input = { name = "every/input", version = "^0.0.1", index = "ember" }
+kernel = { name = "every/kernel", version = "^0.0.1", index = "ember" }
+leaderboard = { name = "every/leaderboard", version = "^0.0.1", index = "ember" }
+lifecycle = { name = "every/lifecycle", version = "^0.0.1", index = "ember" }
+loop = { name = "every/loop", version = "^0.0.1", index = "ember" }
+matchmaking = { name = "every/matchmaking", version = "^0.0.1", index = "ember" }
+network = { name = "every/network", version = "^0.0.1", index = "ember" }
+observable = { name = "every/observable", version = "^0.0.1", index = "ember" }
+observe = { name = "every/observe", version = "^0.0.1", index = "ember" }
+path = { name = "every/path", version = "^0.0.1", index = "ember" }
+person = { name = "every/person", version = "^0.0.1", index = "ember" }
+placement = { name = "every/placement", version = "^0.0.1", index = "ember" }
+portal = { name = "every/portal", version = "^0.0.1", index = "ember" }
+ratelimit = { name = "every/ratelimit", version = "^0.0.1", index = "ember" }
+region = { name = "every/region", version = "^0.0.1", index = "ember" }
+retryer = { name = "every/retryer", version = "^0.0.1", index = "ember" }
+schema = { name = "every/schema", version = "^0.0.1", index = "ember" }
+shake = { name = "every/shake", version = "^0.0.1", index = "ember" }
+signal = { name = "every/signal", version = "^0.0.2", index = "ember" }
+slider = { name = "every/slider", version = "^0.0.1", index = "ember" }
+stream = { name = "every/stream", version = "^0.0.1", index = "ember" }
+sync = { name = "every/sync", version = "^0.0.1", index = "ember" }
+table = { name = "every/table", version = "^0.0.1", index = "ember" }
+thread = { name = "every/thread", version = "^0.0.1", index = "ember" }
+thumb = { name = "every/thumb", version = "^0.0.1", index = "ember" }
+tome = { name = "every/tome", version = "^0.0.1", index = "ember" }
+void = { name = "every/void", version = "^0.0.1", index = "ember" }
+transaction = { name = "every/transaction", version = "^0.0.1", index = "ember" }
+weight = { name = "every/weight", version = "^0.0.1", index = "ember" }
+elo = { name = "every/elo", version = "^0.0.1", index = "ember" }
+
+[scripts]
+preserve = "lune run lune/clean && rogen write && larvae process"
+serve = [
+	"rogen write --watch",
+	"lune run src/automations/packages watch",
+	"larvae process --watch",
+	"rojo serve .larvae/build.project.json",
+]
+
+setup = "embr install && rojo plugin install && lune run lune/lsp"
+dev = "embr serve"
+build = "lune run lune/clean && rogen write && larvae process && rojo build .larvae/build.project.json -o game.rbxl"
+start = "lune run lune/start"
+studio = "lune run lune/start studio"
+game = "lune run lune/start game"
+dashboard = "lune run lune/start dashboard"
+new = "lune run src/automations/feature"
+
+test = "embr build && lest run engine"
+specs = "lest run tools"
+fmt = "larvae fmt src/addons src/bootstrap src/features"
+lint = "larvae lint src/addons src/bootstrap src/features"
+typecheck = "lune run lune/typecheck"
+check = "lune run src/automations/packages check && rogen check && larvae check && lune run src/automations/cloud check"
+verify = "larvae fmt --check src/addons src/bootstrap src/features && embr run check && embr run lint && embr run typecheck && embr run specs"
+
+packages = "lune run src/automations/packages"
+add = "lune run src/automations/packages add"
+remove = "lune run src/automations/packages remove"
+
+cloud = "lune run src/automations/cloud"
+plan = "lune run src/automations/cloud plan"
+sync = "lune run src/automations/cloud sync"
+wait = "lune run src/automations/cloud sync --wait"
+import = "lune run src/automations/cloud import"
+doctor = "lune run src/automations/cloud doctor"
+
+clean = "lune run lune/clean"
+sourcemap = "rogen sourcemap -o sourcemap.json"
+lsp = "lune run lune/lsp"
+postinstall = "lune run src/automations/packages hook && rogen sourcemap -o sourcemap.json"

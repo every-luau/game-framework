@@ -1,0 +1,46 @@
+name = "guard"
+api = 1
+form = "luau"
+entry = "init.luau"
+lints_luau = true
+
+[options.exceptions]
+type = "boolean"
+default = false
+description = "let a comment such as -- larvae: allow(guard.old_api) turn a rule off"
+
+[lints]
+unchecked_remote = { default = "deny", description = "what a client sends is used without a check of its type" }
+remote_nan = { default = "deny", description = "a number sent by a client can be nan, which passes every comparison" }
+unlimited_remote = { default = "deny", description = "a client can fire the remote as often as it wants" }
+client_decides = { default = "deny", description = "the client sends a price, a damage or a reward that only the server may decide" }
+invoke_client = { default = "deny", description = "InvokeClient blocks the server when the client never answers" }
+secret_in_code = { default = "deny", description = "a webhook, a token or an API key is written in the code" }
+
+own_data_store = { default = "deny", description = "player data is saved without a session lock" }
+save_by_name = { default = "deny", description = "a save is found by the player's name, which can change" }
+unguarded_call = { default = "deny", description = "a call to Roblox's servers has no pcall around it" }
+receipt_always_granted = { default = "deny", description = "ProcessReceipt never says that the reward failed" }
+receipt_not_remembered = { default = "deny", description = "ProcessReceipt can give the same purchase twice" }
+unproven_purchase = { default = "deny", description = "PromptProductPurchaseFinished is used, which proves nothing" }
+
+endless_connection = { default = "deny", description = "a connection is made again and again and never ends" }
+missed_players = { default = "deny", description = "PlayerAdded alone misses the players who are already there" }
+kept_players = { default = "deny", description = "a table keeps players after they left" }
+
+loop_without_rest = { default = "deny", description = "an endless loop has no wait" }
+search_each_frame = { default = "deny", description = "the whole place is searched at every frame" }
+
+old_scheduler = { default = "deny", description = "wait, spawn and delay, replaced by task" }
+old_api = { default = "deny", description = "a method or a class that Roblox replaced" }
+parent_first = { default = "deny", description = "Instance.new is given a parent before the properties are set" }
+service_by_name = { default = "deny", description = "a service is read as a child of game" }
+shared_table = { default = "deny", description = "the global table shared is used" }
+runs_text = { default = "deny", description = "loadstring, getfenv or setfenv" }
+remote_module = { default = "deny", description = "a module is required by its asset id" }
+
+not_strict = { default = "deny", description = "the script has no --!strict" }
+silenced_rule = { default = "deny", description = "a comment tries to turn a rule off" }
+long_script = { default = "warn", description = "a script of more than 600 lines" }
+long_function = { default = "warn", description = "a function of more than 100 lines" }
+unread_script = { default = "deny", description = "a script too big, or too broken, to be checked" }

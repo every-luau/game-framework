@@ -1,0 +1,183 @@
+--!strict
+--- Does what the plan says. The lock is saved after each step, so a sync that
+--- stops halfway goes on from there the next time.
+
+local assets = require("../roblox/assets")
+local client = require("../roblox/client")
+local commerce = require("../roblox/commerce")
+local configs = require("../roblox/configs")
+local lock = require("../core/lock")
+local manifest = require("../core/manifest")
+local plan = require("../core/plan")
+local project = require("../core/project")
+
+export type Options = {
+	message: string?,
+	draft: boolean?,
+	gradual: boolean?,
+	archive: boolean?,
+	save: (lock.Lock) -> (),
+}
+
+local sync = {}
+
+local function sync_items(self: project.Project, send: client.Client, kind: commerce.Kind, steps: { plan.Step }, options: Options)
+	local universe, known = self.manifest.universe, (self.env :: any)[kind] :: lock.Entries
+
+	for _, step in steps do
+		local entry = known[step.key]
+
+		if step.action == "wait" then
+			continue
+		elseif step.action == "keep" then
+			if entry.waiting then
+				entry.waiting = nil
+				options.save(self.lock)
+			end
+
+			continue
+		end
+
+		local item = (self.manifest :: any)[kind][step.key] :: manifest.Item
+		local id = step.id
+
+		if step.action == "remove" then
+			commerce.take_off_sale(send, universe, kind, id :: number)
+			known[step.key] = nil
+		elseif step.action == "hold" then
+			entry.waiting = step.waiting
+		elseif step.waiting then
+			if not id then
+				local off_sale = table.clone(item)
+				off_sale.price = nil
+				id = commerce.create(send, universe, kind, off_sale)
+			end
+
+			known[step.key] = {
+				id = id :: number,
+				hash = "",
+				icon = if step.action == "create" then step.icon else nil,
+				waiting = step.waiting,
+			}
+		else
+			if id then
+				local new_icon = step.icon ~= nil and (entry == nil or entry.icon ~= step.icon)
+				commerce.update(send, universe, kind, id, item, new_icon)
+			else
+				id = commerce.create(send, universe, kind, item)
+			end
+
+			known[step.key] = { id = id :: number, hash = step.hash, icon = step.icon }
+		end
+
+		options.save(self.lock)
+		print(`{step.action} {kind}.{step.key} ({id})`)
+	end
+end
+
+local function is_used(entries: lock.Entries, id: number): boolean
+	for _, entry in entries do
+		if entry.id == id then
+			return true
+		end
+	end
+
+	return false
+end
+
+local function sync_assets(self: project.Project, send: client.Client, steps: { plan.Step }, options: Options)
+	local known = self.lock.assets
+	local creator = self.manifest.creator
+
+	for _, step in steps do
+		if step.action == "keep" then
+			continue
+		end
+
+		local id = step.id
+
+		if step.action == "remove" then
+			known[step.key] = nil
+			if options.archive and not is_used(known, id :: number) then
+				assets.archive(send, id :: number)
+			end
+		else
+			if step.action == "create" or step.action == "replace" then
+				if not creator then
+					error("cloud.toml needs experience.creator to upload assets", 0)
+				end
+
+				id = assets.create(send, step.key, creator)
+			elseif step.action == "update" then
+				assets.update(send, step.key, id :: number)
+			elseif not id then
+				id = known[step.from :: string].id
+			end
+
+			known[step.key] = { id = id :: number, hash = step.hash, kind = step.kind }
+
+			if step.action == "move" then
+				known[step.from :: string] = nil
+			end
+		end
+
+		options.save(self.lock)
+		print(`{step.action} {step.key} ({id})`)
+	end
+end
+
+local function only_held(steps: { plan.Step }, known: lock.Entries): { plan.Step }
+	local held = {}
+	for _, step in steps do
+		local entry = known[step.key]
+		if entry and entry.waiting then
+			table.insert(held, step)
+		end
+	end
+
+	return held
+end
+
+--- Waits for the places to be published, then does what was held for them, and
+--- nothing else. `load` reads the project again before each look at Roblox, so
+--- an edit or another sync in the meantime counts.
+function sync.wait(load: () -> project.Project, options: Options, pause: () -> ())
+	while true do
+		local self = load()
+		local send = self.send or error("a sync needs Roblox", 0)
+		local planned = project.plan(self)
+
+		local passes = only_held(planned.passes, self.env.passes)
+		local products = only_held(planned.products, self.env.products)
+		sync_items(self, send, "passes", passes, options)
+		sync_items(self, send, "products", products, options)
+
+		if #only_held(passes, self.env.passes) + #only_held(products, self.env.products) == 0 then
+			return
+		end
+
+		pause()
+	end
+end
+
+function sync.apply(self: project.Project, planned: project.Plan, options: Options)
+	local send = self.send or error("a sync needs Roblox", 0)
+
+	sync_assets(self, send, planned.assets, options)
+	sync_items(self, send, "passes", planned.passes, options)
+	sync_items(self, send, "products", planned.products, options)
+
+	if #(planned.configs or {}) > 0 then
+		local universe = self.manifest.universe
+		local hash = configs.stage(send, universe, project.values(self))
+
+		if options.draft then
+			print("staged the configs, publish them on the Creator Hub")
+		else
+			configs.publish(send, universe, hash, options.message or "embr run cloud sync", options.gradual == true)
+			print("published the configs")
+		end
+	end
+end
+
+return sync

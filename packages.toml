@@ -1,0 +1,80 @@
+# Every package and tool of the project. Add, change or remove a line, then:
+#
+#   embr run packages
+#
+# `embr serve` does it at each save. ember.toml is written from this file, and
+# what embr changes there comes back here.
+#
+#   alias = "scope/name@version"     without a version, the latest
+#
+# The alias is the name you require it by: require("@pkg/alias").
+
+[ember]
+alpha_tween = "every/alpha-tween@^0.0.1"
+analystic = "every/analystic@^0.0.1"
+atom = "every/atom@^0.0.1"
+audio = "every/audio@^0.0.1"
+badge = "every/badge@^0.0.1"
+better_scale = "every/better-scale@^0.0.1"
+bootstrapper = "every/bootstrapper@^0.0.1"
+brio = "every/brio@^0.0.1"
+broadcast = "every/broadcast@^0.0.1"
+caffeine = "every/caffeine@^0.0.1"
+chat = "every/chat@^0.0.1"
+cieluv = "every/cieluv@^0.0.1"
+clock = "every/clock@^0.0.1"
+connection = "every/connection@^0.0.2"
+design = "every/design@^0.0.1"
+device = "every/device@^0.0.1"
+elo = "every/elo@^0.0.1"
+feed = "every/feed@^0.0.1"
+format = "every/format@^0.0.1"
+friend = "every/friend@^0.0.1"
+future = "every/future@^0.0.1"
+ghost = "every/ghost@^0.0.1"
+global = "every/global@^0.0.1"
+gradient = "every/gradient@^0.0.1"
+input = "every/input@^0.0.1"
+kernel = "every/kernel@^0.0.1"
+leaderboard = "every/leaderboard@^0.0.1"
+lifecycle = "every/lifecycle@^0.0.1"
+loop = "every/loop@^0.0.1"
+matchmaking = "every/matchmaking@^0.0.1"
+network = "every/network@^0.0.1"
+observable = "every/observable@^0.0.1"
+observe = "every/observe@^0.0.1"
+path = "every/path@^0.0.1"
+person = "every/person@^0.0.1"
+placement = "every/placement@^0.0.1"
+portal = "every/portal@^0.0.1"
+ratelimit = "every/ratelimit@^0.0.1"
+region = "every/region@^0.0.1"
+retryer = "every/retryer@^0.0.1"
+schema = "every/schema@^0.0.1"
+shake = "every/shake@^0.0.1"
+signal = "every/signal@^0.0.2"
+slider = "every/slider@^0.0.1"
+stream = "every/stream@^0.0.1"
+sync = "every/sync@^0.0.1"
+table = "every/table@^0.0.1"
+thread = "every/thread@^0.0.1"
+thumb = "every/thumb@^0.0.1"
+tome = "every/tome@^0.0.1"
+transaction = "every/transaction@^0.0.1"
+void = "every/void@^0.0.1"
+weight = "every/weight@^0.0.1"
+
+[wally]
+lync = "axp3cter/lync@^"
+
+[pesde]
+cryptography = "daily3014/cryptography@^3.1.1"
+png = "picguin/png@^"
+
+[tools]
+larvae = "larvae-luau/larvae@0.9.0"
+lest = "lest-luau/lest@0.6.0"
+luau-lsp = "JohnnyMorganz/luau-lsp@1.69.0"
+lune = "lune-org/lune@0.10.5"
+rogen = "LDGerrits/rogen@2.0.0"
+rojo = "rojo-rbx/rojo@7.8.1"

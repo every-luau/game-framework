@@ -1,0 +1,35 @@
+[package]
+name = "every/ghost"
+version = "0.0.1"
+description = "Ghost keeps an instance on the server, or sends it to one player only, where their client gets it by name."
+repository = "every-luau/libraries"
+license = "MIT"
+visibility = "unlisted"
+
+[target]
+environment = "roblox"
+main = "src/init.luau"
+includes = ["src", "default.project.json", "README.md", "LICENSE"]
+
+[dependencies.Future]
+name = "every/future"
+version = "^0.0.1"
+
+[dependencies.Observable]
+name = "every/observable"
+version = "^0.0.1"
+
+[dependencies.Person]
+name = "every/person"
+version = "^0.0.1"
+
+[dependencies.Signal]
+name = "every/signal"
+version = "^0.0.2"
+
+[tools]
+lest = "lest-luau/lest@0.6.0"
+rojo = "rojo-rbx/rojo@7.7.0"
+
+[scripts]
+test = "lest"

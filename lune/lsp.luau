@@ -1,15 +1,15 @@
 --!strict
 --- Refreshes the editor's private copies of the tools its extensions run.
 ---
----   lpm run lsp
+---   embr run lsp
 ---
 --- The larvae and luau-lsp extensions keep their helper processes alive for as
 --- long as the window is open, which locks the binaries they launched. When
---- those are lpm's shims in ~/.lpm/bin, `lpm install` cannot replace them and
+--- those are embr's shims in ~/.ember/bin, `embr install` cannot replace them and
 --- dies with os error 32.
 ---
---- So the extensions point at copies lpm does not manage, and this script keeps
---- those copies in step with the versions pinned in lpm.toml:
+--- So the extensions point at copies embr does not manage, and this script keeps
+--- those copies in step with the versions pinned in ember.toml:
 ---
 ---   larvae -> ~/.larvae/bin/larvae   (larvae.path)
 ---   rojo   -> ./.editor-bin/rojo     (luau-lsp.sourcemap.rojoPath)
@@ -48,7 +48,7 @@ local function home(): string
 	return (string.gsub(value, "\\", "/"))
 end
 
---- The version `tool = "owner/name@version"` pins under [tools] in lpm.toml.
+--- The version `tool = "owner/name@version"` pins under [tools] in ember.toml.
 local function pinnedVersion(manifest: Manifest, tool: string): string
 	for _, pin in manifest.tools or {} do
 		local owner, version = string.match(pin, "^(.-)@(.+)$")
@@ -58,7 +58,7 @@ local function pinnedVersion(manifest: Manifest, tool: string): string
 		end
 	end
 
-	error(`{tool} is not pinned under [tools] in lpm.toml`, 0)
+	error(`{tool} is not pinned under [tools] in ember.toml`, 0)
 end
 
 --- Whatever `<binary> --version` reports, or nil when it will not run.
@@ -81,7 +81,7 @@ local function refresh(manifest: Manifest, entry: Managed): boolean
 	local version = pinnedVersion(manifest, entry.tool)
 	local slug = string.gsub(entry.tool, "/", "_")
 
-	local source = `{home()}/.lpm/tools/{slug}/{version}/{entry.binary}{SUFFIX}`
+	local source = `{home()}/.ember/tools/{slug}/{version}/{entry.binary}{SUFFIX}`
 	local target = `{entry.directory}/{entry.binary}{SUFFIX}`
 
 	if versionOf(target) == version then
@@ -90,7 +90,7 @@ local function refresh(manifest: Manifest, entry: Managed): boolean
 	end
 
 	if not fs.isFile(source) then
-		error(`{source} is missing; run \`lpm install\` first`, 0)
+		error(`{source} is missing; run \`embr install\` first`, 0)
 	end
 
 	if not fs.isDir(entry.directory) then
@@ -117,7 +117,7 @@ local function refresh(manifest: Manifest, entry: Managed): boolean
 end
 
 local function run()
-	local manifest = serde.decode("toml", fs.readFile("lpm.toml")) :: Manifest
+	local manifest = serde.decode("toml", fs.readFile("ember.toml")) :: Manifest
 
 	local managed: { Managed } = {
 		{ tool = "larvae-luau/larvae", binary = "larvae", directory = `{home()}/.larvae/bin` },

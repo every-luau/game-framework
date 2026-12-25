@@ -7,8 +7,10 @@ on:
   workflow_dispatch:
 
 env:
-  # Keep in step with the pins in lpm.toml.
-  LPM_VERSION: v0.5.4
+  # Keep in step with the pins in ember.toml.
+  EMBR_VERSION: v1.1.0
+  # The every/* packages are unlisted, so installing them needs a login.
+  EMBER_TOKEN: ${{ secrets.EMBER_TOKEN }}
 
 jobs:
   ci:
@@ -17,47 +19,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install lpm
+      - name: Install embr
         run: |
-          mkdir -p "$HOME/.lpm/bin"
-          curl -fsSL -o "$HOME/.lpm/bin/lpm" \
-            "https://github.com/luaupm/lpm/releases/download/${LPM_VERSION}/lpm-linux-x86_64"
-          chmod +x "$HOME/.lpm/bin/lpm"
-          echo "$HOME/.lpm/bin" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/.ember/bin"
+          curl -fsSL -o "$HOME/.ember/bin/embr" \
+            "https://github.com/ember-luau/ember/releases/download/${EMBR_VERSION}/embr-linux-x86_64"
+          chmod +x "$HOME/.ember/bin/embr"
+          echo "$HOME/.ember/bin" >> "$GITHUB_PATH"
 
       - name: Cache tool binaries
         uses: actions/cache@v4
         with:
-          path: ~/.lpm/tools
-          key: lpm-tools-${{ runner.os }}-${{ hashFiles('lpm.toml') }}
+          path: ~/.ember/tools
+          key: embr-tools-${{ runner.os }}-${{ hashFiles('ember.toml') }}
 
       # Installs every [tools] pin and runs the postinstall hook, which is what
-      # writes default.project.json from features/ and base.project.json.
+      # writes default.project.json from default.rogen.json and src/features.
       - name: Install dependencies and tools
-        run: lpm install
+        run: embr install
 
       - name: Check formatting
-        run: larvae fmt --check addons features config/roblox
+        run: larvae fmt --check src/addons src/bootstrap src/features
+
+      - name: Check routes and requires
+        run: embr run check
 
       - name: Lint
-        run: lpm run lint
+        run: embr run lint
 
       - name: Typecheck
-        run: lpm run typecheck
+        run: embr run typecheck
 
-      # Named explicitly rather than `lpm test`: a suite marked `default = false`
+      # Named explicitly rather than `embr test`: a suite marked `default = false`
       # turns itself on whenever $CI is set, and the engine suite runs on the
       # studio backend, which no Linux runner has.
       #
-      # The unit and tools suites match nothing until specs are re-added under
-      # tests/ (they were dropped in the foundations reorg). lest treats an empty
-      # suite as an error, so skip the run while there is nothing to execute
-      # rather than fail the build on it.
+      # lest treats an empty suite as an error, so a suite runs once it has specs.
       - name: Test
         run: |
-          if [ -z "$(find tests -name '*.spec.luau' 2>/dev/null)" ]; then
-            echo "no spec files under tests/ - skipping"
-            exit 0
-          fi
-          lest run unit
-          lest run tools
+          if [ -n "$(find tests/unit -name '*.spec.luau' 2>/dev/null)" ]; then lest run unit; fi
+          if [ -n "$(find tests/lune -name '*.spec.luau' 2>/dev/null)" ]; then lest run tools; fi

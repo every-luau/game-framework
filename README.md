@@ -1,239 +1,123 @@
 # framework
 
-A Roblox game framework built on [lpm](https://luaupm.com), [larvae](https://larvae-luau.github.io),
-[rogen](https://github.com/LDGerrits/rogen), [Rojo](https://rojo.space),
-[Lest](https://github.com/lest-luau/lest) and [Lune](https://lune-org.github.io).
+A framework to make Roblox games: saved data, remotes, purchases, analytics and 50 libraries are
+already set up. You only write the game, in `src/features`.
 
-## Setup
+## Requirements
+
+Install these yourself:
+
+| | What for |
+| --- | --- |
+| [Roblox Studio](https://create.roblox.com/docs/studio/setup) | to run the game |
+| [embr](https://github.com/ember-luau/ember/releases/latest) 1.1.0 or later | installs everything else and runs the commands |
+| [Git](https://git-scm.com/downloads) | to get and save the code |
+| [VS Code](https://code.visualstudio.com) | to write the code. Accept the extensions it recommends when you open the folder |
+
+embr installs these for you, at the right version:
+
+| Tool | What it does |
+| --- | --- |
+| [Rojo](https://rojo.space) | sends the code to Studio |
+| [rogen](https://rogen-roblox.vercel.app) | puts each file in the right place of the game |
+| [larvae](https://larvae-luau.github.io) | builds, formats and checks the code |
+| [Lune](https://github.com/lune-org/lune) | runs the scripts of the project |
+| [Lest](https://github.com/lest-luau/lest) | runs the tests |
+| [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) | checks the types |
+
+## Install
+
+**1. Install embr.** Download it for your system from its
+[releases](https://github.com/ember-luau/ember/releases/latest), then run this in the folder of the
+download. On Windows:
+
+```powershell
+.\embr-windows-x86_64.exe self install
+```
+
+Open a new terminal. `embr --version` has to answer.
+
+**2. Get the project.**
 
 ```console
-cargo install luaupm
-lpm self install
-lpm install
+git clone https://github.com/every-luau/framework.git
+cd framework
 ```
 
-`lpm self install` puts shims in `~/.lpm/bin` and adds it to your PATH, so the pinned
-tools resolve from anywhere. On Windows that folder goes to the front of PATH, so from
-then on update with `lpm self update` rather than cargo.
+**3. Install the rest.** The login opens your browser, and is needed for the `every/*` packages.
 
-`lpm install` fetches every tool pinned in `lpm.toml` and runs `rogen build`, which
-writes `default.project.json`. That file is generated, so it is not in the repo.
-
-## Commands
-
-<details><summary>the full <code>lpm</code> command list</summary>
-
-Five of these are lpm subcommands and skip `run`: `build`, `test`, `serve`, `fmt` and
-`check`. The rest need `lpm run <name>`.
-
-- `lpm serve`: builds once, then runs rogen, larvae and Rojo watchers at once. This is the day to day command.
-- `lpm start studio`: opens the start place in Roblox Studio.
-- `lpm start game`: launches the experience in the Roblox client.
-- `lpm start dashboard`: opens the experience on create.roblox.com.
-- `lpm start studio prod`: any of the three, on another environment. The default comes from `default` in `config/roblox/Places.toml`.
-- `lpm test`: runs every Lest suite.
-- `lpm fmt`: formats `addons` and `features` with larvae.
-- `lpm run lint`: larvae lint over `addons`, `features` and `config/roblox`.
-- `lpm run typecheck`: luau-lsp over the whole project, the same errors the editor shows.
-- `lpm run check`: validates every require resolves, without writing output.
-- `lpm run sourcemap`: regenerates `sourcemap.json`. `lpm serve` and `lpm install` both do it for you.
-- `lpm run supply status <dev|prod>`: validates the grouped place routing and shows known product IDs offline.
-- `lpm run supply sync <dev|prod>`: creates, adopts, or updates the configured game passes and developer products.
-- `lpm run supply generate`: writes the environment-aware `addons/shared/Products.luau` module.
-- `lpm run place`: builds `game.rbxl`. Only needed if you want a place file by hand; the release workflow does it for you.
-- `lpm add <scope/name>`: adds a dependency, then `lpm install`.
-- `lpm tool add <owner/repo>`: pins another tool.
-
-</details>
-
-## Layout
-
-<details><summary>directory tree and what rogen routes where</summary>
-
-```
-addons/             the framework itself, not routed by rogen
-  shared/           replicated core, @framework and @shared
-    Common/         extensions, lifecycles and table utilities, @common
-  server/           server only, @server
-  client/           client only, @client
-features/           features, routed by rogen
-packages/           installed dependencies, written by lpm
-  shared/           replicated, @pkg
-  server/           server only, @serverpkg
-  luau/             pure Luau, @luau
-  lune/             Lune only, @lunepkg
-config/roblox/      out of game tooling and commerce config, run with Lune
-tests/              Lest specs
+```console
+embr auth login
+embr run setup
 ```
 
-`addons/`, `features/` and `packages/` are the three roots larvae processes; everything
-else is either generated or out of game. `addons/server` and `addons/client` are dropped
-from the Rojo tree until they hold a module, so `larvae.toml` names them under
-`[requires.mounts]`, which tells larvae where they will land before they exist.
+`setup` installs the packages, the tools and the Rojo plugin of Studio. Restart Studio if it was open.
 
-A feature is one folder under `features/`, and rogen sends each file to a service based
-on its name:
+**4. Start.**
 
-- `InventoryController.luau`: goes to `StarterPlayerScripts`.
-- `InventoryService.luau`: goes to `ServerScriptService`.
-- `InventoryConstants.luau`: no routing keyword, so it falls back to `ReplicatedStorage`.
-- `InventoryRemotes.luau`: same, `ReplicatedStorage`.
-
-Registered keywords live under `aliases` in `.rogen.json`.
-
-</details>
-
-## Requires
-
-<details><summary>aliases and how cross-feature requires resolve</summary>
-
-Aliases are declared once in `larvae.toml` and mirrored into `.luaurc` by
-`larvae self sync-luaurc`, so both larvae and the editor agree. They are written as
-filesystem paths rather than DataModel paths: both resolve the same at build time, but
-only a path survives the sync verbatim, which is what gives luau-lsp go to definition
-on `require("@framework/Signal")`.
-
-- `@addons`, `@features`, `@packages`: the three roots, for naming one without counting `../` back out of a folder.
-- `@framework`, `@shared`: the replicated core, `addons/shared`.
-- `@common`: extensions, lifecycles and table utilities, `addons/shared/Common`.
-- `@server`: `addons/server`, never replicated.
-- `@client`: `addons/client`.
-- `@pkg`, `@serverpkg`, `@luau`: installed dependencies, per realm.
-- `@lunepkg`: Lune dependencies. `@lune` is Lune's own stdlib namespace and cannot be reused.
-- `@lest`: the test framework, inside specs only.
-
-Inside one feature, a relative require is shortest and larvae resolves it even though
-the two files land in different services:
-
-```luau
-local Constants = require("./InventoryConstants")
+```console
+embr run new Shop
+embr run dev
 ```
 
-Across features, reach for `@features`. It names the folder on disk, so luau-lsp follows
-it straight to the source and you keep every type, while larvae rewrites it to whichever
-service rogen routed that file to:
+Open a place in Studio, then click **Connect** in the Rojo plugin. Your code is in
+`src/features/Shop`, and each save goes to Studio.
 
-```luau
-local Types = require("@features/Inventory/InventoryTypes")
+## embr run
+
+Everything goes through `embr run <command>`. Type it alone to see every command:
+
+```console
+embr run
 ```
 
-At build time that becomes `require("@game/ReplicatedStorage/Shared/Inventory/InventoryTypes")`.
+`dev`, `build`, `test` and `fmt` also work without `run`.
 
-That is checked, not hoped for. Requiring a module that rogen routed somewhere the
-caller cannot reach is a `larvae check` error, not a runtime surprise:
+**Every day**
 
-```
-error: client code cannot require @features/Transaction/TransactionService
-       - ServerScriptService does not replicate to clients
-```
+| Command | What it does |
+| --- | --- |
+| `embr run dev` | builds at each save and syncs with Studio |
+| `embr run new Shop` | makes a feature |
+| `embr run build` | makes `game.rbxl` |
+| `embr run studio` | opens the game in Studio |
+| `embr run game` | plays the game |
+| `embr run dashboard` | opens the game on the Creator Hub |
 
-</details>
+**Before you push**
 
-## Roblox configuration
+| Command | What it does |
+| --- | --- |
+| `embr run fmt` | formats the code |
+| `embr run verify` | runs every check of the CI |
+| `embr run test` | tests the game in Studio |
 
-Game passes and developer products live in `config/roblox`, synced to Roblox with
-Open Cloud by `lpm run supply`. Set `SUPPLY_API_KEY` in `.env` and your universe IDs
-in `config/roblox/Places.toml`, then edit `config/roblox/Products.luau`. See
-[`config/roblox/README.md`](config/roblox/README.md).
+**Packages**
 
-Game code reads the generated module:
+| Command | What it does |
+| --- | --- |
+| `embr run add every/badge` | adds a package |
+| `embr run remove badge` | removes it |
+| `embr run packages` | installs what `packages.toml` holds |
 
-```luau
-local Products = require("@framework/Products")
+**Game passes, products and configs**, written in `cloud.toml`
 
-MarketplaceService:PromptGamePassPurchase(player, Products.GamePasses.VIP)
-MarketplaceService:PromptProductPurchase(player, Products.Products.Coins1000)
-```
+| Command | What it does |
+| --- | --- |
+| `embr run doctor` | says what is missing in the setup |
+| `embr run import` | brings in what the game already sells |
+| `embr run plan` | shows what would change on Roblox |
+| `embr run sync` | changes it |
+| `embr run wait` | syncs, then waits for the place to be published for what has `after_publish` |
 
-`Products.environment` tells you which environment the running place resolved to.
+`studio`, `game` and `dashboard` need the ids of the game, under `[place]` in `lest.toml`.
 
-## Tests
+## Learn more
 
-<details><summary>Lest suites and backends</summary>
-
-Lest suites are declared in `lest.toml`, and each one names the backend it runs on.
-
-- `lpm test`: every default suite.
-- `lest run unit`: the `native` suite, a plain Luau VM with no Roblox globals.
-- `lest run tools`: the `lune` suite, for code that requires `@lune/*`.
-- `lest run engine`: the `studio` suite, off by default. Fill in `[place]` in `lest.toml` first.
-- `lest --watch`: reruns only the specs whose requires changed.
-- `lest -t 'Signal'`: runs tests whose full name contains the filter.
-
-A spec requires `@lest`, pulls `describe`, `it` and `expect` into locals, and returns
-`nil`. Negations are spelled `toNot*`, and only some matchers have one: `toContain`,
-`toMatch` and `toHaveLength` do not.
-
-The `native` backend has no Roblox globals, and the framework reaches for `game` while
-its modules load, so anything built on it belongs in the `engine` suite. Only code that
-never touches the engine can live in `unit`.
-
-</details>
-
-## The larvae language server
-
-<details><summary><code>larvae.path</code> and the <code>os error 32</code> gotcha</summary>
-
-Point the extension's `larvae.path` at `~/.larvae-lsp/larvae.exe`, not at the lpm shim.
-
-The extension keeps its server running for as long as the window is open, and Windows
-will not let anything replace a running executable. With `larvae.path` on the shim, two
-files are held (the shim and the tool binary behind it) and `lpm install` dies at the
-tools step with `os error 32`, every time, until you close the editor.
-
-`lpm run lsp` copies the pinned larvae into `~/.larvae-lsp`, which lpm does not manage.
-Run it after bumping the larvae pin, then reload the window.
-
-</details>
-
-## Rojo is pinned to 7.6.1, not 7.7.0
-
-<details><summary>why the pin</summary>
-
-Deliberate, and not out of date. 7.7.0 mishandles Windows `$path` values that point
-outside the project folder, which is every path in the derived
-`.larvae/build.project.json`, and it panics when a directory it is watching disappears.
-`lpm install` deletes and rebuilds `packages/` on every run, so that panic
-took out the sourcemap watcher mid-session.
-
-Both are fixed in rojo's master branch but unreleased. Move the pin to 7.7.1 when it
-ships. Optional `$path`, which rogen emits, has existed since 7.1.0, so 7.6.1
-understands the whole project file.
-
-</details>
-
-## Editor
-
-<details><summary>recommended extensions</summary>
-
-Open the folder and accept the recommended extensions, or install them by hand:
-
-- `JohnnyMorganz.luau-lsp`: types, go to definition, sourcemap. Required.
-- `AndrewBordis.larvae`: formatting and lint diagnostics from larvae.
-- `tamasfe.even-better-toml`: completion for `larvae.toml`, wired up by `larvae self code`.
-- `jgclark.vscode-todo-highlight`: paints `TODO`, `WARNING`, `NOTE`, `INFO`, `FIXME`, `BUG` and `DEBUG` white, with or without a `-42` ticket number and a trailing `:`. Configured through `keywordsPattern`, which the v1 by `wayou` does not support.
-- `littensy.charmed-icons`: folder icons. Cosmetic.
-
-`@lune/*` types come from `lune setup`, which writes them under `~/.lune/.typedefs/`.
-The version is in the path in `.vscode/settings.json`, so bump it when Lune is upgraded.
-
-</details>
-
-## CI
-
-<details><summary>the two workflows</summary>
-
-Two workflows, both installing the pinned tools and caching them on `lpm.toml`.
-
-- `ci.yml`: on push and pull request. Format check, lint, typecheck, tests. It builds nothing.
-- `release.yml`: when a release is published. Builds the place and attaches `<repo>-<tag>.rbxl` to the release.
-
-That is the only thing that produces a place file. There is no `.rbxl` in the repo and
-none in a normal working tree; `lpm serve` syncs straight into Studio instead.
-
-</details>
+- [CLAUDE.md](CLAUDE.md) explains how everything works, for people and for Claude.
+- [src/automations](src/automations/README.md) explains `cloud.toml`.
+- [every-luau](https://every-luau.github.io) has the docs of the libraries.
 
 ## License
 
-Proprietary. See [LICENSE](LICENSE). Dependencies installed by lpm are not covered and
-keep their own licenses.
+MIT. See [LICENSE](LICENSE). Installed packages keep their own licenses.

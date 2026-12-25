@@ -1,0 +1,332 @@
+# framework
+
+The base of the user's Roblox games. A game is a copy of this repository with its own code in `src/features`. Everything else is shared.
+The user writes to you in French, while code, docs and commit messages are in English.
+
+## How it works
+
+Nobody edits scripts in Studio. The code lives in `src/`, and four tools take it to the game:
+
+1. **embr** installs the packages and the tools, and runs the scripts of `ember.toml`.
+2. **rogen** reads `default.rogen.json`, looks at the name of each file of `src/features`, and writes `default.project.json`, which says where each one goes in the game.
+3. **larvae** turns `src/` into plain Luau in `dist/`: `const` becomes something Roblox reads, and `@pkg/signal` becomes a path of the game.
+4. **Rojo** sends `dist/` to Studio, or builds `game.rbxl`.
+
+`embr dev` keeps all four running. **Lune** runs the scripts of the project (`lune/`, `src/automations`), and **Lest** the tests.
+
+When the game starts, the Loader of each side (`src/bootstrap`) does this, in order:
+
+1. It requires every module of its `Features` folder, plus a few addons.
+2. It calls each `init`, one at a time, the highest `priority` first.
+3. `remotes` runs last, with `priority = -math.huge`, and opens the network.
+4. It calls every `start`, all at once.
+5. `Lifecycles.connect` connects the other methods, such as `player_added`.
+
+A module that fails is warned with its trace, and does not stop the others.
+
+## Layout
+
+| Path | Holds | In the game |
+| --- | --- | --- |
+| `src/features/` | the game, one folder per feature | `Features` of each side |
+| `src/addons/shared/` | modules for both sides | `ReplicatedStorage/Addons` |
+| `src/addons/server/` | server modules | `ServerScriptService/Addons` |
+| `src/addons/client/` | client modules | `StarterPlayerScripts/Addons` |
+| `src/bootstrap/` | the two Loaders | `Loader` of each side |
+| `src/packages/` | what embr installs: `shared`, `server`, `luau` | `Packages`, `LuauPackages` |
+| `src/automations/` | the commands for Roblox, the packages and the lint rules | never |
+| `lune/` | small scripts of the project | never |
+| `tests/` | Lest specs | never |
+| `packages.toml` | the packages and the tools | never |
+| `cloud.toml` | passes, products, configs and assets | through generated modules |
+
+### Never edit by hand
+
+| File | Written by |
+| --- | --- |
+| `src/addons/shared/products.luau`, `configs.luau`, `assets.luau` | `embr run cloud generate`, from `cloud.toml` |
+| `cloud.lock.json` | `embr run sync` |
+| packages and tools of `ember.toml`, `.packages.sync`, `ember.lock` | `embr run packages`, from `packages.toml` |
+| `src/packages/` | `embr install` |
+| `default.project.json`, `sourcemap.json`, `dist/`, `.larvae/`, `game.rbxl` | the build |
+
+The scripts and the indices of `ember.toml` are written by hand.
+
+## Commands
+
+`dev`, `build`, `test`, `fmt`, `serve` and `start` work without `run`. The others need it.
+
+| Command | What it does |
+| --- | --- |
+| `embr run setup` | for a new computer: installs the packages and tools, the Rojo plugin of Studio and the editor's copies of larvae and Rojo |
+| `embr dev` | cleans, builds, then watches the files, the packages and Studio. It never ends: run it in the background |
+| `embr build` | cleans, then makes `game.rbxl` |
+| `embr run new Shop` | makes the four files of a feature. `embr run new Shop Service Constants` makes only these |
+| `embr run studio`, `game`, `dashboard` | opens the game there, with the ids of `[place]` in `lest.toml` |
+| `embr fmt` | larvae fmt |
+| `embr run verify` | the format, `check`, `lint`, `typecheck` and `specs`, in a few seconds. Run it before you say you are done |
+| `embr run check` | routes, requires, `packages.toml` and `cloud.toml` |
+| `embr run lint` | larvae lint, with the [rules](#rules) of this project |
+| `embr run typecheck` | luau-lsp, the same errors the editor shows |
+| `embr run specs` | `tests/lune` |
+| `embr test` | builds the place and runs `tests/engine` in a Studio of its own |
+| `embr run add every/badge` | adds a package. `wally:scope/name` takes it from another index |
+| `embr run remove badge` | removes one, by its alias |
+| `embr run packages` | brings `packages.toml` and `ember.toml` together, then installs |
+| `embr run plan`, `sync`, `wait`, `import`, `doctor` | short forms of `embr run cloud <command>`, see [below](#passes-products-and-configs) |
+| `embr run clean` | deletes what the build writes |
+| `embr run sourcemap` | writes `sourcemap.json` again |
+| `embr run lsp` | updates the editor's copies of larvae and Rojo |
+
+## Features
+
+A feature is one folder of `src/features`. The name of a file says where it goes:
+
+| File | Goes to |
+| --- | --- |
+| `ShopService.luau`, or anything in `server/` | the server |
+| `ShopController.luau`, or anything in `client/` | the client |
+| `ShopRemotes.luau`, `ShopConstants.luau`, anything else, or in `shared/` | both |
+
+`Shop@server.luau` routes a single file. `rogen where <file>` says where it lands.
+
+Server code that is not named `*Service` and is not in `server/` goes to every client, who can read it.
+
+### A module
+
+```luau
+--!strict
+
+const Profile = require("@addons/server/profile")
+const Remotes = require("@features/Shop/ShopRemotes")
+
+const ShopService = {
+	priority = 5,
+}
+
+function ShopService.init()
+	Remotes.Buy:on_invoke(function(player, item)
+		return ShopService.buy(player, item)
+	end)
+end
+
+function ShopService:player_added(player: Player)
+	print(`{player.Name} can shop`)
+end
+
+return ShopService
+```
+
+Every field is optional:
+
+| Field | When |
+| --- | --- |
+| `dependencies = { Other }` | these modules init first |
+| `priority = 5` | then the highest goes first. 0 by default |
+| `init(self)` | one module at a time, before the network opens. Connect remotes and set up products here. It can yield, which holds up the whole boot |
+| `start(self)` | all at once, when every `init` is done. Use the other modules here |
+| `player_added(self, player)`, `player_removing(self, player)` | for the players already there too |
+| `character_added(self, player, character)`, `character_removing(self, player, character)` | on every spawn |
+| `pre_simulation`, `post_simulation`, `heartbeat` `(self, delta_time)` | every frame |
+| `pre_render`, `pre_animation` `(self, delta_time)` | every frame, client only |
+| `closing(self)` | the server closes, and waits for it. Server only |
+
+Use these methods instead of connecting `Players.PlayerAdded` or `RunService` yourself. They are in `src/addons/shared/lifecycles.luau`.
+
+### Requires
+
+| Alias | Folder |
+| --- | --- |
+| `@pkg/signal` | Roblox packages |
+| `@luau/png` | pure Luau packages |
+| `@serverpkg/...` | server only packages |
+| `@addons/shared/volume` | addons |
+| `@features/Shop/ShopConstants` | features |
+| `@lest` | Lest, in specs only |
+
+Always use an alias, never `script.Parent`. `embr run check` fails when a client module requires a server one. The aliases are in `larvae.toml` and `.luaurc`: change both.
+
+## Remotes
+
+A feature defines its remotes in one shared module, when it loads:
+
+```luau
+const Network = require("@pkg/network")
+const Schema = require("@pkg/schema")
+
+return Network.define("Shop", {
+	Buy = Network.query(Schema.string(1, 30), Schema.boolean()):client(),
+	Restocked = Network.reliable(Schema.string(1, 30)):server(),
+})
+```
+
+`:client()` or `:server()` is the side that sends. `reliable` is for what matters, `unreliable` for effects, `newest` for a value that keeps changing, and `query` for a question with an answer.
+
+| | Send | Receive |
+| --- | --- | --- |
+| `:client()` event | `:fire(...)` | `:connect(function(player, ...) end)` |
+| `:server()` event | `:fire_client(player, ...)`, `:fire_clients(...)` | `:connect(function(...) end)` |
+| `:client()` query | `:call(...)`, a Future | `:on_invoke(function(player, ...) end)` |
+
+The Schema checks the type and the range of each value, on both sides. It does not check that the player may do it: the server still decides the price, the reward and whether the player can pay.
+
+Never call `Network.start` or `Lync.start`. `src/addons/shared/remotes.luau` does it.
+
+## Saved data
+
+`@addons/server/profile` is a [Tome](https://every-luau.github.io/tome) with a page for each player. It opens when they join, and saves and closes when they leave. To save something new, add a field with a default to its schema. An old save gets the default.
+
+```luau
+Profile:observe(function(page)
+	page:increment("coins", 10):commit("welcome")
+
+	return nil
+end)
+```
+
+- What the callback of `observe` returns is cleaned when the page closes, such as a Void. Return nil when there is nothing to clean, or the typecheck fails.
+- A change counts once it is committed. `commit` returns nil and a reason when the schema refuses it, such as coins under 0, so check it before you give what was paid for.
+- A client only reads: `Tome.client("PlayerData"):await()`, then `data:observe("coins", callback)`.
+- The whole page goes to its player. Hide a field with `:set_private_keys({ "field" })`, and show one to everybody with `:set_shared_keys({ "field" })`.
+- Never use DataStoreService for player data.
+
+## Passes, products and configs
+
+They are written in `cloud.toml`. `embr run sync` puts them on Roblox, saves their ids in `cloud.lock.json` and writes the modules the game reads. The details are in `src/automations/README.md`.
+
+```toml
+[products.coins_1000]
+name = "1,000 Coins"
+price = 99
+gives = { coins = 1000 }
+after_publish = true
+```
+
+- `gives` adds to numbers of the profile, once per receipt. `src/addons/server/purchases.luau` does it, with no code to write.
+- For anything else, leave `gives` out and call `Transaction.product(Products.products.revive.id):set_handler(callback)` in the `init` of the feature. The callback returns true once it is given.
+- For a pass: `Transaction.pass(Products.passes.vip.id):observe(callback)`. It runs for who owns it already, and for who buys it now.
+- To sell, on a client: `Transaction.product(id):prompt()`.
+- To read a config: `Configs.get("Example")`, or `Configs.changed("Example", callback)`.
+- `after_publish` holds a change until the place is published: `true` for the root place, `"arena"` or `["root", "arena"]` for places named in `places`. Sync first, publish, then sync again, or use `embr run wait`.
+
+`plan` and `check` change nothing on Roblox. **`sync` and `wait` change the real game that players see: never run them unless the user asks.** The key is `ROBLOX_API_KEY` in `.env`. Never print it or commit it.
+
+## Analytics
+
+`src/addons/server/funnels.luau` counts where players stop. Joining, staying 1, 5 and 15 minutes and buying with Robux need no code. Roblox records nothing in Studio.
+
+- Tutorial: put its steps in `TUTORIAL`, at the top of the file, then call `Funnels.tutorial:step(player, "First win")` on the server.
+- Shop: the client calls `ShopVisit.open()`, `.view()` and `.close()`. After a purchase with the money of the game, the server calls `Funnels.bought(player)`.
+
+## Addons
+
+| Module | What it is |
+| --- | --- |
+| `@addons/server/profile` | the saved data of the players |
+| `@addons/server/purchases` | gives what `gives` says |
+| `@addons/server/funnels` | the analytics above |
+| `@addons/shared/shop_visit` | what the client says about the shop |
+| `@addons/shared/lifecycles` | connects `player_added` and the others |
+| `@addons/shared/remotes` | opens the network |
+| `@addons/shared/products`, `configs`, `assets` | generated from `cloud.toml`. `assets` exists once something is uploaded |
+| `@addons/shared/destroyable` | a base class that owns a Void |
+| `@addons/shared/volume` | a box that tells if it contains a point |
+| `@addons/shared/cryptography` | daily3014/cryptography |
+| `@addons/shared/rig` | the type of a character |
+| `@addons/shared/type_util` | type functions |
+
+An addon runs its `init` only if a Loader adds it. For a new one, edit `src/bootstrap`.
+
+## Libraries
+
+Look in every-luau before you write a helper or add a package. The ones for most needs:
+
+| Need | Library |
+| --- | --- |
+| events, one value to follow, values over time | `signal`, `atom`, `stream` |
+| clean up connections and instances | `void` |
+| something that arrives later, retries, limits per player | `future`, `retryer`, `ratelimit` |
+| follow players, characters, tags and children | `observe` |
+| UI, tweens, numbers as text | `design`, `alpha_tween`, `format` |
+| keys and gamepad, touch buttons, sounds, camera shakes | `input`, `thumb`, `audio`, `shake` |
+| replicate server state | `sync` |
+| zones, placement, NPC paths | `region`, `placement`, `path` |
+| teleports, messages between servers, queues | `portal`, `broadcast`, `matchmaking` |
+| leaderboards, badges, friends, admin commands | `leaderboard`, `badge`, `friend`, `kernel` |
+
+They are all in `packages.toml`. Read the README of one before you use it, in `src/packages/shared/.ember/every_<name>/README.md`: their names and methods are not the ones of the popular Roblox libraries.
+
+A package is one line of `packages.toml`, `alias = "scope/name@version"`, with the alias in snake_case. The section is its index. `embr dev` installs at each save. What `embr add` or `embr update` changes in `ember.toml` comes back to `packages.toml`, which wins when both changed. The `every/*` packages are unlisted: installing them needs `embr auth login`.
+
+## Code
+
+- Start each script with `--!strict`.
+- Use `const`, and `local` only for what is assigned again. `src/automations` and `lune/` are run by Lune, which cannot read `const`: use `local` there.
+- Write functions, methods, variables and fields in snake_case, classes, types, modules and remotes in PascalCase, and constants in UPPER_CASE.
+- Freeze what a module returns when nothing writes to it: `table.freeze`.
+- Leave early with a guard on three lines instead of nesting.
+- Comments: only Moonwave blocks and section banners (skill `moonwave-only`). Blank lines: skill `luau-spacing`.
+
+### Rules
+
+`embr run lint` refuses code that breaks a game. A comment cannot turn a rule off. Fix the code, and do not turn a rule off in `larvae.toml` unless the user asks.
+
+| Rule | Refuses |
+| --- | --- |
+| `unchecked_remote` | what a client sends is used without a check of its type |
+| `remote_nan` | a number sent by a client can be nan, which passes every comparison |
+| `unlimited_remote` | a client can fire the remote as often as it wants |
+| `client_decides` | the client sends a price, a damage or a reward that only the server may decide |
+| `invoke_client` | InvokeClient blocks the server when the client never answers |
+| `secret_in_code` | a webhook, a token or an API key is written in the code |
+| `own_data_store` | player data is saved without a session lock |
+| `save_by_name` | a save is found by the player's name, which can change |
+| `unguarded_call` | a call to Roblox's servers has no pcall around it |
+| `receipt_always_granted` | ProcessReceipt never says that the reward failed |
+| `receipt_not_remembered` | ProcessReceipt can give the same purchase twice |
+| `unproven_purchase` | PromptProductPurchaseFinished is used, which proves nothing |
+| `endless_connection` | a connection is made again and again and never ends |
+| `missed_players` | PlayerAdded alone misses the players who are already there |
+| `kept_players` | a table keeps players after they left |
+| `loop_without_rest` | an endless loop has no wait |
+| `search_each_frame` | the whole place is searched at every frame |
+| `old_scheduler` | wait, spawn and delay, replaced by task |
+| `old_api` | a method or a class that Roblox replaced |
+| `parent_first` | Instance.new is given a parent before the properties are set |
+| `service_by_name` | a service is read as a child of game |
+| `shared_table` | the global table shared is used |
+| `runs_text` | loadstring, getfenv or setfenv |
+| `remote_module` | a module is required by its asset id |
+| `not_strict` | the script has no --!strict |
+| `silenced_rule` | a comment tries to turn a rule off |
+| `long_script` | a script of more than 600 lines (warning only) |
+| `long_function` | a function of more than 100 lines (warning only) |
+| `unread_script` | a script too big, or too broken, to be checked |
+
+To add a rule, write it in `src/automations/guard/init.luau`, declare it in `worm.toml` next to it, and give it a bad and a good example in `tests/lune/guard.spec.luau`: the tests fail without them. Beyond has a copy in `crates/app/assets/guard`, and its tests fail when the two differ.
+
+## Tests
+
+| Folder | Runs with | For |
+| --- | --- | --- |
+| `tests/unit` | `lest run unit` | plain Luau, with no Roblox globals. There are none yet |
+| `tests/lune` | `embr run specs` | `src/automations` |
+| `tests/engine` | `embr test` | anything that needs the engine. It opens Studio |
+
+After a change in `src/automations`, run `embr run specs`. After a change of an addon or a Loader, run `embr test` too.
+
+## Traps
+
+- `lune run` cannot read `const`. Run game code through a spec.
+- Do not run `larvae fmt` on `src/automations` or `lune/`: it writes `const`.
+- larvae stops a lint rule after a million steps, which counts the patterns of `string.find`. Keep the rules of `guard` cheap.
+- `os error 32` during `embr install` means the editor holds larvae open. In VS Code, `larvae.path` must be `~/.larvae/bin/larvae.exe`, not the shim of embr. After a new version of larvae or Rojo, close the editor and run `embr run lsp`.
+- `embr install` takes a minute or two when packages changed. Without a change, `embr install --locked` takes seconds.
+- An id of 0 in `products.luau` is an item that was never synced.
+
+## CI
+
+- `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests.
+- `release.yml`: builds the place and attaches it to a published release.
+
+Both need an `EMBER_TOKEN` secret, a token made on emberpm.dev.
