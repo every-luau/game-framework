@@ -19,7 +19,7 @@ runs:
         echo "$HOME/.ember/bin" >> "$GITHUB_PATH"
 
     - name: Keep the tools between runs
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: ~/.ember/tools
         key: embr-tools-${{ runner.os }}-${{ hashFiles('ember.toml') }}

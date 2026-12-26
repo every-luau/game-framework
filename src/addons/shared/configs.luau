@@ -7,7 +7,7 @@ const Players = game:GetService("Players")
 -- Every value the game may read, with what it falls back to while Roblox has
 -- not answered yet, is unreachable, or does not know the key.
 const Defaults = {
-	-- A number config. Delete this once you have real ones.
+	-- An example, you can delete it.
 	Example = 100,
 }
 

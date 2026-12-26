@@ -1,16 +1,9 @@
-# Every package and tool of the project. Add, change or remove a line, then:
+# Your packages. Add a line and save: `embr run dev` installs it.
+# Without `dev` running: embr run packages
 #
-#   embr run packages
+#   name = "author/package@version"     then: require("@pkg/name")
 #
-# `embr serve` does it at each save. ember.toml is written from this file, and
-# what embr changes there comes back here.
-#
-#   alias = "scope/name@version"     without a version, the latest
-#
-# The alias is the name you require it by: require("@pkg/alias").
-#
-# The every-luau libraries are not listed: they are all installed already. To pin another
-# version of one, write it under [ember]: signal = "every/signal@0.0.2"
+# The every-luau libraries are already installed, no need to add them.
 
 [wally]
 lync = "axp3cter/lync@^"

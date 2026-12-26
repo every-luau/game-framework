@@ -110,7 +110,7 @@ one from starting the other again, so leave it there.
 Setup:
 
 1. Log in with `gh auth login`, and put the API key in `.env`. `embr run doctor` checks the key.
-2. Add the secrets `ROBLOX_API_KEY` and `EMBER_TOKEN` to the repository on GitHub.
+2. Add the secret `ROBLOX_API_KEY` to the repository on GitHub.
 
 Good to know:
 

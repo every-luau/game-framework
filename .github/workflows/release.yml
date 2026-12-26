@@ -1,12 +1,10 @@
 name: release
 
-# A published release gets the place file, and its code goes to the game on Roblox when
-# cloud.toml has a repository: to the game for a release, to [env.test] for a pre-release.
-# A release that `embr dev` made after a publish from Studio is not published again.
+# Release      -> updates the real game
+# Pre-release  -> updates the test game, [env.test] in cloud.toml
 on:
   release:
-    # A pre-release only sends "published". A release sends both, and a pre-release that
-    # becomes a release sends "released".
+    # "released" is for releases, "published" for pre-releases.
     types: [published, released]
   workflow_dispatch:
     inputs:
@@ -21,19 +19,18 @@ jobs:
   place:
     if: github.event_name != 'release' || github.event.action == 'released' || github.event.release.prerelease
     runs-on: ubuntu-latest
-    # Two releases at once would each start from the place without the other. This is on the
-    # job, since a run that is skipped would cancel one that waits.
+    # One release at a time.
     concurrency:
       group: release
     permissions:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: ./.github/actions/setup
 
-      # New passes, products and badges get their ids before the build has to hold them.
+      # Before the build, so new items have their id in the game.
       - name: Sync cloud.toml
         if: github.event_name == 'release'
         env:
@@ -44,7 +41,6 @@ jobs:
       - name: Build the place
         run: embr build
 
-      # Named after the tag so a release page with several builds stays readable.
       - name: Name the file after the tag
         id: name
         run: |
@@ -72,7 +68,7 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: embr run release announce "$TAG"
 
-      # Even when a step above failed: an id that is lost would be looked for again.
+      # Always, so no id is lost when a step fails.
       - name: Save the ids
         if: always() && github.event_name == 'release'
         env:

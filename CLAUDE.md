@@ -416,6 +416,6 @@ After a change in `src/automations`, run `embr run specs`. After a change of an 
 - `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests.
 - `release.yml`: builds the place, attaches it to a published release, and and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to the game, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
 
-Both need an `EMBER_TOKEN` secret, a token made on emberpm.dev. `release.yml` also needs `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.
+Both only install the tools, with `.github/actions/setup`: the packages are committed in `src/packages`, so commit them after `embr run packages`. `release.yml` needs the secret `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.
 
 **Publishing a release, or running `embr run release` or `embr run rollback`, changes the real game: never do it unless the user asks.**

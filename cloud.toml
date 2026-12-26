@@ -1,38 +1,38 @@
-# Everything this game has on Roblox outside of its place file.
+# What your game has on Roblox: passes, products, badges, configs and assets.
 #
-#   embr run plan     shows what would change
-#   embr run sync     does it, then writes the modules the game reads
+#   embr run plan     shows what will change
+#   embr run sync     changes it
 #
-# See src/automations/README.md.
+# Lines that start with # are off. Remove the # to use them.
+# More help: src/automations/README.md
 
 [experience]
-# The Universe ID, not a Place ID: every place of the game shares what is below.
+# The Universe ID of your game (not the Place ID).
 universe = 0
-# The other places of the game, for after_publish. The root place is already known.
-# places = { arena = 0 }
-# The GitHub repository of the game. With it, a publish makes a release and a release
-# publishes the game. See "Releases" in src/automations/README.md.
+
+# Your GitHub repository. Links GitHub releases and the game.
 # repository = "owner/name"
-# Who owns the uploaded assets: { user = 123 } or { group = 123 }.
+
+# Who owns the images and sounds you upload: { user = ID } or { group = ID }
 # creator = { user = 0 }
 
-# Another experience with the same content: embr run sync --env test
-# [env.test]
-# universe = 0
+# The other places of your game, if it has some.
 # places = { arena = 0 }
 
+# Your test game. Pre-releases go there.
+# [env.test]
+# universe = 0
+
 [settings]
-# Roblox makes 5 badges a day for free in each game. true buys the next ones with Robux,
-# false leaves them for another day.
+# Roblox gives 5 free badges a day. true = pay Robux for more, false = wait for tomorrow.
 use_robux = false
 
-# What Discord hears of. The URL of the webhook is a secret: it goes in DISCORD_WEBHOOK.
-# See "Discord" in src/automations/README.md.
+# A Discord message for each release. Put the webhook in DISCORD_WEBHOOK, never here.
 # [discord.players]
-# events = ["release"]
+# events = ["release"]              # also: "prerelease", "rollback"
+# message = "<@&ROLE_ID> new update!"
 # title = "{game} {tag}"
 # text = "{notes}"
-# message = "<@&ROLE_ID> a new update is out!"
 # color = "#5865F2"
 
 [passes.vip]
@@ -40,15 +40,14 @@ name = "VIP"
 description = "Unlocks VIP benefits."
 price = 99
 # icon = "assets/icons/vip.png"
-# A change waits until the place is published, so the servers of the old version keep the
-# old price. true is the root place, "arena" or ["root", "arena"] are others.
+# true = a new price waits for the next update of the game.
 after_publish = true
 
 [products.coins_1000]
 name = "1,000 Coins"
 description = "Gives you 1,000 Coins."
 price = 99
-# Added to the saved data of the player, by src/addons/server/purchases.luau.
+# What the player gets, added to their save.
 gives = { coins = 1000 }
 
 # [badges.first_win]
@@ -56,9 +55,11 @@ gives = { coins = 1000 }
 # description = "Win a round."
 # icon = "assets/icons/first_win.png"
 
+# A value you can change without an update.
 [configs.Example]
-description = "A number config. Delete this once you have real ones."
+description = "An example, you can delete it."
 value = 100
 
+# The folders with your images, sounds and models.
 [assets]
 paths = ["assets"]
