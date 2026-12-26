@@ -12,7 +12,7 @@ export type Role = { name: string, level: number, rules: Kernel.Rules }
 --[ CONSTANTS ]--
 
 const ROLES: { Role } = {}
-const DEBUG_ROLE = "helper"
+const LOWEST_ROLE = "helper"
 
 --[=[
 	@class Admin
@@ -33,7 +33,7 @@ const DEBUG_ROLE = "helper"
 
 	| Level | Role | Can use |
 	| --- | --- | --- |
-	| 10 | helper | the debug |
+	| 10 | helper | the debug, the game during a maintenance |
 	| 50 | moderator | `tp`, `bring` |
 	| 100 | admin | `kick`, `ban`, `unban`, `kill` |
 	| 1000 | creator | everything |
@@ -55,6 +55,19 @@ const Admin = {
 
 --[=[
 	@within Admin
+	@function is_admin
+	@param player Player
+	@return boolean
+
+	whether `player` is a helper or above, or plays in Studio. it can yield, to ask
+	for the groups of the player
+]=]
+function Admin.is_admin(player: Player): boolean
+	return RunService:IsStudio() or Kernel.allows(player, LOWEST_ROLE)
+end
+
+--[=[
+	@within Admin
 	@function can_debug
 	@param player Player
 	@return boolean
@@ -64,7 +77,7 @@ const Admin = {
 	real one. it can yield, to ask for the groups of the player
 ]=]
 function Admin.can_debug(player: Player): boolean
-	return RunService:IsStudio() or Products.environment == "test" or Kernel.allows(player, DEBUG_ROLE)
+	return Products.environment == "test" or Admin.is_admin(player)
 end
 
 function Admin.init()

@@ -38,10 +38,8 @@ const Purchases = {
 
 const function check(key: string, gives: { [string]: number })
 	const defaults = Profile:get_schema():reconcile({})
-
 	for path in gives do
 		local value: any = defaults
-
 		for _, name in string.split(path, "/") do
 			value = if type(value) == "table" then value[name] else nil
 		end

@@ -33,6 +33,7 @@ export type Channel = {
 export type Config = {
 	description: string?,
 	value: any,
+	live: boolean?,
 }
 
 export type Creator = { user: number?, group: number? }
@@ -329,8 +330,12 @@ local function read_configs(raw: { [string]: any }): { [string]: Config }
 			fail(`configs.{key} needs a value: [configs.{key}] then value = 100`)
 		end
 
-		check_fields(`configs.{key}`, config, { "value", "description" })
+		check_fields(`configs.{key}`, config, { "value", "description", "live" })
 		check_value(`configs.{key}.value`, config.value)
+
+		if config.live ~= nil and type(config.live) ~= "boolean" then
+			fail(`configs.{key}.live must be true or false`)
+		end
 
 		configs[key] = config
 	end

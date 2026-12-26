@@ -324,6 +324,10 @@ Debug.trace("shop", "sold", { item = "sword" })
 - `Debug.lori`, on the client, is the [Lori](https://github.com/KYRORBLX/Lori) under it, for its timers and raycasts.
 - The buttons of Lori are ours, in `patches/`. To change them: `embr patch kyrorblx/lori` gives the original in `.ember-patch/`, without our patch, so run `git apply` with it there first. Then `embr patch commit kyrorblx/lori` and `embr install`.
 
+## Maintenance
+
+The config `Maintenance`, set to true on the Creator Hub, closes the game to everybody but the admins, in every server and without an update. The players read `MaintenanceMessage`. Both are in `cloud.toml` with `live = true`: a sync creates them, then never changes their value. `src/addons/server/maintenance.luau` does the rest, so keep the two configs. In Studio nobody is sent away.
+
 ## Addons
 
 | Module | What it is |
@@ -333,6 +337,7 @@ Debug.trace("shop", "sold", { item = "sword" })
 | `@addons/server/funnels` | the analytics above |
 | `@addons/server/admin` | who is an admin, and their console |
 | `@addons/server/debug`, `@addons/client/debug` | the debug screen above |
+| `@addons/server/maintenance` | closes the game to the players |
 | `@addons/client/interfaces` | shows the interfaces of the features |
 | `@addons/shared/shop_visit` | what the client says about the shop |
 | `@addons/shared/lifecycles` | connects `player_added` and the others |

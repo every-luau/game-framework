@@ -113,10 +113,12 @@ local function wanted_assets(paths: { string }): { plan.Wanted }
 	return wanted
 end
 
-function project.values(self: Project): configs.Values
+--- A `live` config keeps the value it has on Roblox.
+function project.values(self: Project, published: configs.Values): configs.Values
 	local values: configs.Values = {}
 	for key, config in self.manifest.configs do
-		values[key] = config.value
+		local current = if config.live then published[key] else nil
+		values[key] = if current ~= nil then current else config.value
 	end
 
 	return values
@@ -183,7 +185,7 @@ function project.plan(self: Project, now: boolean?): Plan
 
 	if send then
 		local state = configs.read(send, universe)
-		result.configs = configs.diff(state.published, project.values(self))
+		result.configs = configs.diff(state.published, project.values(self, state.published))
 		result.draft = if state.draft then configs.diff(state.published, state.draft) else nil
 	end
 

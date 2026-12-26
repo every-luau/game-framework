@@ -9,15 +9,19 @@ const Players = game:GetService("Players")
 const Defaults = {
 	-- An example, you can delete it.
 	Example = 100,
+	-- Closes the game to everyone but the admins.
+	Maintenance = false,
+	-- What the players read during the maintenance.
+	MaintenanceMessage = "The game is closed for maintenance. Come back soon!",
 }
 
 export type Key = keyof<typeof(Defaults)>
 
 -- One overload per key, so `Configs.get("BossHealth")` has the type of its
 -- default and a key that is not in cloud.toml is a type error.
-type GetOverloads = ((key: "Example") -> typeof(Defaults["Example"]))
-type ChangedOverloads = ((key: "Example", callback: (typeof(Defaults["Example"])) -> ()) -> () -> ())
-type PlayerGetOverloads = ((self: PlayerAccessor, key: "Example") -> typeof(Defaults["Example"]))
+type GetOverloads = ((key: "Example") -> typeof(Defaults["Example"])) & ((key: "Maintenance") -> typeof(Defaults["Maintenance"])) & ((key: "MaintenanceMessage") -> typeof(Defaults["MaintenanceMessage"]))
+type ChangedOverloads = ((key: "Example", callback: (typeof(Defaults["Example"])) -> ()) -> () -> ()) & ((key: "Maintenance", callback: (typeof(Defaults["Maintenance"])) -> ()) -> () -> ()) & ((key: "MaintenanceMessage", callback: (typeof(Defaults["MaintenanceMessage"])) -> ()) -> () -> ())
+type PlayerGetOverloads = ((self: PlayerAccessor, key: "Example") -> typeof(Defaults["Example"])) & ((self: PlayerAccessor, key: "Maintenance") -> typeof(Defaults["Maintenance"])) & ((self: PlayerAccessor, key: "MaintenanceMessage") -> typeof(Defaults["MaintenanceMessage"]))
 
 type Listener = {
 	Key: string,

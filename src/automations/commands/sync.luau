@@ -198,7 +198,8 @@ function sync.apply(self: project.Project, planned: project.Plan, options: Optio
 
 	if #(planned.configs or {}) > 0 then
 		local universe = self.manifest.universe
-		local hash = configs.stage(send, universe, project.values(self))
+		local published = configs.read(send, universe).published
+		local hash = configs.stage(send, universe, project.values(self, published))
 
 		if options.draft then
 			print("staged the configs, publish them on the Creator Hub")

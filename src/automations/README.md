@@ -32,6 +32,8 @@ In CI, `sync` needs `--yes` and the `ROBLOX_API_KEY` environment variable.
   is taken off sale.
 - **`cloud.toml` wins.** A price or a config changed on the Creator Hub is put back by the next
   sync, and the plan shows it first. A config draft that nobody published stops the sync.
+- **A config with `live = true` belongs to the Creator Hub.** A sync only creates it, and never
+  puts its value back. `Maintenance` is one.
 - **Configs go live at once.** `--gradual` rolls them out bit by bit, `--draft` only stages them.
 - **An image or a sound that changes gets a new id**, since Roblox cannot update it. A model
   keeps its id. A renamed file keeps its id too, and two equal files are uploaded once.

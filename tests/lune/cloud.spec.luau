@@ -262,6 +262,20 @@ describe("sync", function()
 		expect(roblox.passes[self.env.passes.vip.id].price).toBe("99")
 	end)
 
+	it("leaves a live config as it is on the website", function()
+		local text = `{GAME}\n[configs.Closed]\nvalue = false\nlive = true\n`
+		local roblox, send = fake_roblox()
+		local self = run_sync(text, lock.parse("{}"), send)
+		expect(roblox.configs.Closed).toBe(false)
+
+		roblox.configs = { Closed = true, Health = 5 }
+		expect(#(project.plan(self).configs :: any)).toBe(1)
+
+		run_sync(text, self.lock, send)
+		expect(roblox.configs.Closed).toBe(true)
+		expect(roblox.configs.Health).toBe(100)
+	end)
+
 	it("takes over an item made by hand", function()
 		local roblox, send = fake_roblox()
 		roblox.passes[5] = { id = 5, name = "VIP", description = "", isForSale = "true", price = "10" }

@@ -60,6 +60,18 @@ gives = { coins = 1000 }
 description = "An example, you can delete it."
 value = 100
 
+# true closes the game to everyone but the admins, right away. Change it on the
+# Creator Hub: `live` means that a sync never puts it back.
+[configs.Maintenance]
+description = "Closes the game to everyone but the admins."
+value = false
+live = true
+
+[configs.MaintenanceMessage]
+description = "What the players read during the maintenance."
+value = "The game is closed for maintenance. Come back soon!"
+live = true
+
 # The folders with your images, sounds and models.
 [assets]
 paths = ["assets"]
