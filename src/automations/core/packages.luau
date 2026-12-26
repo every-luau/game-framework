@@ -14,6 +14,7 @@ export type Change = { key: string, before: Entry?, after: Entry?, side: Side }
 
 local TOOLS = "tools"
 local LATEST = "^"
+local PREINSTALLED = "^every/"
 
 local packages = {}
 
@@ -112,6 +113,12 @@ function packages.read_manifest(path: string, text: string): (Entries, { string 
 	return entries, own
 end
 
+--- The every-luau libraries come with the framework, so only ember.toml holds them. A
+--- line for one in packages.toml still counts, to pin another version.
+local function is_preinstalled(here: Entry?, there: Entry?): boolean
+	return here == nil and there ~= nil and string.match(there.value, PREINSTALLED) ~= nil
+end
+
 --- What to change, and on which side, so both hold the same. `before` is what both
 --- held at the last sync: the side that no longer matches it is the one that was
 --- edited. When both were, packages.toml wins.
@@ -125,7 +132,7 @@ function packages.compare(before: Entries, here: Entries, there: Entries): { Cha
 
 	local changes: { Change } = {}
 	for _, key in files.sorted_keys(keys) do
-		if same(here[key], there[key]) then
+		if same(here[key], there[key]) or is_preinstalled(here[key], there[key]) then
 			continue
 		elseif same(here[key], before[key]) then
 			table.insert(changes, { key = key, before = here[key], after = there[key], side = "packages" :: Side })

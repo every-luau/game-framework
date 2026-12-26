@@ -38,7 +38,7 @@ A module that fails is warned with its trace, and does not stop the others.
 | `src/automations/` | the commands for Roblox, the packages and the lint rules | never |
 | `lune/` | small scripts of the project | never |
 | `tests/` | Lest specs | never |
-| `packages.toml` | the packages and the tools | never |
+| `packages.toml` | the packages you add and the tools | never |
 | `cloud.toml` | passes, products, configs and assets | through generated modules |
 
 ### Never edit by hand
@@ -71,7 +71,7 @@ The scripts and the indices of `ember.toml` are written by hand.
 | `embr run typecheck` | luau-lsp, the same errors the editor shows |
 | `embr run specs` | `tests/lune` |
 | `embr test` | builds the place and runs `tests/engine` in a Studio of its own |
-| `embr run add every/badge` | adds a package. `wally:scope/name` takes it from another index |
+| `embr run add scope/name` | adds a package. `wally:scope/name` takes it from another index. A new every-luau library goes to `ember.toml` only |
 | `embr run remove badge` | removes one, by its alias |
 | `embr run packages` | brings `packages.toml` and `ember.toml` together, then installs |
 | `embr run plan`, `sync`, `wait`, `import`, `doctor` | short forms of `embr run cloud <command>`, see [below](#passes-products-and-configs) |
@@ -337,9 +337,9 @@ Look in every-luau before you write a helper or add a package. The ones for most
 | teleports, messages between servers, queues | `portal`, `broadcast`, `matchmaking` |
 | leaderboards, badges, friends, admin commands | `leaderboard`, `badge`, `friend`, `kernel` |
 
-They are all in `packages.toml`. Read the README of one before you use it, in `src/packages/shared/.ember/every_<name>/README.md`: their names and methods are not the ones of the popular Roblox libraries.
+All the every-luau libraries are installed already. They are only in `ember.toml`, not in `packages.toml`. Read the README of one before you use it, in `src/packages/shared/.ember/every_<name>/README.md`: their names and methods are not the ones of the popular Roblox libraries.
 
-A package is one line of `packages.toml`, `alias = "scope/name@version"`, with the alias in snake_case. The section is its index. `embr dev` installs at each save. What `embr add` or `embr update` changes in `ember.toml` comes back to `packages.toml`, which wins when both changed. The `every/*` packages are unlisted: installing them needs `embr auth login`.
+A package is one line of `packages.toml`, `alias = "scope/name@version"`, with the alias in snake_case. The section is its index. An every-luau library needs a line there only to pin another version, and taking the line away keeps that version. `embr dev` installs at each save. What `embr add` or `embr update` changes in `ember.toml` comes back to `packages.toml`, which wins when both changed. The `every/*` packages are unlisted: installing them needs `embr auth login`.
 
 ## Code
 

@@ -2,12 +2,14 @@
 --- The packages and tools of the project, from packages.toml.
 ---
 ---   embr run packages                    syncs both files, then installs
----   embr run packages add every/badge    adds one, `wally:scope/name` for another index
+---   embr run packages add scope/name     adds one, `wally:scope/name` for another index
 ---   embr run packages remove badge       removes one
 ---   embr run packages check              fails when the two files differ
 ---
 --- embr only reads ember.toml, so this writes it. It works the other way too: what
 --- `embr add`, `embr remove` or `embr update` change comes back to packages.toml.
+---
+--- The every-luau libraries are installed already, and only ember.toml lists them.
 ---
 --- `embr serve` runs `watch`, which does it at each save. `embr install` runs `hook`.
 

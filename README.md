@@ -100,12 +100,12 @@ embr run
 | `embr run verify` | runs every check of the CI |
 | `embr run test` | tests the game in Studio |
 
-**Packages**
+**Packages.** The every-luau libraries are all installed already.
 
 | Command | What it does |
 | --- | --- |
-| `embr run add every/badge` | adds a package |
-| `embr run remove badge` | removes it |
+| `embr run add wally:scope/name` | adds a package |
+| `embr run remove name` | removes it |
 | `embr run packages` | installs what `packages.toml` holds |
 
 **Game passes, products and configs**, written in `cloud.toml`
