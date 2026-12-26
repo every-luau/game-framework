@@ -85,6 +85,7 @@ serve = [
 	"lune run src/automations/packages watch",
 	"larvae process --watch",
 	"rojo serve .larvae/build.project.json",
+	"lune run src/automations/release watch",
 ]
 
 setup = "embr install && rojo plugin install && lune run lune/lsp"
@@ -114,6 +115,7 @@ sync = "lune run src/automations/cloud sync"
 wait = "lune run src/automations/cloud sync --wait"
 import = "lune run src/automations/cloud import"
 doctor = "lune run src/automations/cloud doctor"
+release = "lune run src/automations/release"
 
 clean = "lune run lune/clean"
 sourcemap = "rogen sourcemap -o sourcemap.json"

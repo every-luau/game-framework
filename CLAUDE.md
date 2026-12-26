@@ -75,6 +75,7 @@ The scripts and the indices of `ember.toml` are written by hand.
 | `embr run remove badge` | removes one, by its alias |
 | `embr run packages` | brings `packages.toml` and `ember.toml` together, then installs |
 | `embr run plan`, `sync`, `wait`, `import`, `doctor` | short forms of `embr run cloud <command>`, see [below](#passes-products-and-configs) |
+| `embr run release watch` | makes a GitHub release when the place is published. `embr dev` runs it |
 | `embr run clean` | deletes what the build writes |
 | `embr run sourcemap` | writes `sourcemap.json` again |
 | `embr run lsp` | updates the editor's copies of larvae and Rojo |
@@ -411,6 +412,8 @@ After a change in `src/automations`, run `embr run specs`. After a change of an 
 ## CI
 
 - `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests.
-- `release.yml`: builds the place and attaches it to a published release.
+- `release.yml`: builds the place, attaches it to a published release, and publishes its code to the game when `cloud.toml` has a `repository`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
 
-Both need an `EMBER_TOKEN` secret, a token made on emberpm.dev.
+Both need an `EMBER_TOKEN` secret, a token made on emberpm.dev. `release.yml` also needs `ROBLOX_API_KEY`.
+
+**Publishing a release, or running `embr run release publish`, changes the real game: never do it unless the user asks.**

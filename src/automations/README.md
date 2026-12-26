@@ -73,6 +73,36 @@ after_publish = true
   its `price` first, and the item itself later.
 - `sync --now` does not wait.
 
+## Releases
+
+With `repository = "owner/name"` under `[experience]`, GitHub and Roblox follow each other:
+
+| You | Then |
+| --- | --- |
+| publish the root place, from Studio or anywhere else | `embr dev` makes the next patch release, one or two minutes later |
+| publish a release on GitHub | the `release` workflow publishes its code to the root place |
+
+The line `Place version: 12` in a release says which version of the place it is. It is what stops
+one from starting the other again, so leave it there.
+
+Setup:
+
+1. Log in with `gh auth login`, and put the API key in `.env`. `embr run doctor` checks the key.
+2. Add the secrets `ROBLOX_API_KEY` and `EMBER_TOKEN` to the repository on GitHub.
+
+Good to know:
+
+- **A release keeps the map.** It downloads the last save of the place, replaces the code that
+  `default.project.json` owns, and publishes the result. Work saved in Studio but not published
+  goes out too, as with the Publish button.
+- **Close Studio first.** A session still open can save its older code over the release.
+- **`embr dev` has to run** for a publish to make a release. If it was closed, it catches up at the
+  next start, with one release for the newest version.
+- **The code of a release is the last commit on GitHub.** Push before you publish: the notes say
+  when something was missing.
+- A pre-release and a draft are not published. Neither are the other places of `places`.
+- If a release goes wrong, the version history of the place on the Creator Hub has the one before.
+
 ## Environments
 
 ```toml
@@ -89,6 +119,8 @@ module has the ids of both, and picks by `game.GameId`, so one build works in bo
 ```
 cloud.luau       the commands and their options
 feature.luau     embr run new
+release.luau     embr run release
+github.luau      releases, with gh
 commands/        one file per command
 core/            cloud.toml, the lock, the plan, the modules. Never talks to Roblox
 roblox/          one file per Open Cloud API

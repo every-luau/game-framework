@@ -10,6 +10,9 @@
 universe = 0
 # The other places of the game, for after_publish. The root place is already known.
 # places = { arena = 0 }
+# The GitHub repository of the game. With it, a publish makes a release and a release
+# publishes the game. See "Releases" in src/automations/README.md.
+# repository = "owner/name"
 # Who owns the uploaded assets: { user = 123 } or { group = 123 }.
 # creator = { user = 0 }
 

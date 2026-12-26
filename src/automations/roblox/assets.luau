@@ -4,11 +4,11 @@
 
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
-local task = require("@lune/task")
 
 local client = require("./client")
 local files = require("../core/files")
 local manifest = require("../core/manifest")
+local operations = require("./operations")
 
 type Format = { kind: string, mime: string }
 
@@ -30,7 +30,6 @@ local FORMATS: { [string]: Format } = {
 }
 
 local LONGEST_NAME = 50
-local PATIENCE = 600
 
 local assets = {}
 
@@ -41,36 +40,6 @@ end
 
 function assets.can_update(kind: string?): boolean
 	return kind == "Model"
-end
-
-local function finish(send: client.Client, path: string, operation: any): number?
-	local waited, delay = 0, 0.5
-
-	while not operation.done do
-		local where = operation.path or (operation.operationId and `operations/{operation.operationId}`)
-		if not where then
-			return tonumber(operation.assetId)
-		elseif waited > PATIENCE then
-			error(`{path}: Roblox still works on it after {PATIENCE} seconds, sync again later`, 0)
-		end
-
-		task.wait(delay)
-		waited += delay
-		delay = math.min(delay * 2, 15)
-		operation = send({ method = "GET", path = `/assets/v1/{where}` })
-	end
-
-	if operation.error then
-		error(`{path}: Roblox refused it: {operation.error.message or serde.encode("json", operation.error)}`, 0)
-	end
-
-	local response = operation.response or {}
-	local moderation = response.moderationResult and response.moderationResult.moderationState
-	if moderation == "Rejected" then
-		error(`{path}: moderation rejected it`, 0)
-	end
-
-	return tonumber(response.assetId)
 end
 
 local function upload(send: client.Client, path: string, method: "POST" | "PATCH", url: string, request: any): number?
@@ -84,7 +53,7 @@ local function upload(send: client.Client, path: string, method: "POST" | "PATCH
 		},
 	})
 
-	return finish(send, path, operation)
+	return tonumber(operations.finish(send, path, operation).assetId)
 end
 
 function assets.create(send: client.Client, path: string, creator: manifest.Creator): number

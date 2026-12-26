@@ -4,6 +4,7 @@
 local commerce = require("../roblox/commerce")
 local configs = require("../roblox/configs")
 local manifest = require("../core/manifest")
+local places = require("../roblox/places")
 local project = require("../core/project")
 local report = require("../core/report")
 
@@ -41,6 +42,12 @@ return function(self: project.Project, has_key: boolean): boolean
 						published(name)
 					end
 				end
+			end
+		end
+
+		if self.manifest.repository then
+			reads["the file of the root place, for the releases"] = function()
+				places.location(send, places.root(send, universe))
 			end
 		end
 

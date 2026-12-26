@@ -13,6 +13,7 @@ local client = require("./roblox/client")
 local codegen = require("./core/codegen")
 local doctor = require("./commands/doctor")
 local import = require("./commands/import")
+local key = require("./core/key")
 local lock = require("./core/lock")
 local manifest = require("./core/manifest")
 local project = require("./core/project")
@@ -20,7 +21,6 @@ local report = require("./core/report")
 local show_plan = require("./commands/plan")
 local sync = require("./commands/sync")
 
-local API_KEY = "ROBLOX_API_KEY"
 local SECONDS_BETWEEN_LOOKS = 30
 
 local USAGE = [[
@@ -74,21 +74,11 @@ local function read_arguments(arguments: { string }): (string?, { [string]: any 
 	return command, options
 end
 
-local function read_key(): string?
-	local key = process.env[API_KEY]
-	if not key and fs.isFile(".env") then
-		key = string.match(`\n{fs.readFile(".env")}`, `\n{API_KEY}=([^\r\n]*)`)
-	end
-
-	key = string.match(key or "", "^%s*[\"']?(.-)[\"']?%s*$")
-	return if key ~= "" then key else nil
-end
-
-local function need_roblox(self: project.Project, key: string?)
+local function need_roblox(self: project.Project, api_key: string?)
 	if self.manifest.universe == 0 then
 		error(`set the universe of {self.manifest.env} in {manifest.FILE} first`, 0)
-	elseif not key then
-		error(`put {API_KEY} in .env first, see .env.example`, 0)
+	elseif not api_key then
+		error(`put {key.NAME} in .env first, see .env.example`, 0)
 	end
 end
 
@@ -140,9 +130,9 @@ local function run(arguments: { string }): number
 
 	local wanted = manifest.load(options.env)
 	local known = lock.load()
-	local key = read_key()
-	local online = key ~= nil and wanted.universe ~= 0 and command ~= "generate" and command ~= "check"
-	local self = project.new(wanted, known, if online then client.new(key :: string) else nil)
+	local api_key = key.read()
+	local online = api_key ~= nil and wanted.universe ~= 0 and command ~= "generate" and command ~= "check"
+	local self = project.new(wanted, known, if online then client.new(api_key :: string) else nil)
 
 	if command == "generate" then
 		codegen.write(wanted, known)
@@ -154,7 +144,7 @@ local function run(arguments: { string }): number
 
 		print("cloud.toml and its modules are fine")
 	elseif command == "doctor" then
-		return if doctor(self, key ~= nil) then 0 else 1
+		return if doctor(self, api_key ~= nil) then 0 else 1
 	elseif command == "plan" then
 		if not online then
 			print("Compared with cloud.lock.json only: no universe or no API key. Configs are left out.\n")
@@ -162,10 +152,10 @@ local function run(arguments: { string }): number
 
 		show_plan(self)
 	elseif command == "sync" then
-		need_roblox(self, key)
+		need_roblox(self, api_key)
 		run_sync(self, options)
 	elseif command == "import" then
-		need_roblox(self, key)
+		need_roblox(self, api_key)
 
 		local added = import.collect(self)
 		if added == "" then

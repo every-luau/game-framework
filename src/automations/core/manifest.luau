@@ -29,6 +29,7 @@ export type Manifest = {
 	universe: number,
 	universes: { [string]: number },
 	places: { [string]: number },
+	repository: string?,
 	creator: Creator?,
 	passes: { [string]: Item },
 	products: { [string]: Item },
@@ -238,7 +239,12 @@ function manifest.parse(text: string, env: string?): Manifest
 	check_fields("the file", raw, SECTIONS)
 
 	local experience = raw.experience or {}
-	check_fields("experience", experience, { "universe", "creator", "places" })
+	check_fields("experience", experience, { "universe", "creator", "places", "repository" })
+
+	local repository = experience.repository
+	if repository ~= nil and not (type(repository) == "string" and string.match(repository, "^[%w%-]+/[%w%-_%.]+$")) then
+		fail('experience.repository must look like "owner/name"')
+	end
 
 	local universes: { [string]: number } = { [MAIN] = experience.universe or 0 }
 	local places = { [MAIN] = read_places("experience.places", experience.places) }
@@ -272,6 +278,7 @@ function manifest.parse(text: string, env: string?): Manifest
 		universe = universes[chosen],
 		universes = universes,
 		places = places[chosen],
+		repository = repository,
 		creator = read_creator(experience.creator),
 		passes = read_items("passes", raw.passes or {}, ITEM_FIELDS, places[chosen]),
 		products = read_items("products", raw.products or {}, PRODUCT_FIELDS, places[chosen]),
