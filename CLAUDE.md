@@ -39,6 +39,7 @@ A module that fails is warned with its trace, and does not stop the others.
 | `lune/` | small scripts of the project | never |
 | `tests/` | Lest specs | never |
 | `packages.toml` | the packages you add and the tools | never |
+| `patches/` | our changes to packages that are not ours, applied by `embr install` | never |
 | `cloud.toml` | passes, products, configs and assets | through generated modules |
 
 ### Never edit by hand
@@ -302,6 +303,27 @@ after_publish = true
 - Tutorial: put its steps in `TUTORIAL`, at the top of the file, then call `Funnels.tutorial:step(player, "First win")` on the server.
 - Shop: the client calls `ShopVisit.open()`, `.view()` and `.close()`. After a purchase with the money of the game, the server calls `Funnels.bought(player)`.
 
+## Admins and debug
+
+`src/addons/server/admin.luau` says who is an admin, in `ROLES` at the top of the file, and starts the console of [Kernel](https://every-luau.github.io/kernel). The owner of the game, or of its group, needs no line there. A new command is a `Kernel.command` in the `init` of a service.
+
+The debug screen opens with Ctrl+Shift+D, or with `debug` in the console. Everybody has it in Studio and in the test game (`[env.test]` in `cloud.toml`). In the real game, only the role `helper` and above. It shows the fps, the ping, the memory, the character, the server, and the errors and warnings of both sides.
+
+Add what a feature needs. `@addons/client/debug` and `@addons/server/debug` have the same functions:
+
+```luau
+Debug.watch("shop", { stock = function() return #items end })
+Debug.buttons("shop.actions", { restock = ShopService.restock })
+const latency = Debug.graph("save", { unit = "ms", warnAt = 200 })
+latency:push(120)
+Debug.trace("shop", "sold", { item = "sword" })
+```
+
+- Nothing is read or sent while no admin has the screen open. The values of the server only go to them.
+- A button of the server gives the player who pressed to its callback. The server checks who presses, but everybody in the test game may.
+- `Debug.lori`, on the client, is the [Lori](https://github.com/KYRORBLX/Lori) under it, for its timers and raycasts.
+- The buttons of Lori are ours, in `patches/`. To change them: `embr patch kyrorblx/lori` gives the original in `.ember-patch/`, without our patch, so run `git apply` with it there first. Then `embr patch commit kyrorblx/lori` and `embr install`.
+
 ## Addons
 
 | Module | What it is |
@@ -309,6 +331,8 @@ after_publish = true
 | `@addons/server/profile` | the saved data of the players |
 | `@addons/server/purchases` | gives what `gives` says |
 | `@addons/server/funnels` | the analytics above |
+| `@addons/server/admin` | who is an admin, and their console |
+| `@addons/server/debug`, `@addons/client/debug` | the debug screen above |
 | `@addons/client/interfaces` | shows the interfaces of the features |
 | `@addons/shared/shop_visit` | what the client says about the shop |
 | `@addons/shared/lifecycles` | connects `player_added` and the others |

@@ -78,9 +78,21 @@ function codegen.products(wanted: manifest.Manifest, known: lock.Lock): string
 
 	table.insert(lines, "}")
 	table.insert(lines, "")
+	table.insert(lines, "-- The [env] of cloud.toml each experience is. The main one is not here.")
+	table.insert(lines, "const ENVIRONMENTS: { [number]: string } = {")
+
+	for _, name in files.sorted_keys(wanted.universes) do
+		if name ~= manifest.MAIN and wanted.universes[name] ~= 0 then
+			table.insert(lines, `\t[{wanted.universes[name]}] = {quote(name)},`)
+		end
+	end
+
+	table.insert(lines, "}")
+	table.insert(lines, "")
 	table.insert(lines, `const ids = IDS[game.GameId] or IDS[{wanted.universes[manifest.MAIN]}]`)
 	table.insert(lines, "")
 	table.insert(lines, "return table.freeze({")
+	table.insert(lines, `\tenvironment = ENVIRONMENTS[game.GameId] or {quote(manifest.MAIN)},`)
 
 	for _, section in { "passes", "products", "badges" } do
 		table.insert(lines, `\t{section} = \{`)

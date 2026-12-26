@@ -6,6 +6,7 @@
 # The every-luau libraries are already installed, no need to add them.
 
 [wally]
+lori = "kyrorblx/lori@0.1.7"
 lync = "axp3cter/lync@^"
 
 [pesde]

@@ -77,6 +77,7 @@ void = { name = "every/void", version = "^0.0.1", index = "ember" }
 transaction = { name = "every/transaction", version = "^0.0.1", index = "ember" }
 weight = { name = "every/weight", version = "^0.0.1", index = "ember" }
 elo = { name = "every/elo", version = "^0.0.1", index = "ember" }
+lori = { name = "kyrorblx/lori", version = "0.1.7", index = "wally" }
 
 [scripts]
 preserve = "lune run lune/clean && rogen write && larvae process"
@@ -122,3 +123,6 @@ clean = "lune run lune/clean"
 sourcemap = "rogen sourcemap -o sourcemap.json"
 lsp = "lune run lune/lsp"
 postinstall = "lune run src/automations/packages hook && rogen sourcemap -o sourcemap.json"
+
+[patches]
+"kyrorblx/lori@0.1.7" = "patches/kyrorblx_lori@0.1.7.patch"

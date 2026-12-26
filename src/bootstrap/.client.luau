@@ -12,6 +12,7 @@ const features = script.Parent:WaitForChild("Features")
 client_addons:WaitForChild("interfaces")
 const Interfaces = require("@addons/client/interfaces")
 
-Bootstrapper.new():add(addons:WaitForChild("remotes")):add(features):start():catch(warn):await()
+const loader = Bootstrapper.new():add(addons:WaitForChild("remotes")):add(client_addons:WaitForChild("debug"))
+loader:add(features):start():catch(warn):await()
 Lifecycles.connect(features)
 Interfaces.connect(features)

@@ -531,6 +531,13 @@ describe("codegen", function()
 		expect(string.find(text, "[8] = { -- test\n\t\t[\"passes.vip\"] = 55", 1, true) ~= nil).toBe(true)
 	end)
 
+	it("names the environments that are not the main one", function()
+		local text = codegen.products(manifest.parse(GAME), lock.parse("{}"))
+
+		expect(string.find(text, 'ENVIRONMENTS: { [number]: string } = {\n\t[8] = "test",\n}', 1, true) ~= nil).toBe(true)
+		expect(string.find(text, 'environment = ENVIRONMENTS[game.GameId] or "main"', 1, true) ~= nil).toBe(true)
+	end)
+
 	it("names assets by their path", function()
 		local wanted = manifest.parse('[assets]\npaths = ["assets"]')
 		local known = lock.parse('{"assets":{"assets/icons/coin-2.png":{"id":3,"hash":""},"other/a.png":{"id":4,"hash":""}}}')

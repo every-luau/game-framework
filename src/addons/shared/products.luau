@@ -9,9 +9,13 @@ const IDS: { [number]: { [string]: number } } = {
 	},
 }
 
+-- The [env] of cloud.toml each experience is. The main one is not here.
+const ENVIRONMENTS: { [number]: string } = {}
+
 const ids = IDS[game.GameId] or IDS[0]
 
 return table.freeze({
+	environment = ENVIRONMENTS[game.GameId] or "main",
 	passes = {
 		vip = {
 			id = ids["passes.vip"],

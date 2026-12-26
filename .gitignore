@@ -16,3 +16,7 @@
 
 .editor-bin/
 
+
+# Written by `embr install` and `embr patch`.
+.ember-patch/
+/src/packages/*/.ember/.state

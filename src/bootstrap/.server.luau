@@ -11,5 +11,6 @@ const features = script.Parent:WaitForChild("Features")
 
 const loader = Bootstrapper.new():add(addons:WaitForChild("remotes"))
 loader:add(server_addons:WaitForChild("purchases")):add(server_addons:WaitForChild("funnels"))
+loader:add(server_addons:WaitForChild("admin")):add(server_addons:WaitForChild("debug"))
 loader:add(features):start():catch(warn):await()
 Lifecycles.connect(features)

@@ -113,6 +113,57 @@ describe("funnels", function()
 	end)
 end)
 
+describe("debug", function()
+	it("shows a row with buttons, and the error of one", function()
+		const lori = load(ReplicatedStorage.Packages.lori).create({ studioOnly = false })
+		const parent = Instance.new("Folder")
+		local pressed = 0
+
+		lori:mount(parent)
+		lori:buttons("shop", {
+			restock = function()
+				pressed += 1
+			end,
+			fail = function()
+				error("empty")
+			end,
+		})
+
+		const buttons = {}
+		for _, item in parent:GetDescendants() do
+			if item:IsA("TextButton") then
+				table.insert(buttons, item.Text)
+			end
+		end
+
+		expect(table.concat(buttons, ", ")).toBe("fail, restock")
+
+		const event = lori.render.keyed.shop.event
+		event.buttons[2].callback()
+		event.buttons[1].callback()
+
+		expect(pressed).toBe(1)
+		expect(lori.render.items[1].event.tone).toBe("error")
+
+		lori:destroy()
+		parent:Destroy()
+	end)
+
+	it("keeps the last row of a key, on the server", function()
+		const Debug = load(ServerScriptService.Addons.debug)
+		const first = Debug.watch("shop", { stock = 1 })
+		const second = Debug.watch("shop", { stock = 2 })
+
+		first:disconnect()
+		second:disconnect()
+		second:disconnect()
+
+		expect(function()
+			Debug.watch("", {})
+		end).toThrow()
+	end)
+end)
+
 describe("interfaces", function()
 	const Interfaces = load(StarterPlayer.StarterPlayerScripts.Addons.interfaces)
 	const Design = load(ReplicatedStorage.Packages.design)

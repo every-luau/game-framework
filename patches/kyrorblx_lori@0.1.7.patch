@@ -1,0 +1,366 @@
+diff --git a/src/core/client.luau b/src/core/client.luau
+index b647670..9d126d0 100644
+--- a/src/core/client.luau
++++ b/src/core/client.luau
+@@ -185,6 +185,7 @@ function Client.new(inputOptions: Types.ClientOptions?): Types.Client
+ 		"time",
+ 		"measure",
+ 		"watch",
++		"buttons",
+ 		"graph",
+ 		"progress",
+ 		"inspect",
+@@ -364,6 +365,29 @@ function Client:measure(scope, action, callback)
+ 	return result, elapsedMs
+ end
+ 
++function Client:buttonList(scope, callbacks)
++	local names = {}
++	for name in callbacks do
++		table.insert(names, name)
++	end
++	table.sort(names)
++
++	local list = {}
++	for index, name in names do
++		list[index] = {
++			text = name,
++			callback = function()
++				local ok, result = pcall(callbacks[name])
++				if not ok then
++					self:fail(scope, name, { error = result }, 6)
++				end
++			end,
++		}
++	end
++
++	return list
++end
++
+ function Client:watch(key, fields, options)
+ 	options = options or {}
+ 	local event = {
+@@ -375,6 +399,7 @@ function Client:watch(key, fields, options)
+ 		sticky = true,
+ 		pinned = options.pinned,
+ 		order = options.order,
++		buttons = options.buttons and self:buttonList(options.scope or key, options.buttons),
+ 		key = key,
+ 	}
+ 	self:push(event)
+@@ -397,6 +422,13 @@ function Client:watch(key, fields, options)
+ 	return watch
+ end
+ 
++function Client:buttons(key, callbacks, options)
++	local watchOptions = table.clone(options or {})
++	watchOptions.action = watchOptions.action or "buttons"
++	watchOptions.buttons = callbacks
++	return self:watch(key, nil, watchOptions)
++end
++
+ function Client:graph(name, options)
+ 	if not self:isActive() then
+ 		local noop = {}
+@@ -508,6 +540,12 @@ function Client:channel(scope)
+ 		return self._client:watch(scope, fields, options)
+ 	end
+ 
++	function channel:buttons(callbacks, options)
++		local buttonOptions = table.clone(options or {})
++		buttonOptions.scope = scope
++		return self._client:buttons(`{scope}.buttons`, callbacks, buttonOptions)
++	end
++
+ 	function channel:time(action)
+ 		return self._client:time(scope, action)
+ 	end
+@@ -519,6 +557,7 @@ function Client:channel(scope)
+ 	channel._client = self
+ 	bindDotMethods(channel, channel, {
+ 		"watch",
++		"buttons",
+ 		"time",
+ 		"measure",
+ 	})
+diff --git a/src/core/types.luau b/src/core/types.luau
+index 0a4f857..d030df4 100644
+--- a/src/core/types.luau
++++ b/src/core/types.luau
+@@ -7,7 +7,15 @@
+ export type Tone = "trace" | "phase" | "success" | "warn" | "error"
+ export type Fields = { [string]: any }
+ 
++export type Button = {
++	text: string,
++	callback: () -> (),
++}
++
++export type Callbacks = { [string]: () -> () }
++
+ export type Event = {
++	buttons: { Button }?,
+ 	tone: Tone?,
+ 	scope: string?,
+ 	action: string?,
+@@ -68,6 +76,7 @@ export type ClientOptions = {
+ }
+ 
+ export type WatchOptions = {
++	buttons: Callbacks?,
+ 	interval: number?,
+ 	action: string?,
+ 	scope: string?,
+@@ -90,6 +99,7 @@ export type Channel = {
+ 	fail: (self: Channel, action: string?, fields: Fields?, duration: number?) -> (),
+ 	error: (self: Channel, action: string?, fields: Fields?, duration: number?) -> (),
+ 	watch: (self: Channel, fields: Fields?, options: WatchOptions?) -> Watch,
++	buttons: (self: Channel, callbacks: Callbacks, options: WatchOptions?) -> Watch,
+ 	time: (self: Channel, action: string?) -> (Fields?) -> number,
+ 	measure: <T>(self: Channel, action: string?, callback: () -> T) -> (T, number),
+ }
+@@ -112,6 +122,7 @@ export type Client = {
+ 	time: (self: Client, scope: string?, action: string?) -> (Fields?) -> number,
+ 	measure: <T>(self: Client, scope: string?, action: string?, callback: () -> T) -> (T, number),
+ 	watch: (self: Client, key: string, fields: Fields?, options: WatchOptions?) -> Watch,
++	buttons: (self: Client, key: string, callbacks: Callbacks, options: WatchOptions?) -> Watch,
+ 	graph: (self: Client, name: string, options: GraphOptions?) -> GraphHandle,
+ 	progress: (self: Client, scope: string?, action: string?, duration: number?, fields: Fields?) -> (),
+ 	inspect: (self: Client, scope: string?, value: any, duration: number?) -> (),
+@@ -153,6 +164,7 @@ export type LoriApi = {
+ 	time: (scope: string?, action: string?) -> (Fields?) -> number,
+ 	measure: <T>(scope: string?, action: string?, callback: () -> T) -> (T, number),
+ 	watch: (key: string, fields: Fields?, options: WatchOptions?) -> Watch,
++	buttons: (key: string, callbacks: Callbacks, options: WatchOptions?) -> Watch,
+ 	graph: (name: string, options: GraphOptions?) -> GraphHandle,
+ 	progress: (scope: string?, action: string?, duration: number?, fields: Fields?) -> (),
+ 	inspect: (scope: string?, value: any, duration: number?) -> (),
+diff --git a/src/init.luau b/src/init.luau
+index 0e83790..b0da52f 100644
+--- a/src/init.luau
++++ b/src/init.luau
+@@ -94,6 +94,7 @@ for _, method in
+ 		"time",
+ 		"measure",
+ 		"watch",
++		"buttons",
+ 		"graph",
+ 		"progress",
+ 		"inspect",
+diff --git a/src/ui/format.luau b/src/ui/format.luau
+index cc09e40..687ac00 100644
+--- a/src/ui/format.luau
++++ b/src/ui/format.luau
+@@ -53,7 +53,7 @@ function Format:fields(fields)
+ 
+ 		if type(value) == "function" then
+ 			local ok, result = pcall(value)
+-			value = ok and result or "err"
++			value = if ok then result else "err"
+ 		end
+ 
+ 		if value ~= nil then
+diff --git a/src/ui/render/buttons.luau b/src/ui/render/buttons.luau
+new file mode 100644
+index 0000000..fcd3109
+--- /dev/null
++++ b/src/ui/render/buttons.luau
+@@ -0,0 +1,152 @@
++--[[
++	@name buttons
++	@description a line of buttons under the text of a row
++]]
++
++local Buttons = {}
++
++local function padY(render)
++	return render:scaled(render.config.padX * 0.49)
++end
++
++local function style(render, button)
++	local color = render.theme.text
++	button.FontFace = render.config.font
++	button.TextSize = render:scaled(render.config.textSize)
++	button.TextColor3 = color
++	button.BackgroundColor3 = color
++
++	local padX = UDim.new(0, render:scaled(render.config.padX))
++	local pad = UDim.new(0, math.floor(padY(render) * 1.5))
++	local padding = button.Padding
++	padding.PaddingLeft = padX
++	padding.PaddingRight = padX
++	padding.PaddingTop = pad
++	padding.PaddingBottom = pad
++	button.Corner.CornerRadius = render:cornerRadius()
++end
++
++local function sameNames(item, list)
++	if #item.buttonNames ~= #list then
++		return false
++	end
++
++	for index, button in list do
++		if item.buttonNames[index] ~= button.text then
++			return false
++		end
++	end
++
++	return true
++end
++
++local function clear(item)
++	if item.buttonHolder then
++		item.buttonHolder:Destroy()
++	end
++
++	item.buttonHolder = nil
++	item.buttonNames = nil
++end
++
++local function build(render, item, list)
++	local holder = Instance.new("Frame")
++	holder.Name = "Buttons"
++	holder.AutomaticSize = Enum.AutomaticSize.XY
++	holder.BackgroundTransparency = 1
++	holder.BorderSizePixel = 0
++	holder.ZIndex = 4
++
++	local layout = Instance.new("UIListLayout")
++	layout.Name = "Layout"
++	layout.FillDirection = Enum.FillDirection.Horizontal
++	layout.SortOrder = Enum.SortOrder.LayoutOrder
++	layout.Parent = holder
++
++	item.buttonHolder = holder
++	item.buttonNames = {}
++
++	for index, entry in list do
++		item.buttonNames[index] = entry.text
++
++		local button = Instance.new("TextButton")
++		button.Name = entry.text
++		button.AutomaticSize = Enum.AutomaticSize.XY
++		button.BackgroundTransparency = 0.86
++		button.BorderSizePixel = 0
++		button.LayoutOrder = index
++		button.Size = UDim2.new()
++		button.Text = entry.text
++		button.ZIndex = 4
++
++		local padding = Instance.new("UIPadding")
++		padding.Name = "Padding"
++		padding.Parent = button
++
++		local corner = Instance.new("UICorner")
++		corner.Name = "Corner"
++		corner.Parent = button
++
++		-- . . the event is read on click, an update of the row can bring another callback
++		button.Activated:Connect(function()
++			local current = item.event and item.event.buttons and item.event.buttons[index]
++			if current and not item.dead then
++				current.callback()
++			end
++		end)
++
++		style(render, button)
++		button.Parent = holder
++	end
++
++	holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
++		if not item.dead then
++			render:layout()
++		end
++	end)
++
++	holder.Parent = item.frame
++end
++
++function Buttons.size(render, item)
++	local holder = item.buttonHolder
++	if not holder then
++		return Vector2.zero
++	end
++
++	local size = holder.AbsoluteSize
++	return Vector2.new(size.X + render:scaled(render.config.padX * 1.08) * 2, size.Y + padY(render))
++end
++
++function Buttons.layout(render, item)
++	local holder = item.buttonHolder
++	if not holder then
++		return
++	end
++
++	holder.Layout.Padding = UDim.new(0, render:scaled(4))
++	holder.Position = UDim2.fromOffset(render:scaled(render.config.padX * 1.08), item.label.AbsoluteSize.Y)
++
++	for _, button in holder:GetChildren() do
++		if button:IsA("TextButton") then
++			style(render, button)
++		end
++	end
++end
++
++function Buttons.sync(render, item)
++	local list = item.event and item.event.buttons
++	if not list or #list == 0 then
++		clear(item)
++		return
++	end
++
++	if item.buttonHolder and sameNames(item, list) then
++		return
++	end
++
++	clear(item)
++	build(render, item, list)
++end
++
++return Buttons
+diff --git a/src/ui/render/init.luau b/src/ui/render/init.luau
+index 6865ec7..d60a0e1 100644
+--- a/src/ui/render/init.luau
++++ b/src/ui/render/init.luau
+@@ -9,6 +9,7 @@ local imports = {
+ 	Workspace = game:GetService("Workspace"),
+ 
+ 	Bar = require("@self/bar"),
++	Buttons = require("@self/buttons"),
+ 	Format = require("./format"),
+ 	Graph = require("@self/graph"),
+ 	Motion = require("./motion"),
+@@ -335,6 +336,7 @@ function Render:layout()
+ 		if not item.dead then
+ 			item.width = size.X
+ 			imports.Bar.layout(self, item)
++			imports.Buttons.layout(self, item)
+ 			self:moveTo(item.frame, y, size, self.config.motionTime)
+ 		end
+ 
+@@ -390,7 +392,8 @@ end
+ 
+ function Render:itemSize(item)
+ 	local size = self:rowSize(item.label)
+-	return Vector2.new(size.X, size.Y + imports.Bar.extra(self, item))
++	local buttons = imports.Buttons.size(self, item)
++	return Vector2.new(math.max(size.X, buttons.X), size.Y + buttons.Y + imports.Bar.extra(self, item))
+ end
+ 
+ function Render:startLive(item)
+@@ -508,6 +511,7 @@ function Render:makeItem(event)
+ 	self:trimItems()
+ 
+ 	imports.Bar.sync(self, item, true)
++	imports.Buttons.sync(self, item)
+ 	self:layout()
+ 	self:fadeIn(label)
+ 
+@@ -524,6 +528,7 @@ function Render:updateItem(item, event)
+ 	item.event = event
+ 	self:refreshItem(item, event)
+ 	imports.Bar.sync(self, item, false)
++	imports.Buttons.sync(self, item)
+ 	self:startLive(item)
+ end
+ 
