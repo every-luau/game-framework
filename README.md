@@ -52,6 +52,8 @@ embr run setup
 ```
 
 `setup` installs the packages, the tools and the Rojo plugin of Studio. Restart Studio if it was open.
+Then it asks for the link of your game, its name, its GitHub repository and your Roblox key. Skip what
+you do not have yet: run it again later, it only asks for what is missing.
 
 **4. Start.**
 
@@ -119,7 +121,8 @@ embr run
 | `embr run rollback` | puts an older version of the game online again |
 | `embr run wait` | syncs, then waits for the place to be published for what has `after_publish` |
 
-`studio`, `game` and `dashboard` need the ids of the game, under `[place]` in `lest.toml`.
+`studio`, `game` and `dashboard` open the `universe` of `cloud.toml`. Add `--env test` for the test
+game, or the name of another place: `embr run studio arena`.
 
 ## Learn more
 

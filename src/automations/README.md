@@ -5,8 +5,8 @@ badges, experience configs and assets. Then it writes the modules the game reads
 
 ## Start
 
-1. Put the Universe ID in `cloud.toml`.
-2. Copy `.env.example` to `.env` and put an API key in it. `.env` is never committed.
+1. `embr run setup` asks for your game and fills `cloud.toml`.
+2. It makes `.env`, where you paste an API key. `.env` is never committed.
 3. `embr run doctor` says what is missing.
 4. For a game that already sells things, `embr run import` adds them to `cloud.toml`.
 
@@ -180,6 +180,7 @@ module has the ids of both, and picks by `game.GameId`, so one build works in bo
 
 ```
 cloud.luau       the commands and their options
+setup.luau       the questions of embr run setup
 feature.luau     embr run new
 release.luau     embr run release
 rollback.luau    embr run rollback

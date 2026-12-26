@@ -88,7 +88,7 @@ serve = [
 	"lune run src/automations/release watch",
 ]
 
-setup = "embr install && rojo plugin install && lune run lune/lsp"
+setup = "embr install && rojo plugin install && lune run lune/lsp && lune run src/automations/setup"
 dev = "embr serve"
 build = "lune run lune/clean && rogen write && larvae process && rojo build .larvae/build.project.json -o game.rbxl"
 start = "lune run lune/start"

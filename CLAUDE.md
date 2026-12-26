@@ -59,11 +59,11 @@ The scripts and the indices of `ember.toml` are written by hand.
 
 | Command | What it does |
 | --- | --- |
-| `embr run setup` | for a new computer: installs the packages and tools, the Rojo plugin of Studio and the editor's copies of larvae and Rojo |
+| `embr run setup` | for a new computer: installs the packages and tools, the Rojo plugin of Studio and the editor's copies of larvae and Rojo. Then it asks for what `cloud.toml` and `.env` miss, so only a person can answer it |
 | `embr dev` | cleans, builds, then watches the files, the packages and Studio. It never ends: run it in the background |
 | `embr build` | cleans, then makes `game.rbxl` |
 | `embr run new Shop` | makes the five files of a feature. `embr run new Shop Service` makes only this one and the ones it requires |
-| `embr run studio`, `game`, `dashboard` | opens the game there, with the ids of `[place]` in `lest.toml` |
+| `embr run studio`, `game`, `dashboard` | opens the game there, with the `universe` of `cloud.toml`. Takes the name of another place, and `--env test` |
 | `embr fmt` | larvae fmt |
 | `embr run verify` | the format, `check`, `lint`, `typecheck` and `specs`, in a few seconds. Run it before you say you are done |
 | `embr run check` | routes, requires, `packages.toml` and `cloud.toml` |

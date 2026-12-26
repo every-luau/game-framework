@@ -7,7 +7,7 @@
 # More help: src/automations/README.md
 
 [experience]
-# The Universe ID of your game (not the Place ID).
+# The Universe ID of your game (not the Place ID). `embr run setup` finds it for you.
 universe = 0
 
 # Your GitHub repository. Links GitHub releases and the game.
