@@ -1,0 +1,9 @@
+{
+  "name": "every_elo",
+  "tree": {
+    "$className": "Folder",
+    "src": {
+      "$path": "src"
+    }
+  }
+}

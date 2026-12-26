@@ -1,0 +1,9 @@
+{
+  "name": "every_cieluv",
+  "tree": {
+    "$className": "Folder",
+    "src": {
+      "$path": "src"
+    }
+  }
+}

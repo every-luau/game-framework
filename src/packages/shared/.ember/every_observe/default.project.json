@@ -1,0 +1,12 @@
+{
+  "name": "every_observe",
+  "tree": {
+    "$className": "Folder",
+    "packages": {
+      "$path": "packages"
+    },
+    "src": {
+      "$path": "src"
+    }
+  }
+}

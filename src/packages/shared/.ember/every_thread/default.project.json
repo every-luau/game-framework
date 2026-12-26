@@ -1,0 +1,9 @@
+{
+  "name": "every_thread",
+  "tree": {
+    "$className": "Folder",
+    "src": {
+      "$path": "src"
+    }
+  }
+}

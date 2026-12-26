@@ -15,9 +15,6 @@ on:
         required: true
 
 env:
-  EMBR_VERSION: v1.1.0
-  # The every/* packages are unlisted, so installing them needs a login.
-  EMBER_TOKEN: ${{ secrets.EMBER_TOKEN }}
   TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 jobs:
@@ -34,22 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install embr
-        run: |
-          mkdir -p "$HOME/.ember/bin"
-          curl -fsSL -o "$HOME/.ember/bin/embr" \
-            "https://github.com/ember-luau/ember/releases/download/${EMBR_VERSION}/embr-linux-x86_64"
-          chmod +x "$HOME/.ember/bin/embr"
-          echo "$HOME/.ember/bin" >> "$GITHUB_PATH"
-
-      - name: Cache tool binaries
-        uses: actions/cache@v4
-        with:
-          path: ~/.ember/tools
-          key: embr-tools-${{ runner.os }}-${{ hashFiles('ember.toml') }}
-
-      - name: Install dependencies and tools
-        run: embr install
+      - uses: ./.github/actions/setup
 
       # New passes, products and badges get their ids before the build has to hold them.
       - name: Sync cloud.toml

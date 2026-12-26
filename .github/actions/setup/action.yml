@@ -1,0 +1,40 @@
+name: setup
+description: Installs embr and the tools of the project. The packages are already in the repository.
+
+inputs:
+  embr:
+    description: Version of embr
+    default: v1.1.0
+
+runs:
+  using: composite
+  steps:
+    - name: Install embr
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.ember/bin"
+        curl -fsSL -o "$HOME/.ember/bin/embr" \
+          "https://github.com/ember-luau/ember/releases/download/${{ inputs.embr }}/embr-linux-x86_64"
+        chmod +x "$HOME/.ember/bin/embr"
+        echo "$HOME/.ember/bin" >> "$GITHUB_PATH"
+
+    - name: Keep the tools between runs
+      uses: actions/cache@v4
+      with:
+        path: ~/.ember/tools
+        key: embr-tools-${{ runner.os }}-${{ hashFiles('ember.toml') }}
+
+    # Only the [tools] of ember.toml: installing the packages needs a login.
+    - name: Install the tools
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/tools"
+        awk '/^\[/ { keep = ($0 == "[tools]") } keep' ember.toml > "$RUNNER_TEMP/tools/ember.toml"
+        cd "$RUNNER_TEMP/tools"
+        embr install
+
+    - name: Prepare the project
+      shell: bash
+      run: embr run sourcemap

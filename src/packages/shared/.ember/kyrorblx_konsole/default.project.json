@@ -1,0 +1,9 @@
+{
+  "name": "kyrorblx_konsole",
+  "tree": {
+    "$className": "Folder",
+    "src": {
+      "$path": "src"
+    }
+  }
+}

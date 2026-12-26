@@ -1,0 +1,12 @@
+{
+  "name": "every_alpha-tween",
+  "tree": {
+    "$className": "Folder",
+    "packages": {
+      "$path": "packages"
+    },
+    "src": {
+      "$path": "src"
+    }
+  }
+}

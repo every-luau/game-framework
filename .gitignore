@@ -1,13 +1,13 @@
 .env
 
 .larvae/
-dist/
+/dist/
 
-default.project.json
+/default.project.json
 
 .lest/
 
-sourcemap.json
+/sourcemap.json
 
 .luau-lsp/
 

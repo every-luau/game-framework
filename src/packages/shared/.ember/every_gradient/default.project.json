@@ -1,0 +1,9 @@
+{
+  "name": "every_gradient",
+  "tree": {
+    "$className": "Folder",
+    "src": {
+      "$path": "src"
+    }
+  }
+}

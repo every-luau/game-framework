@@ -6,12 +6,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-env:
-  # Keep in step with the pins in ember.toml.
-  EMBR_VERSION: v1.1.0
-  # The every/* packages are unlisted, so installing them needs a login.
-  EMBER_TOKEN: ${{ secrets.EMBER_TOKEN }}
-
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -19,24 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install embr
-        run: |
-          mkdir -p "$HOME/.ember/bin"
-          curl -fsSL -o "$HOME/.ember/bin/embr" \
-            "https://github.com/ember-luau/ember/releases/download/${EMBR_VERSION}/embr-linux-x86_64"
-          chmod +x "$HOME/.ember/bin/embr"
-          echo "$HOME/.ember/bin" >> "$GITHUB_PATH"
-
-      - name: Cache tool binaries
-        uses: actions/cache@v4
-        with:
-          path: ~/.ember/tools
-          key: embr-tools-${{ runner.os }}-${{ hashFiles('ember.toml') }}
-
-      # Installs every [tools] pin and runs the postinstall hook, which is what
-      # writes default.project.json from default.rogen.json and src/features.
-      - name: Install dependencies and tools
-        run: embr install
+      - uses: ./.github/actions/setup
 
       - name: Check formatting
         run: larvae fmt --check src/addons src/bootstrap src/features
@@ -50,12 +27,6 @@ jobs:
       - name: Typecheck
         run: embr run typecheck
 
-      # Named explicitly rather than `embr test`: a suite marked `default = false`
-      # turns itself on whenever $CI is set, and the engine suite runs on the
-      # studio backend, which no Linux runner has.
-      #
-      # lest treats an empty suite as an error, so a suite runs once it has specs.
+      # tests/engine needs Studio, which GitHub does not have.
       - name: Test
-        run: |
-          if [ -n "$(find tests/unit -name '*.spec.luau' 2>/dev/null)" ]; then lest run unit; fi
-          if [ -n "$(find tests/lune -name '*.spec.luau' 2>/dev/null)" ]; then lest run tools; fi
+        run: embr run specs

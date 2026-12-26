@@ -1,0 +1,9 @@
+{
+  "name": "every_table",
+  "tree": {
+    "$className": "Folder",
+    "src": {
+      "$path": "src"
+    }
+  }
+}

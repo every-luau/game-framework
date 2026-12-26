@@ -1,0 +1,9 @@
+{
+  "name": "axp3cter_lync",
+  "tree": {
+    "$className": "Folder",
+    "src": {
+      "$path": "src"
+    }
+  }
+}

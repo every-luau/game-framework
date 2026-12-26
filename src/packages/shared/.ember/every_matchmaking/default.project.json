@@ -1,0 +1,12 @@
+{
+  "name": "every_matchmaking",
+  "tree": {
+    "$className": "Folder",
+    "packages": {
+      "$path": "packages"
+    },
+    "src": {
+      "$path": "src"
+    }
+  }
+}
