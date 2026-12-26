@@ -2,6 +2,7 @@
 
 local client = require("../roblox/client")
 local github = require("../github")
+local manifest = require("../core/manifest")
 local places = require("../roblox/places")
 local releases = require("../core/releases")
 
@@ -39,7 +40,7 @@ return function(connect: () -> Link?, commit: () -> (string?, boolean)): () -> s
 		end
 
 		local known = link.hub.releases()
-		if releases.newest_version(known) >= version then
+		if releases.newest_version(known, manifest.MAIN) >= version then
 			settled = version
 			return nil
 		end
@@ -51,7 +52,7 @@ return function(connect: () -> Link?, commit: () -> (string?, boolean)): () -> s
 
 		local tag = releases.next_tag(tags)
 		local target, unpushed = commit()
-		local mark = releases.mark(version)
+		local mark = releases.mark(version, manifest.MAIN)
 
 		link.hub.create({
 			tag = tag,

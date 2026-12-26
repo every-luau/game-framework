@@ -18,7 +18,7 @@ export type Waiting = { hash: string, places: { [string]: number } }
 export type Entry = { id: number, hash: string, kind: string?, icon: string?, waiting: Waiting? }
 export type Entries = { [string]: Entry }
 
-export type Env = { passes: Entries, products: Entries }
+export type Env = { passes: Entries, products: Entries, badges: Entries }
 export type Lock = { assets: Entries, envs: { [string]: Env } }
 
 local FILE = "cloud.lock.json"
@@ -42,6 +42,7 @@ function lock.env(self: Lock, name: string): Env
 	local env = self.envs[name] or ({} :: any)
 	env.passes = env.passes or {}
 	env.products = env.products or {}
+	env.badges = env.badges or {}
 
 	self.envs[name] = env
 	return env

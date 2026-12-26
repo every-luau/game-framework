@@ -116,6 +116,7 @@ wait = "lune run src/automations/cloud sync --wait"
 import = "lune run src/automations/cloud import"
 doctor = "lune run src/automations/cloud doctor"
 release = "lune run src/automations/release"
+rollback = "lune run src/automations/rollback"
 
 clean = "lune run lune/clean"
 sourcemap = "rogen sourcemap -o sourcemap.json"

@@ -1,7 +1,7 @@
 # Automations
 
 `embr run cloud` takes what is in `cloud.toml` to Roblox: game passes, developer products,
-experience configs and assets. Then it writes the modules the game reads.
+badges, experience configs and assets. Then it writes the modules the game reads.
 
 ## Start
 
@@ -73,6 +73,26 @@ after_publish = true
   its `price` first, and the item itself later.
 - `sync --now` does not wait.
 
+## Badges
+
+```toml
+[settings]
+use_robux = false
+
+[badges.first_win]
+name = "First win"
+description = "Win a round."
+icon = "assets/icons/first_win.png"
+```
+
+The game reads the id: `Badge.new(Products.badges.first_win.id):give(player)`.
+
+- **Roblox makes 5 badges a day for free in each game**, then asks for Robux. With
+  `use_robux = false`, the ones past that wait: sync again another day. With `true`, they are
+  bought, by the releases too, and `plan` shows the price first.
+- A badge that leaves `cloud.toml`, or has `enabled = false`, is disabled. Roblox cannot delete one.
+- The icon is only sent with a new badge. To change it, use the Creator Hub: the sync reminds you once.
+
 ## Releases
 
 With `repository = "owner/name"` under `[experience]`, GitHub and Roblox follow each other:
@@ -80,7 +100,9 @@ With `repository = "owner/name"` under `[experience]`, GitHub and Roblox follow 
 | You | Then |
 | --- | --- |
 | publish the root place, from Studio or anywhere else | `embr dev` makes the next patch release, one or two minutes later |
-| publish a release on GitHub | the `release` workflow publishes its code to the root place |
+| publish a release on GitHub | the `release` workflow syncs `cloud.toml` and publishes the code to the root place |
+| publish a pre-release | the same, for the game of `[env.test]` |
+| make a release of a pre-release | the players get it |
 
 The line `Place version: 12` in a release says which version of the place it is. It is what stops
 one from starting the other again, so leave it there.
@@ -100,8 +122,48 @@ Good to know:
   next start, with one release for the newest version.
 - **The code of a release is the last commit on GitHub.** Push before you publish: the notes say
   when something was missing.
-- A pre-release and a draft are not published. Neither are the other places of `places`.
-- If a release goes wrong, the version history of the place on the Creator Hub has the one before.
+- **The release syncs `cloud.toml` as it is in its commit**, before the build, so a new item has its
+  id. What has `after_publish` goes out right after the publish. The ids are then committed to the
+  main branch: pull before you go on.
+- A draft is not published. Neither are the other places of `places`.
+- A pre-release needs a `universe` under `[env.test]`, and does nothing without it.
+
+### Go back
+
+`embr run rollback` shows the last published versions and puts the one you pick online again, map
+included. `embr run rollback 12` takes version 12, and `--env test` is for the test game. Prices,
+badges, configs and saved data stay as they are. Only new servers get the old version: restart
+the others from the Creator Hub.
+
+### Discord
+
+```toml
+[discord.players]
+events = ["release"]
+message = "<@&123456789> a new update is out!"
+color = "#5865F2"
+
+[discord.staff]
+events = ["release", "prerelease", "rollback"]
+title = "{tag} is version {version}"
+text = "{github}"
+```
+
+The webhooks go in the secret `DISCORD_WEBHOOK` on GitHub: one URL for every channel, or
+`players=URL staff=URL`. `embr run rollback` reads it from `.env`. Never put one in `cloud.toml`: who
+has the URL can write in the channel.
+
+| Field | What it is | Default |
+| --- | --- | --- |
+| `events` | `release`, `prerelease`, `rollback` | `["release"]` |
+| `title`, `text` | the embed. Its title opens the game | `{game} {tag}`, `{notes}` |
+| `message` | above the embed. Only this one can ping | none |
+| `color`, `image` | of the embed | none |
+| `username`, `avatar` | instead of the ones of the webhook | the webhook |
+
+They take `{game}`, `{tag}`, `{notes}`, `{version}`, `{play}` and `{github}`. `{notes}` is what you wrote in
+the release. When you wrote nothing, it is the commits since the last one, without `chore`, `docs`,
+`refactor` and the like.
 
 ## Environments
 
@@ -120,6 +182,7 @@ module has the ids of both, and picks by `game.GameId`, so one build works in bo
 cloud.luau       the commands and their options
 feature.luau     embr run new
 release.luau     embr run release
+rollback.luau    embr run rollback
 github.luau      releases, with gh
 commands/        one file per command
 core/            cloud.toml, the lock, the plan, the modules. Never talks to Roblox

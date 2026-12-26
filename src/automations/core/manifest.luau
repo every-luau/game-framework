@@ -17,6 +17,19 @@ export type Item = {
 	after_publish: { string }?,
 }
 
+export type Badge = { name: string, description: string, icon: string?, enabled: boolean }
+
+export type Channel = {
+	events: { string },
+	title: string,
+	text: string,
+	message: string?,
+	color: number?,
+	username: string?,
+	avatar: string?,
+	image: string?,
+}
+
 export type Config = {
 	description: string?,
 	value: any,
@@ -33,6 +46,9 @@ export type Manifest = {
 	creator: Creator?,
 	passes: { [string]: Item },
 	products: { [string]: Item },
+	badges: { [string]: Badge },
+	use_robux: boolean,
+	discord: { [string]: Channel },
 	configs: { [string]: Config },
 	asset_paths: { string },
 	outputs: { products: string, configs: string, assets: string },
@@ -42,9 +58,16 @@ local FILE = "cloud.toml"
 local MAIN = "main"
 local ROOT = "root"
 
-local SECTIONS = { "experience", "env", "passes", "products", "configs", "assets", "outputs" }
+local SECTIONS = {
+	"experience", "settings", "env", "passes", "products", "badges", "configs", "assets", "outputs", "discord",
+}
 local ITEM_FIELDS = { "name", "description", "price", "managed_pricing", "icon", "after_publish" }
 local PRODUCT_FIELDS = { "name", "description", "price", "managed_pricing", "icon", "after_publish", "gives" }
+
+local BADGE_FIELDS = { "name", "description", "icon", "enabled" }
+local CHANNEL_FIELDS = { "events", "title", "text", "message", "color", "username", "avatar", "image" }
+local EVENTS = { "release", "prerelease", "rollback" }
+local PLACEHOLDERS = { "game", "tag", "notes", "version", "play", "github" }
 
 local manifest = { FILE = FILE, MAIN = MAIN, ROOT = ROOT }
 
@@ -178,6 +201,105 @@ local function read_items(
 	return items
 end
 
+local function read_badges(raw: { [string]: any }): { [string]: Badge }
+	local badges: { [string]: Badge } = {}
+	local names: { [string]: string } = {}
+
+	for _, key in files.sorted_keys(raw) do
+		check_key("badges", key)
+
+		local where, badge = `badges.{key}`, raw[key]
+		if type(badge) ~= "table" then
+			fail(`{where} must be a table`)
+		end
+
+		check_fields(where, badge, BADGE_FIELDS)
+
+		if type(badge.name) ~= "string" or badge.name == "" then
+			fail(`{where} needs a name`)
+		elseif names[badge.name] then
+			fail(`{where} has the same name as badges.{names[badge.name]}: "{badge.name}"`)
+		elseif badge.description ~= nil and type(badge.description) ~= "string" then
+			fail(`{where}.description must be a string`)
+		elseif badge.enabled ~= nil and type(badge.enabled) ~= "boolean" then
+			fail(`{where}.enabled must be true or false`)
+		elseif badge.icon ~= nil and not (type(badge.icon) == "string" and fs.isFile(badge.icon)) then
+			fail(`{where}.icon: there is no file {tostring(badge.icon)}`)
+		end
+
+		names[badge.name] = key
+		badges[key] = {
+			name = badge.name,
+			description = badge.description or "",
+			icon = badge.icon,
+			enabled = badge.enabled ~= false,
+		}
+	end
+
+	return badges
+end
+
+local function read_channel(where: string, raw: any): Channel
+	if type(raw) ~= "table" then
+		fail(`{where} must be a table: [discord.players]`)
+	end
+
+	check_fields(where, raw, CHANNEL_FIELDS)
+
+	for _, field in { "title", "text", "message", "color", "username", "avatar", "image" } do
+		local value = raw[field]
+		if value ~= nil and type(value) ~= "string" then
+			fail(`{where}.{field} must be a string`)
+		elseif value and string.find(value, "/api/webhooks/", 1, true) then
+			fail(`{where}.{field} has the URL of a webhook, which is a secret: put it in DISCORD_WEBHOOK`)
+		end
+
+		for name in string.gmatch(value or "", "{(%w+)}") do
+			if not table.find(PLACEHOLDERS, name) then
+				fail(`{where}.{field} has no value for \{{name}}, only for {table.concat(PLACEHOLDERS, ", ")}`)
+			end
+		end
+	end
+
+	local events = if raw.events == nil then { "release" } else raw.events
+	if type(events) ~= "table" or not files.is_array(events) then
+		fail(`{where}.events must be a list, of {table.concat(EVENTS, ", ")}`)
+	end
+
+	for _, event in events do
+		if not table.find(EVENTS, event) then
+			fail(`{where}.events has "{tostring(event)}", it takes {table.concat(EVENTS, ", ")}`)
+		end
+	end
+
+	local color = if raw.color then string.match(raw.color, "^#(%x%x%x%x%x%x)$") else nil
+	if raw.color and not color then
+		fail(`{where}.color must look like "#5865F2"`)
+	end
+
+	return {
+		events = events,
+		title = raw.title or "{game} {tag}",
+		text = raw.text or "{notes}",
+		message = raw.message,
+		color = if color then tonumber(color, 16) else nil,
+		username = raw.username,
+		avatar = raw.avatar,
+		image = raw.image,
+	}
+end
+
+local function read_channels(raw: { [string]: any }): { [string]: Channel }
+	local channels: { [string]: Channel } = {}
+
+	for _, name in files.sorted_keys(raw) do
+		check_key("discord", name)
+		channels[name] = read_channel(`discord.{name}`, raw[name])
+	end
+
+	return channels
+end
+
 local function check_value(where: string, value: any)
 	if type(value) == "number" then
 		if value ~= value or math.abs(value) == math.huge then
@@ -246,14 +368,21 @@ function manifest.parse(text: string, env: string?): Manifest
 		fail('experience.repository must look like "owner/name"')
 	end
 
+	local settings = raw.settings or {}
+	check_fields("settings", settings, { "use_robux" })
+
+	if settings.use_robux ~= nil and type(settings.use_robux) ~= "boolean" then
+		fail("settings.use_robux must be true or false")
+	end
+
 	local universes: { [string]: number } = { [MAIN] = experience.universe or 0 }
 	local places = { [MAIN] = read_places("experience.places", experience.places) }
 
-	for name, settings in raw.env or {} do
+	for name, options in raw.env or {} do
 		check_key("env", name)
-		check_fields(`env.{name}`, settings, { "universe", "places" })
-		universes[name] = settings.universe or 0
-		places[name] = read_places(`env.{name}.places`, settings.places)
+		check_fields(`env.{name}`, options, { "universe", "places" })
+		universes[name] = options.universe or 0
+		places[name] = read_places(`env.{name}.places`, options.places)
 	end
 
 	for name, universe in universes do
@@ -282,6 +411,9 @@ function manifest.parse(text: string, env: string?): Manifest
 		creator = read_creator(experience.creator),
 		passes = read_items("passes", raw.passes or {}, ITEM_FIELDS, places[chosen]),
 		products = read_items("products", raw.products or {}, PRODUCT_FIELDS, places[chosen]),
+		badges = read_badges(raw.badges or {}),
+		use_robux = settings.use_robux == true,
+		discord = read_channels(raw.discord or {}),
 		configs = read_configs(raw.configs or {}),
 		asset_paths = assets.paths or {},
 		outputs = {

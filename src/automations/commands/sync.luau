@@ -3,6 +3,7 @@
 --- stops halfway goes on from there the next time.
 
 local assets = require("../roblox/assets")
+local badges = require("../roblox/badges")
 local client = require("../roblox/client")
 local commerce = require("../roblox/commerce")
 local configs = require("../roblox/configs")
@@ -72,6 +73,33 @@ local function sync_items(self: project.Project, send: client.Client, kind: comm
 
 		options.save(self.lock)
 		print(`{step.action} {kind}.{step.key} ({id})`)
+	end
+end
+
+local function sync_badges(self: project.Project, send: client.Client, steps: { plan.Step }, options: Options)
+	local known = self.env.badges
+
+	for _, step in steps do
+		local entry, badge = known[step.key], self.manifest.badges[step.key]
+		local id = step.id
+
+		if step.action == "limit" or (step.action == "keep" and entry.icon == step.icon) then
+			continue
+		elseif step.action == "remove" then
+			badges.disable(send, id :: number)
+			known[step.key] = nil
+		else
+			if step.action == "create" then
+				id = badges.create(send, self.manifest.universe, badge, step.cost or 0, self.manifest.creator)
+			elseif step.action ~= "keep" then
+				badges.update(send, id :: number, badge)
+			end
+
+			known[step.key] = { id = id :: number, hash = step.hash, icon = step.icon }
+		end
+
+		options.save(self.lock)
+		print(`{step.action} badges.{step.key} ({id})`)
 	end
 end
 
@@ -166,6 +194,7 @@ function sync.apply(self: project.Project, planned: project.Plan, options: Optio
 	sync_assets(self, send, planned.assets, options)
 	sync_items(self, send, "passes", planned.passes, options)
 	sync_items(self, send, "products", planned.products, options)
+	sync_badges(self, send, planned.badges, options)
 
 	if #(planned.configs or {}) > 0 then
 		local universe = self.manifest.universe

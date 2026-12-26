@@ -108,7 +108,7 @@ embr run
 | `embr run remove name` | removes it |
 | `embr run packages` | installs what `packages.toml` holds |
 
-**Game passes, products and configs**, written in `cloud.toml`
+**Game passes, products, badges and configs**, written in `cloud.toml`
 
 | Command | What it does |
 | --- | --- |
@@ -116,6 +116,7 @@ embr run
 | `embr run import` | brings in what the game already sells |
 | `embr run plan` | shows what would change on Roblox |
 | `embr run sync` | changes it |
+| `embr run rollback` | puts an older version of the game online again |
 | `embr run wait` | syncs, then waits for the place to be published for what has `after_publish` |
 
 `studio`, `game` and `dashboard` need the ids of the game, under `[place]` in `lest.toml`.

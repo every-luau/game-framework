@@ -29,4 +29,5 @@ return table.freeze({
 			} :: { [string]: number },
 		},
 	},
+	badges = {},
 })

@@ -8,6 +8,7 @@ local task = require("@lune/task")
 export type Request = {
 	method: "GET" | "PUT" | "POST" | "PATCH",
 	path: string,
+	host: string?,
 	query: { [string]: string }?,
 	json: any?,
 	form: { Part }?,
@@ -72,7 +73,7 @@ function client.new(api_key: string): Client
 
 		for attempt = 1, ATTEMPTS do
 			local response = net.request({
-				url = BASE .. request.path,
+				url = (request.host or BASE) .. request.path,
 				method = request.method,
 				headers = headers,
 				query = request.query :: any,

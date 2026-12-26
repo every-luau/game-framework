@@ -21,6 +21,20 @@ universe = 0
 # universe = 0
 # places = { arena = 0 }
 
+[settings]
+# Roblox makes 5 badges a day for free in each game. true buys the next ones with Robux,
+# false leaves them for another day.
+use_robux = false
+
+# What Discord hears of. The URL of the webhook is a secret: it goes in DISCORD_WEBHOOK.
+# See "Discord" in src/automations/README.md.
+# [discord.players]
+# events = ["release"]
+# title = "{game} {tag}"
+# text = "{notes}"
+# message = "<@&ROLE_ID> a new update is out!"
+# color = "#5865F2"
+
 [passes.vip]
 name = "VIP"
 description = "Unlocks VIP benefits."
@@ -36,6 +50,11 @@ description = "Gives you 1,000 Coins."
 price = 99
 # Added to the saved data of the player, by src/addons/server/purchases.luau.
 gives = { coins = 1000 }
+
+# [badges.first_win]
+# name = "First win"
+# description = "Win a round."
+# icon = "assets/icons/first_win.png"
 
 [configs.Example]
 description = "A number config. Delete this once you have real ones."

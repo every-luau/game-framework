@@ -1,11 +1,15 @@
 --!strict
 
+local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
+local serde = require("@lune/serde")
 
 local Lest = require("@lest")
+local discord = require("../../src/automations/core/discord")
 local follow = require("../../src/automations/commands/follow")
 local manifest = require("../../src/automations/core/manifest")
 local merge = require("../../src/automations/core/merge")
+local libraries = require("../../src/automations/core/packages")
 local places = require("../../src/automations/roblox/places")
 local releases = require("../../src/automations/core/releases")
 
@@ -35,13 +39,32 @@ describe("releases", function()
 	end)
 
 	it("reads the version it wrote, and leaves drafts out", function()
-		expect(releases.version_of(`Notes\r\n\r\n{releases.mark(12)}\r\nmore`)).toBe(12)
-		expect(releases.version_of("no Place version: 12")).toBe(nil)
+		expect(releases.version_of(`Notes\r\n\r\n{releases.mark(12, "main")}\r\nmore`, "main")).toBe(12)
+		expect(releases.version_of("no Place version: 12", "main")).toBe(nil)
 		expect(releases.newest_version({
-			{ tag = "a", body = releases.mark(3), draft = false },
-			{ tag = "b", body = releases.mark(9), draft = true },
-			{ tag = "c", body = "", draft = false },
-		})).toBe(3)
+			{ tag = "a", body = releases.mark(3, "main"), draft = false, prerelease = false },
+			{ tag = "b", body = releases.mark(9, "main"), draft = true, prerelease = false },
+			{ tag = "c", body = "", draft = false, prerelease = false },
+		}, "main")).toBe(3)
+	end)
+
+	it("keeps the test game apart, and reads the newest line", function()
+		local body = `{releases.mark(40, "test")}\n{releases.mark(3, "main")}\nRolled back\n{releases.mark(5, "main")}`
+		expect(releases.version_of(body, "main")).toBe(5)
+		expect(releases.version_of(body, "test")).toBe(40)
+		expect(releases.version_of(releases.mark(40, "test"), "main")).toBe(nil)
+	end)
+
+	it("finds the release before", function()
+		local known = {
+			{ tag = "v3", body = "", draft = false, prerelease = false },
+			{ tag = "v3-beta", body = "", draft = false, prerelease = true },
+			{ tag = "v2", body = "", draft = false, prerelease = false },
+		}
+
+		expect((releases.previous(known, known[1]) :: any).tag).toBe("v2")
+		expect((releases.previous(known, known[2]) :: any).tag).toBe("v2")
+		expect(releases.previous(known, known[3])).toBe(nil)
 	end)
 
 	it("takes owner/name as the repository", function()
@@ -124,7 +147,7 @@ describe("follow", function()
 			end,
 			create = function(new: any)
 				table.insert(state.made, new)
-				table.insert(state.known, { tag = new.tag, body = new.notes, draft = false })
+				table.insert(state.known, { tag = new.tag, body = new.notes, draft = false, prerelease = false })
 			end,
 		}
 
@@ -148,13 +171,13 @@ describe("follow", function()
 		look()
 		look()
 		expect(state.made[2].tag).toBe("v0.1.1")
-		expect(releases.version_of(state.made[2].notes)).toBe(6)
+		expect(releases.version_of(state.made[2].notes, "main")).toBe(6)
 	end)
 
 	it("makes none for a version that a release published", function()
 		local state, look = start()
 		look()
-		table.insert(state.known, { tag = "v1.0.0", body = releases.mark(5), draft = false })
+		table.insert(state.known, { tag = "v1.0.0", body = releases.mark(5, "main"), draft = false, prerelease = false })
 		look()
 		look()
 		expect(#state.made).toBe(0)
@@ -166,5 +189,70 @@ describe("follow", function()
 		look()
 		look()
 		expect(#state.made).toBe(0)
+	end)
+end)
+
+describe("discord", function()
+	local function channel(text: string): any
+		return manifest.parse(`[discord.players]\n{text}`).discord.players
+	end
+
+	it("fills the text, and only pings with the message", function()
+		local made = channel('message = "<@&1> {tag}"\ntext = "{notes}"\ncolor = "#0000ff"')
+		local payload = discord.payload(made, { game = "Tag", tag = "v1", notes = "100% {new}", play = "https://x" })
+
+		expect(payload.content).toBe("<@&1> v1")
+		expect(payload.embeds[1].title).toBe("Tag v1")
+		expect(payload.embeds[1].description).toBe("100% {new}")
+		expect(payload.embeds[1].color).toBe(255)
+	end)
+
+	it("cuts what Discord would refuse", function()
+		local payload = discord.payload(channel(""), { game = "", tag = "", notes = string.rep("é", 5000) })
+		expect(utf8.len(payload.embeds[1].description)).toBe(4096)
+	end)
+
+	it("reads one webhook, or one for each channel", function()
+		expect((discord.webhooks("https://a"))).toBe("https://a")
+		local _, named = discord.webhooks("players=https://a?b=c staff=https://d")
+		expect(named.players).toBe("https://a?b=c")
+		expect(named.staff).toBe("https://d")
+		expect((pcall(discord.webhooks, "hello"))).toBe(false)
+	end)
+
+	it("refuses mistakes, and a webhook in the file", function()
+		for _, wrong in {
+			'title = "{name}"',
+			'events = ["publish"]',
+			'color = "blue"',
+			'text = "https://discord.com/api/webhooks/1/x"',
+		} do
+			expect((pcall(channel, wrong))).toBe(false)
+		end
+	end)
+
+	it("writes the notes from what players care about", function()
+		local text = discord.changes({ "feat(shop): add swords\n\nbody", "chore: x", "fix!: lag", "Better map", "Merge branch" })
+		expect(text).toBe("- add swords\n- lag\n- Better map")
+		expect(releases.notes(`{releases.mark(3, "test")}\r\n\r\nHello\r\n\r\n**Full Changelog**: https://x`)).toBe("Hello")
+	end)
+end)
+
+describe("editor", function()
+	it("hides every every-luau library of src/packages", function()
+		local hidden: { [string]: boolean } = {}
+		local excluded = (serde.decode("json", fs.readFile(".vscode/settings.json")) :: any)["files.exclude"]
+
+		for pattern in excluded do
+			for name in string.gmatch(string.match(pattern, "^src/packages/%*/{(.+)}%.luau$") or "", "[%w_]+") do
+				hidden[name] = true
+			end
+		end
+
+		for key, entry in (libraries.read_manifest("ember.toml", fs.readFile("ember.toml"))) do
+			if string.match(entry.value, "^every/") then
+				expect(`{key} {hidden[string.gsub(key, "^package ", "")]}`).toBe(`{key} true`)
+			end
+		end
 	end)
 end)

@@ -1,11 +1,13 @@
 name: release
 
 # A published release gets the place file, and its code goes to the game on Roblox when
-# cloud.toml has a repository. A release that `embr dev` made after a publish from Studio
-# is only given its file.
+# cloud.toml has a repository: to the game for a release, to [env.test] for a pre-release.
+# A release that `embr dev` made after a publish from Studio is not published again.
 on:
   release:
-    types: [published]
+    # A pre-release only sends "published". A release sends both, and a pre-release that
+    # becomes a release sends "released".
+    types: [published, released]
   workflow_dispatch:
     inputs:
       tag:
@@ -16,14 +18,16 @@ env:
   EMBR_VERSION: v1.1.0
   # The every/* packages are unlisted, so installing them needs a login.
   EMBER_TOKEN: ${{ secrets.EMBER_TOKEN }}
-
-# Two releases at once would each start from the place without the other.
-concurrency:
-  group: release
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 jobs:
   place:
+    if: github.event_name != 'release' || github.event.action == 'released' || github.event.release.prerelease
     runs-on: ubuntu-latest
+    # Two releases at once would each start from the place without the other. This is on the
+    # job, since a run that is skipped would cancel one that waits.
+    concurrency:
+      group: release
     permissions:
       contents: write
 
@@ -47,6 +51,14 @@ jobs:
       - name: Install dependencies and tools
         run: embr install
 
+      # New passes, products and badges get their ids before the build has to hold them.
+      - name: Sync cloud.toml
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: embr run release prepare "$TAG"
+
       - name: Build the place
         run: embr build
 
@@ -54,22 +66,36 @@ jobs:
       - name: Name the file after the tag
         id: name
         run: |
-          TAG="${{ github.event.release.tag_name || inputs.tag }}"
           NAME="${{ github.event.repository.name }}-${TAG}.rbxl"
           cp game.rbxl "$NAME"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
       - name: Attach it to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ steps.name.outputs.tag }}" "${{ steps.name.outputs.name }}" --clobber
+        run: gh release upload "$TAG" "${{ steps.name.outputs.name }}" --clobber
 
-      # A pre-release is for tests, so players do not get it.
       - name: Publish the game
-        if: github.event_name == 'release' && !github.event.release.prerelease
+        if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-          TAG: ${{ github.event.release.tag_name }}
         run: embr run release publish "$TAG"
+
+      - name: Tell Discord
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: embr run release announce "$TAG"
+
+      # Even when a step above failed: an id that is lost would be looked for again.
+      - name: Save the ids
+        if: always() && github.event_name == 'release'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          embr run release save

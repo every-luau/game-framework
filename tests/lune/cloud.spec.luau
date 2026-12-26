@@ -37,7 +37,7 @@ value = 100
 
 --- Roblox, in memory. `log` has what was asked to change.
 local function fake_roblox(): (any, any)
-	local state = { passes = {}, products = {}, configs = {}, draft = nil :: any, log = {}, next_id = 100, versions = {} }
+	local state = { passes = {}, products = {}, configs = {}, draft = nil :: any, badges = {}, free = 5, log = {}, next_id = 100, versions = {} }
 
 	local function fields(request: any): { [string]: string }
 		local read = {}
@@ -70,6 +70,40 @@ local function fake_roblox(): (any, any)
 			local place = tonumber(string.match(request.path, "/v1/(%d+)/")) :: number
 			local version = state.versions[place]
 			return { placeVersions = if version then { { version = tostring(version), isPublished = true } } else {} }
+		end
+
+		if string.find(request.path, "free-badges-quota", 1, true) then
+			return state.free
+		elseif request.path == "/v1/badges/metadata" then
+			return { badgeCreationPrice = 100 }
+		elseif string.find(request.path, "badges", 1, true) then
+			if request.method == "GET" then
+				local list = {}
+				for _, badge in state.badges do
+					table.insert(list, badge)
+				end
+
+				return { data = list }
+			elseif request.method == "POST" then
+				local sent = fields(request)
+				local id = state.next_id + 1
+				state.next_id = id
+				state.badges[id] = {
+					id = id,
+					name = sent.name,
+					description = sent.description,
+					enabled = sent.isActive == "true",
+					cost = sent.expectedCost,
+				}
+				return { id = id }
+			end
+
+			local badge = state.badges[tonumber(string.match(request.path, "(%d+)$")) :: number]
+			for name, value in request.json do
+				badge[name] = value
+			end
+
+			return {}
 		end
 
 		if string.find(request.path, "/creator-configs", 1, true) then
@@ -367,6 +401,28 @@ describe("after_publish", function()
 		expect(roblox.passes[id].price).toBe("149")
 	end)
 
+	it("does not wait for the root place once it is released, but waits for the others", function()
+		local roblox, send, known, id = start()
+
+		local function release(text: string)
+			local self = project.new(manifest.parse(text), known, send)
+			project.release(self)
+			sync.apply(self, project.plan(self), { save = function() end })
+		end
+
+		run_sync(vip(149, "true"), known, send)
+		release(vip(149, "true"))
+		expect(roblox.passes[id].price).toBe("149")
+
+		run_sync(vip(199, '["root", "arena"]'), known, send)
+		release(vip(199, '["root", "arena"]'))
+		expect(roblox.passes[id].price).toBe("149")
+
+		roblox.versions[71] = 4
+		release(vip(199, '["root", "arena"]'))
+		expect(roblox.passes[id].price).toBe("199")
+	end)
+
 	it("waits by itself, and only does what was held", function()
 		local roblox, send, known, id = start()
 		local self = run_sync(vip(149, "true"), known, send)
@@ -393,6 +449,57 @@ describe("after_publish", function()
 		fails(vip(149, '"lobby"'), 'no place "lobby"')
 		fails(vip(149, "[]"), "passes.vip.after_publish")
 		fails("[experience]\nplaces = { root = 5 }", "experience.places.root")
+	end)
+end)
+
+describe("badges", function()
+	local BADGES = '[experience]\nuniverse = 7\n[badges.a]\nname = "A"\n[badges.b]\nname = "B"\n'
+	local RICH = `{BADGES}[settings]\nuse_robux = true\n`
+
+	it("makes the free ones, and leaves the rest for another day", function()
+		local roblox, send = fake_roblox()
+		roblox.free = 1
+
+		local self = run_sync(BADGES, lock.parse("{}"), send)
+		expect(roblox.badges[self.env.badges.a.id].cost).toBe("0")
+		expect(self.env.badges.b).toBe(nil)
+
+		roblox.free = 0
+		expect(actions(project.plan(self).badges)).toBe("a:keep b:limit")
+		expect(project.changes(project.plan(self))).toBe(0)
+
+		roblox.free = 5
+		run_sync(BADGES, self.lock, send)
+		expect(roblox.badges[self.env.badges.b.id].cost).toBe("0")
+	end)
+
+	it("pays only with use_robux, and only past the free ones", function()
+		local roblox, send = fake_roblox()
+		roblox.free = 1
+
+		local self = run_sync(RICH, lock.parse("{}"), send)
+		expect(roblox.badges[self.env.badges.a.id].cost).toBe("0")
+		expect(roblox.badges[self.env.badges.b.id].cost).toBe("100")
+	end)
+
+	it("takes over, updates and disables", function()
+		local roblox, send = fake_roblox()
+		roblox.badges[5] = { id = 5, name = "A", description = "old", enabled = false }
+
+		local self = run_sync(BADGES, lock.parse("{}"), send)
+		expect(self.env.badges.a.id).toBe(5)
+		expect(roblox.badges[5].enabled).toBe(true)
+		expect(project.changes(project.plan(self))).toBe(0)
+
+		run_sync("[experience]\nuniverse = 7", self.lock, send)
+		expect(roblox.badges[5].enabled).toBe(false)
+		expect(self.env.badges.a).toBe(nil)
+	end)
+
+	it("refuses mistakes", function()
+		fails("[badges.a]\ndescription = 'x'", "badges.a needs a name")
+		fails("[badges.a]\nname = 'x'\nprice = 5", 'unknown field "price"')
+		fails("[settings]\nuse_robux = 1", "settings.use_robux")
 	end)
 end)
 

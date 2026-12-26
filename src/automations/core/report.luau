@@ -15,6 +15,7 @@ local MARKS: { [string]: { any } } = {
 	share = { "green", "=" },
 	move = { "blue", ">" },
 	update = { "yellow", "~" },
+	limit = { "yellow", "…" },
 	replace = { "yellow", "~" },
 	remove = { "red", "-" },
 }
@@ -28,7 +29,13 @@ end
 local function explain(section: string, step: plan.Step): string
 	local places = table.concat(step.places or {}, ", ")
 
-	if step.action == "hold" or step.action == "wait" then
+	if step.action == "limit" then
+		return "the free badges of today are used: sync another day, or set use_robux = true"
+	elseif step.cost and step.cost > 0 then
+		return `create for {step.cost} Robux`
+	elseif section == "badges" and step.action == "remove" then
+		return `disable {step.id}`
+	elseif step.action == "hold" or step.action == "wait" then
 		return `update {step.id} once published: {places}`
 	elseif step.places and step.action == "create" then
 		return `create off sale, on sale once published: {places}`
@@ -58,10 +65,14 @@ end
 function report.plan(planned: project.Plan)
 	local kept, waiting = 0, 0
 
-	for _, section in { "passes", "products", "assets" } do
+	for _, section in { "passes", "products", "badges", "assets" } do
 		local steps: { plan.Step } = (planned :: any)[section]
 
 		for _, step in steps do
+			if step.note then
+				print(`{report.paint("yellow", "!")} {section}.{step.key}  {step.note}`)
+			end
+
 			if step.action == "keep" then
 				kept += 1
 				continue

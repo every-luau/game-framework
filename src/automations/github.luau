@@ -12,6 +12,7 @@ export type GitHub = {
 	tags: () -> { string },
 	create: (New) -> (),
 	edit: (tag: string, body: string) -> (),
+	commits: (from: string, to: string) -> { string },
 }
 
 local function run(program: string, arguments: { string }): string
@@ -48,7 +49,7 @@ function github.new(repository: string): GitHub
 			local found = {}
 			for _, raw in read("releases") do
 				local body = if type(raw.body) == "string" then raw.body else ""
-				table.insert(found, { tag = raw.tag_name, body = body, draft = raw.draft == true })
+				table.insert(found, { tag = raw.tag_name, body = body, draft = raw.draft == true, prerelease = raw.prerelease == true })
 			end
 
 			return found
@@ -80,7 +81,20 @@ function github.new(repository: string): GitHub
 		edit = function(tag, body)
 			run("gh", { "release", "edit", tag, "--repo", repository, "--notes", body })
 		end,
+
+		commits = function(from, to)
+			local messages = {}
+			for _, raw in read(`compare/{from}...{to}`).commits do
+				table.insert(messages, raw.commit.message)
+			end
+
+			return messages
+		end,
 	}
+end
+
+function github.git(...: string): string
+	return run("git", { ... })
 end
 
 --[=[

@@ -8,26 +8,94 @@ local stdio = require("@lune/stdio")
 local task = require("@lune/task")
 
 local client = require("./roblox/client")
+local discord = require("./core/discord")
 local follow = require("./commands/follow")
 local github = require("./github")
 local key = require("./core/key")
+local lock = require("./core/lock")
 local manifest = require("./core/manifest")
 local merge = require("./core/merge")
 local places = require("./roblox/places")
 local releases = require("./core/releases")
 
+type Target = {
+	manifest: manifest.Manifest,
+	hub: github.GitHub,
+	release: releases.Release,
+	known: { releases.Release },
+}
+
 local BUILD = "game.rbxl"
 local PROJECT = "default.project.json"
+local TEST = "test"
 local SECONDS_BETWEEN_LOOKS = 60
 
 local USAGE = [[
 embr run release <command>
 
-  watch           makes a GitHub release each time the root place is published.
-                  embr dev runs it
-  publish <tag>   publishes the code of game.rbxl to the root place, and keeps its map.
-                  The release workflow runs it
+  watch            makes a GitHub release each time the root place is published.
+                   embr dev runs it
+
+The release workflow runs the others, in this order:
+
+  prepare <tag>    syncs cloud.toml before the build, so new items have their ids
+  publish <tag>    publishes the code of game.rbxl to the root place, keeps its map,
+                   then syncs what waited for the publish
+  announce <tag>   tells Discord
+  save             commits the ids of the sync to the main branch
+
+A pre-release goes to [env.test], a release to the game.
 ]]
+
+local function find(tag: string): Target?
+	local game = manifest.load()
+	local repository = game.repository
+
+	if not repository then
+		print(`{manifest.FILE} has no repository: nothing to do`)
+		return nil
+	elseif process.env.GITHUB_REPOSITORY and string.lower(process.env.GITHUB_REPOSITORY) ~= string.lower(repository) then
+		print(`this is not {repository}: nothing to do`)
+		return nil
+	end
+
+	local hub = github.new(repository)
+	local known = hub.releases()
+
+	for _, release in known do
+		if release.tag ~= tag then
+			continue
+		end
+
+		local env = if release.prerelease then TEST else manifest.MAIN
+		if (game.universes[env] or 0) == 0 then
+			print(`{manifest.FILE} has no universe for {env}: nothing to do`)
+			return nil
+		end
+
+		return { manifest = manifest.load(env), hub = hub, release = release, known = known }
+	end
+
+	return error(`{repository} has no release {tag}`, 0)
+end
+
+local function connect(): client.Client
+	return client.new(key.read() or error(`{key.NAME} is missing`, 0))
+end
+
+local function version_of(target: Target): number?
+	return releases.version_of(target.release.body, target.manifest.env)
+end
+
+local function sync(target: Target, ...: string)
+	local arguments = { "run", "src/automations/cloud", "sync", "--yes", "--env", target.manifest.env, ... }
+	arguments[#arguments + 1] = "--message"
+	arguments[#arguments + 1] = target.release.tag
+
+	if not process.exec("lune", arguments, { stdio = "forward" }).ok then
+		error("the sync failed", 0)
+	end
+end
 
 local function merged(place: string): string
 	local tree = (serde.decode("json", fs.readFile(PROJECT)) :: any).tree
@@ -37,40 +105,93 @@ local function merged(place: string): string
 	return roblox.serializePlace(game)
 end
 
-local function publish(tag: string)
-	local wanted = manifest.load()
-	local repository = wanted.repository
+local function prepare(tag: string)
+	local target = find(tag)
+	if target and not version_of(target) then
+		sync(target)
+	end
+end
 
-	if not repository or wanted.universe == 0 then
-		print(`{manifest.FILE} has no repository or no universe: nothing to publish`)
-		return
-	elseif process.env.GITHUB_REPOSITORY and string.lower(process.env.GITHUB_REPOSITORY) ~= string.lower(repository) then
-		print(`this is not {repository}: nothing to publish`)
+local function publish(tag: string)
+	local target = find(tag)
+	if not target then
 		return
 	end
 
-	local hub = github.new(repository)
-	local body: string? = nil
+	local env = target.manifest.env
+	local done = version_of(target)
 
-	for _, release in hub.releases() do
-		if release.tag == tag then
-			body = release.body
+	if done then
+		print(`{tag} is already version {done} of the place`)
+	else
+		local send = connect()
+		local root = places.root(send, target.manifest.universe)
+		local version = places.publish(send, root, merged(places.download(send, root)))
+
+		target.hub.edit(tag, `{target.release.body}\n\n{releases.mark(version, env)}`)
+		print(`published {tag} as version {version} of {root}`)
+	end
+
+	sync(target, "--released")
+end
+
+local function announce(tag: string)
+	local target = find(tag)
+	if not target then
+		return
+	end
+
+	local event = if target.release.prerelease then "prerelease" else "release"
+
+	discord.announce(target.manifest.discord, event, function()
+		local send = connect()
+		local universe = target.manifest.universe
+		local notes = releases.notes(target.release.body)
+
+		if notes == "" then
+			local before = releases.previous(target.known, target.release)
+			notes = if before then discord.changes(target.hub.commits(before.tag, tag)) else ""
+		end
+
+		return {
+			game = places.name(send, universe),
+			tag = tag,
+			notes = notes,
+			version = tostring(version_of(target) or ""),
+			play = `https://www.roblox.com/games/{places.root(send, universe)}`,
+			github = `https://github.com/{target.manifest.repository}/releases/tag/{tag}`,
+		}
+	end)
+end
+
+local function save()
+	local outputs = manifest.load().outputs
+	local branch = process.env.DEFAULT_BRANCH or "main"
+
+	for _, path in { lock.FILE, outputs.products, outputs.configs, outputs.assets } do
+		if fs.isFile(path) then
+			github.git("add", path)
 		end
 	end
 
-	if not body then
-		error(`{repository} has no release {tag}`, 0)
-	elseif releases.version_of(body) then
-		print(`{tag} is already version {releases.version_of(body)} of the place`)
+	if github.git("diff", "--cached", "--name-only") == "" then
+		print("the sync changed no file")
 		return
 	end
 
-	local send = client.new(key.read() or error(`{key.NAME} is missing`, 0))
-	local root = places.root(send, wanted.universe)
-	local version = places.publish(send, root, merged(places.download(send, root)))
+	github.git("commit", "--message", "chore: save the ids of the release")
 
-	hub.edit(tag, `{body}\n\n{releases.mark(version)}`)
-	print(`published {tag} as version {version} of {root}`)
+	local commit = string.match(github.git("rev-parse", "HEAD"), "%x+") :: string
+	github.git("fetch", "--depth=1", "origin", branch)
+	github.git("checkout", "--force", "--detach", "FETCH_HEAD")
+
+	local picked, why = pcall(github.git, "cherry-pick", commit)
+	if not picked then
+		error(`{branch} has other ids than this release. Run embr run sync there, it finds the items by name\n{why}`, 0)
+	end
+
+	github.git("push", "origin", `HEAD:refs/heads/{branch}`)
+	print(`saved the ids on {branch}`)
 end
 
 local function watch()
@@ -101,12 +222,16 @@ local function watch()
 	end
 end
 
+local BY_TAG: { [string]: (tag: string) -> () } = { prepare = prepare, publish = publish, announce = announce }
+
 local function run()
 	local command, tag = process.args[1], process.args[2]
 	if command == "watch" then
 		watch()
-	elseif command == "publish" and tag then
-		publish(tag)
+	elseif command == "save" then
+		save()
+	elseif command and BY_TAG[command] and tag then
+		BY_TAG[command](tag)
 	else
 		error(USAGE, 0)
 	end

@@ -5,6 +5,7 @@
 local fs = require("@lune/fs")
 
 local assets = require("../roblox/assets")
+local badges = require("../roblox/badges")
 local client = require("../roblox/client")
 local commerce = require("../roblox/commerce")
 local configs = require("../roblox/configs")
@@ -24,6 +25,7 @@ export type Project = {
 export type Plan = {
 	passes: { plan.Step },
 	products: { plan.Step },
+	badges: { plan.Step },
 	assets: { plan.Step },
 	configs: { configs.Change }?,
 	draft: { configs.Change }?,
@@ -62,6 +64,38 @@ local function wanted_items(items: { [string]: manifest.Item }): { plan.WantedIt
 	end
 
 	return wanted
+end
+
+local function wanted_badges(wanted: { [string]: manifest.Badge }): { plan.WantedBadge }
+	local found = {}
+
+	for _, key in files.sorted_keys(wanted) do
+		local badge = wanted[key]
+		table.insert(found, {
+			key = key,
+			badge = badge,
+			icon = if badge.icon then hash_file(badge.icon) else nil,
+			hash = lock.hash({ name = badge.name, description = badge.description, enabled = badge.enabled }),
+		})
+	end
+
+	return found
+end
+
+local function plan_badges(self: Project): { plan.Step }
+	local send, universe = self.send, self.manifest.universe
+	local wanted, known = wanted_badges(self.manifest.badges), self.env.badges
+
+	if not send or (#wanted == 0 and next(known) == nil) then
+		return plan.badges(wanted, known, nil, self.manifest.use_robux)
+	end
+
+	local online = { remotes = badges.list(send, universe), free = badges.free(send, universe), price = 0 }
+	if self.manifest.use_robux and online.free < #wanted then
+		online.price = badges.price(send)
+	end
+
+	return plan.badges(wanted, known, online, self.manifest.use_robux)
 end
 
 local function wanted_assets(paths: { string }): { plan.Wanted }
@@ -103,6 +137,29 @@ function project.published(self: Project, send: client.Client): plan.Published
 	end
 end
 
+--[=[
+	@within project
+	@function release
+	@param self Project
+
+	Goes on as if the root place was just published: what waited for it does not wait
+	any more, and what waits for other places still does.
+]=]
+function project.release(self: Project)
+	for _, items in { self.manifest.passes, self.manifest.products } do
+		for _, item in items do
+			local rest = {}
+			for _, name in item.after_publish or {} do
+				if name ~= manifest.ROOT then
+					table.insert(rest, name)
+				end
+			end
+
+			item.after_publish = if #rest > 0 then rest else nil
+		end
+	end
+end
+
 function project.plan(self: Project, now: boolean?): Plan
 	local send, universe = self.send, self.manifest.universe
 	local published = if send then project.published(self, send) else nil
@@ -120,6 +177,7 @@ function project.plan(self: Project, now: boolean?): Plan
 	local result: Plan = {
 		passes = items("passes"),
 		products = items("products"),
+		badges = plan_badges(self),
 		assets = plan.assets(wanted_assets(self.manifest.asset_paths), self.lock.assets, assets.can_update),
 	}
 
@@ -147,6 +205,7 @@ end
 function project.changes(planned: Plan): number
 	return plan.changes(planned.passes)
 		+ plan.changes(planned.products)
+		+ plan.changes(planned.badges)
 		+ plan.changes(planned.assets)
 		+ #(planned.configs or {})
 end

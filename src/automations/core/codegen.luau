@@ -66,7 +66,7 @@ function codegen.products(wanted: manifest.Manifest, known: lock.Lock): string
 		local env = lock.env(known, name)
 		table.insert(lines, `\t[{wanted.universes[name]}] = \{ -- {name}`)
 
-		for _, section in { "passes", "products" } do
+		for _, section in { "passes", "products", "badges" } do
 			for _, key in files.sorted_keys((wanted :: any)[section]) do
 				local entry = (env :: any)[section][key]
 				table.insert(lines, `\t\t["{section}.{key}"] = {if entry then entry.id else 0},`)
@@ -82,16 +82,19 @@ function codegen.products(wanted: manifest.Manifest, known: lock.Lock): string
 	table.insert(lines, "")
 	table.insert(lines, "return table.freeze({")
 
-	for _, section in { "passes", "products" } do
+	for _, section in { "passes", "products", "badges" } do
 		table.insert(lines, `\t{section} = \{`)
 
 		local items = (wanted :: any)[section]
 		for _, key in files.sorted_keys(items) do
-			local item: manifest.Item = items[key]
+			local item: any = items[key]
 			table.insert(lines, `\t\t{field(key)} = \{`)
 			table.insert(lines, `\t\t\tid = ids["{section}.{key}"],`)
 			table.insert(lines, `\t\t\tname = {quote(item.name)},`)
-			table.insert(lines, `\t\t\tprice = {item.price or 0},`)
+
+			if section ~= "badges" then
+				table.insert(lines, `\t\t\tprice = {item.price or 0},`)
+			end
 
 			if section == "products" then
 				table.insert(lines, `\t\t\tgives = {literal(item.gives or {}, "\t\t\t")} :: \{ [string]: number },`)

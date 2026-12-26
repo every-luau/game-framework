@@ -76,6 +76,7 @@ The scripts and the indices of `ember.toml` are written by hand.
 | `embr run packages` | brings `packages.toml` and `ember.toml` together, then installs |
 | `embr run plan`, `sync`, `wait`, `import`, `doctor` | short forms of `embr run cloud <command>`, see [below](#passes-products-and-configs) |
 | `embr run release watch` | makes a GitHub release when the place is published. `embr dev` runs it |
+| `embr run rollback` | puts an older published version of the game online again |
 | `embr run clean` | deletes what the build writes |
 | `embr run sourcemap` | writes `sourcemap.json` again |
 | `embr run lsp` | updates the editor's copies of larvae and Rojo |
@@ -288,6 +289,7 @@ after_publish = true
 - For anything else, leave `gives` out and call `Transaction.product(Products.products.revive.id):set_handler(callback)` in the `init` of the feature. The callback returns true once it is given.
 - For a pass: `Transaction.pass(Products.passes.vip.id):observe(callback)`. It runs for who owns it already, and for who buys it now.
 - To sell, on a client: `Transaction.product(id):prompt()`.
+- For a badge: `Badge.new(Products.badges.first_win.id):give(player)`. Past 5 new badges a day, Roblox asks for Robux: `use_robux` under `[settings]` says whether a sync may pay.
 - To read a config: `Configs.get("Example")`, or `Configs.changed("Example", callback)`.
 - `after_publish` holds a change until the place is published: `true` for the root place, `"arena"` or `["root", "arena"]` for places named in `places`. Sync first, publish, then sync again, or use `embr run wait`.
 
@@ -412,8 +414,8 @@ After a change in `src/automations`, run `embr run specs`. After a change of an 
 ## CI
 
 - `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests.
-- `release.yml`: builds the place, attaches it to a published release, and publishes its code to the game when `cloud.toml` has a `repository`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
+- `release.yml`: builds the place, attaches it to a published release, and and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to the game, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
 
-Both need an `EMBER_TOKEN` secret, a token made on emberpm.dev. `release.yml` also needs `ROBLOX_API_KEY`.
+Both need an `EMBER_TOKEN` secret, a token made on emberpm.dev. `release.yml` also needs `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.
 
-**Publishing a release, or running `embr run release publish`, changes the real game: never do it unless the user asks.**
+**Publishing a release, or running `embr run release` or `embr run rollback`, changes the real game: never do it unless the user asks.**

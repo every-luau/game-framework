@@ -37,6 +37,7 @@ options of sync
   --yes              does not ask, for CI
   --wait             stays until the places are published, then does what waited
   --now              does what waits for a publish right away
+  --released         counts the root place as published, for the release workflow
   --message "text"   the note next to the configs in the Creator Hub
   --gradual          rolls the configs out bit by bit
   --draft            stages the configs without publishing them
@@ -45,7 +46,7 @@ options of sync
 ]]
 
 local COMMANDS = { "plan", "sync", "generate", "check", "import", "doctor" }
-local FLAGS = { "yes", "wait", "now", "gradual", "draft", "overwrite-draft", "archive" }
+local FLAGS = { "yes", "wait", "now", "released", "gradual", "draft", "overwrite-draft", "archive" }
 local VALUES = { "env", "message" }
 
 local function read_arguments(arguments: { string }): (string?, { [string]: any })
@@ -83,6 +84,10 @@ local function need_roblox(self: project.Project, api_key: string?)
 end
 
 local function run_sync(self: project.Project, options: { [string]: any })
+	if options.released then
+		project.release(self)
+	end
+
 	local planned = project.plan(self, options.now)
 	local sync_options: sync.Options = {
 		message = options.message,

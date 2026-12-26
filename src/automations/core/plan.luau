@@ -2,6 +2,7 @@
 --- The steps that take what is on Roblox to what the project wants. Nothing in
 --- here talks to Roblox.
 
+local badges = require("../roblox/badges")
 local commerce = require("../roblox/commerce")
 local files = require("./files")
 local lock = require("./lock")
@@ -13,7 +14,7 @@ export type WantedItem = { key: string, hash: string, icon: string?, item: manif
 --- The Place ID and the published version of a place of cloud.toml.
 export type Published = (name: string) -> (number, number)
 
-export type Action = "keep" | "hold" | "wait" | "create" | "update" | "replace" | "move" | "share" | "link" | "remove"
+export type Action = "keep" | "hold" | "wait" | "create" | "update" | "replace" | "move" | "share" | "link" | "remove" | "limit"
 
 export type Step = {
 	key: string,
@@ -25,7 +26,15 @@ export type Step = {
 	icon: string?,
 	places: { string }?,
 	waiting: lock.Waiting?,
+	cost: number?,
+	note: string?,
 }
+
+export type WantedBadge = { key: string, hash: string, icon: string?, badge: manifest.Badge }
+
+export type Badges = { remotes: { badges.Remote }, free: number, price: number }
+
+local ICON_NOTE = "put its new icon on the Creator Hub: a sync only sends the icon of a new badge"
 
 local plan = {}
 
@@ -252,10 +261,84 @@ function plan.items(
 	return steps
 end
 
+--[=[
+	@within plan
+	@function badges
+	@param wanted { WantedBadge }
+	@param known Entries
+	@param online Badges? -- what Roblox has, or nil to go by the lock alone
+	@param use_robux boolean
+	@return { Step }
+
+	The steps for badges. Roblox makes a few for free each day: past that, a new badge is
+	bought with `use_robux`, and left for another day without it.
+]=]
+function plan.badges(wanted: { WantedBadge }, known: lock.Entries, online: Badges?, use_robux: boolean): { Step }
+	local by_id: { [number]: badges.Remote } = {}
+	local by_name: { [string]: badges.Remote } = {}
+	for _, remote in if online then online.remotes else {} do
+		by_id[remote.id] = remote
+		by_name[remote.name] = remote
+	end
+
+	local taken: { [number]: boolean } = {}
+	for _, entry in known do
+		taken[entry.id] = true
+	end
+
+	local free = if online then online.free else 0
+	local steps: { Step } = {}
+	local asked: { [string]: boolean } = {}
+
+	for _, want in wanted do
+		asked[want.key] = true
+
+		local step: Step = { key = want.key, hash = want.hash, icon = want.icon, action = "create" }
+		local entry = known[want.key]
+		local remote = if entry then by_id[entry.id] else by_name[want.badge.name]
+
+		if entry then
+			if online and not remote then
+				error(`badges.{want.key} has the id {entry.id} in {lock.FILE}, but this experience has no such badge`, 0)
+			end
+
+			local same = if remote then badges.matches(remote, want.badge) else entry.hash == want.hash
+			step.id = entry.id
+			step.action = if same then "keep" else "update" :: Action
+
+			if want.icon and entry.icon ~= want.icon then
+				step.note = ICON_NOTE
+			end
+		elseif remote and not taken[remote.id] then
+			taken[remote.id] = true
+			step.id = remote.id
+			step.action = "link"
+			step.note = if want.icon then ICON_NOTE else nil
+		elseif online and free > 0 then
+			free -= 1
+			step.cost = 0
+		elseif online and use_robux then
+			step.cost = online.price
+		elseif online then
+			step.action = "limit"
+		end
+
+		table.insert(steps, step)
+	end
+
+	for _, key in files.sorted_keys(known) do
+		if not asked[key] then
+			table.insert(steps, { key = key, hash = known[key].hash, action = "remove" :: Action, id = known[key].id })
+		end
+	end
+
+	return steps
+end
+
 function plan.changes(steps: { Step }): number
 	local count = 0
 	for _, step in steps do
-		if step.action ~= "keep" and step.action ~= "wait" then
+		if step.action ~= "keep" and step.action ~= "wait" and step.action ~= "limit" then
 			count += 1
 		end
 	end

@@ -48,6 +48,7 @@
     "game.rbxl": true,
     "graphify-out": true,
     "**/.ember": true,
+    "src/packages/*/{alpha_tween,analystic,atom,audio,badge,better_scale,bootstrapper,brio,broadcast,caffeine,chat,cieluv,clock,connection,design,device,elo,feed,format,friend,future,ghost,global,gradient,input,kernel,leaderboard,lifecycle,loop,matchmaking,network,observable,observe,path,person,placement,portal,ratelimit,region,retryer,schema,shake,signal,slider,stream,sync,table,thread,thumb,tome,transaction,void,weight}.luau": true,
     "**/.gitkeep": true
   },
   "explorer.fileNesting.enabled": true,

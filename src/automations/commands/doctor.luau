@@ -1,6 +1,7 @@
 --!strict
 --- Checks the setup one point at a time, and says how to fix what is wrong.
 
+local badges = require("../roblox/badges")
 local commerce = require("../roblox/commerce")
 local configs = require("../roblox/configs")
 local manifest = require("../core/manifest")
@@ -42,6 +43,13 @@ return function(self: project.Project, has_key: boolean): boolean
 						published(name)
 					end
 				end
+			end
+		end
+
+		if next(self.manifest.badges) then
+			reads["badges"] = function()
+				badges.list(send, universe)
+				badges.free(send, universe)
 			end
 		end
 

@@ -2,6 +2,7 @@
 --- Brings what an experience already has into cloud.toml and the lock, for a
 --- game that existed before this. Only adds, and changes nothing on Roblox.
 
+local badges = require("../roblox/badges")
 local codegen = require("../core/codegen")
 local commerce = require("../roblox/commerce")
 local configs = require("../roblox/configs")
@@ -60,6 +61,31 @@ function import.collect(self: project.Project): string
 
 			known[key] = { id = remote.id, hash = "imported" }
 		end
+	end
+
+	local used: { [string]: any } = table.clone(self.manifest.badges) :: any
+	local seen: { [any]: boolean } = {}
+	for _, entry in self.env.badges do
+		seen[entry.id] = true
+	end
+	for _, badge in self.manifest.badges do
+		seen[badge.name] = true
+	end
+
+	for _, remote in badges.list(send, universe) do
+		if seen[remote.id] or seen[remote.name] or not remote.enabled then
+			continue
+		end
+
+		local key = key_of(remote.name, used, remote.id)
+		used[key] = true
+		seen[remote.name] = true
+
+		table.insert(lines, `\n[badges.{key}]`)
+		table.insert(lines, `name = {codegen.toml(remote.name)}`)
+		table.insert(lines, `description = {codegen.toml(remote.description)}`)
+
+		self.env.badges[key] = { id = remote.id, hash = "imported" }
 	end
 
 	local published = configs.read(send, universe).published
