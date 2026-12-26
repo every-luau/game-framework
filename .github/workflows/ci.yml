@@ -31,3 +31,6 @@ jobs:
       # After the tests: they write the types of Lest.
       - name: Typecheck
         run: embr run typecheck
+
+      - name: Build
+        run: embr build && ls -l game.rbxl
