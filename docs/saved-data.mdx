@@ -1,10 +1,54 @@
 ---
 title: Saved Data
-description: Save something for each player, and read it on the client.
+description: Add a field, and it is saved. Losing or duplicating items is not your problem anymore.
 icon: Database
 ---
 
-`@addons/server/profile` is a [Tome](/libraries/tome) with a page for each player. It opens when they join, and saves and closes when they leave. To save something new, add a field with a default to its schema. An old save gets the default.
+To save something new for each player, add one line here:
+
+```luau title="src/addons/server/profile/init.luau"
+return Tome.new("PlayerData"):set_schema(
+	Schema.struct({
+		coins = Schema.int(0):default(0),
+		owned = Schema.array(Schema.string(1, 30)):default({}),
+	})
+):set_players(true):build()
+```
+
+Players who saved before you added `owned` get its default the next time they join.
+
+This is a [Tome](/libraries/tome). Each player has a page, which opens when they join, then saves and
+closes when they leave. Only one server holds a page at a time, so changing servers fast cannot copy
+an item.
+
+## Change it, then commit
+
+```luau
+const page = Profile:open(player):await()
+const bought = page:decrement("coins", 50):insert("owned", "sword"):commit("buy sword")
+```
+
+Nothing counts before `commit`. Then all of it counts, or none of it. `Schema.int(0)` refuses to go
+under 0, so a player with 20 coins keeps their 20 coins and gets no sword.
+
+When it refuses, `commit` returns nil and the reason. Look at it before you give something that is not
+in the page:
+
+```luau
+if bought then
+	give_sword(player)
+end
+```
+
+| You want to | Write |
+| --- | --- |
+| read a value | `page:get_value("coins")` |
+| replace it | `page:set("coins", 10)` |
+| add or take | `page:increment("coins", 10)`, `page:decrement("coins", 10)` |
+| add to a list | `page:insert("owned", "sword")` |
+| take a commit back | `bought:undo()` |
+
+## Do something for each page
 
 ```luau
 Profile:observe(function(page)
@@ -14,20 +58,34 @@ Profile:observe(function(page)
 end)
 ```
 
-- What the callback of `observe` returns is cleaned when the page closes, such as a Void. Return nil when there is nothing to clean, or the typecheck fails.
-- A change counts once it is committed. `commit` returns nil and a reason when the schema refuses it, such as coins under 0, so check it before you give what was paid for.
-- A client only reads: `Tome.client("PlayerData"):await()`, then `data:observe("coins", callback)`.
-- The whole page goes to its player. Hide a field with `:set_private_keys({ "field" })`, and show one to everybody with `:set_shared_keys({ "field" })`.
-- Never use DataStoreService for player data.
+It runs when a page opens. What you return is cleaned when it closes, such as a Void. Return nil when
+there is nothing to clean, or the typecheck fails.
 
-## The schema
+## Show it on the client
 
-It is in `src/addons/server/profile/init.luau`:
+The page goes to its player and stays up to date. You send nothing:
 
-```lua
-return Tome.new("PlayerData"):set_schema(
-	Schema.struct({
-		coins = Schema.int(0):default(0),
-	})
-):set_players(true):build()
+```luau
+const data = Tome.client("PlayerData"):await()
+data:observe("coins", function(coins)
+	ShopInterface.coins:set(coins)
+end)
 ```
+
+A client only reads. It cannot change its save.
+
+The player gets all of their page, and nobody else's. Both can change, on the builder in
+`profile/init.luau`: `:set_private_keys({ "field" })` keeps a field on the server, and
+`:set_shared_keys({ "field" })` shows it to everybody.
+
+## Should I save it here?
+
+| It is | Then |
+| --- | --- |
+| about one player, and they want it back tomorrow | yes, in the profile |
+| about several players, like a clan | a [Tome](/libraries/tome) of its own |
+| gone at the end of the round | no, use [Sync](/libraries/sync) or an [Atom](/libraries/atom) |
+| the best scores of the game | no, use a [Leaderboard](/libraries/leaderboard) |
+
+Never use DataStoreService for the data of players. The [lint](/game-framework/rules) refuses it,
+because two servers could then write over each other.

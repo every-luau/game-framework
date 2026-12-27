@@ -1,86 +1,67 @@
 ---
 title: Getting Started
-description: Install the framework and make a first feature.
+description: From nothing to your own code running in Studio.
 icon: Rocket
 ---
 
-## Requirements
+## Before you start
 
-Install these yourself:
+You need four things:
 
-| | What for |
-| --- | --- |
-| [Roblox Studio](https://create.roblox.com/docs/studio/setup) | to run the game |
-| [embr](https://github.com/ember-luau/ember/releases/latest) 1.1.0 or later | installs everything else and runs the commands |
-| [Git](https://git-scm.com/downloads) | to get and save the code |
-| [VS Code](https://code.visualstudio.com) | to write the code. Accept the extensions it recommends when you open the folder |
+- [Roblox Studio](https://create.roblox.com/docs/studio/setup)
+- [Git](https://git-scm.com/downloads)
+- [VS Code](https://code.visualstudio.com), to write the code. Accept the extensions it recommends when you open the folder
+- [embr](https://github.com/ember-luau/ember/releases/latest) 1.1.0 or later, which installs everything else
 
-embr installs these for you, at the right version:
-
-| Tool | What it does |
-| --- | --- |
-| [Rojo](https://rojo.space) | sends the code to Studio |
-| [rogen](https://rogen-roblox.vercel.app) | puts each file in the right place of the game |
-| [larvae](https://larvae-luau.github.io) | builds, formats and checks the code |
-| [Lune](https://github.com/lune-org/lune) | runs the scripts of the project |
-| [Lest](https://github.com/lest-luau/lest) | runs the tests |
-| [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) | checks the types |
-
-## Install
-
-**1. Install embr.** Download it for your system from its
-[releases](https://github.com/ember-luau/ember/releases/latest), then run this in the folder of the
-download. On Windows:
+To install embr, download it for your system and run this in the folder of the download. On Windows:
 
 ```powershell
 .\embr-windows-x86_64.exe self install
 ```
 
-Open a new terminal. `embr --version` has to answer.
+Open a new terminal. If `embr --version` answers, you are ready.
 
-**2. Get the project.**
+## Install
 
 ```console
 git clone https://github.com/every-luau/game-framework.git
 cd game-framework
-```
-
-**3. Install the rest.** The login opens your browser, and is needed for the `every/*` packages.
-
-```console
 embr auth login
 embr run setup
 ```
 
-`setup` installs the packages, the tools and the Rojo plugin of Studio. Restart Studio if it was open.
-Then it asks for the link of your game, its name, its GitHub repository and your Roblox key. Skip what
-you do not have yet: run it again later, it only asks for what is missing.
+The login opens your browser. The [libraries](/libraries) of every-luau need it.
 
-**4. Start.**
+`setup` installs the packages, the tools and the Rojo plugin of Studio, so restart Studio if it was
+open. Then it asks for your game, its GitHub repository and your Roblox key. You can skip any
+question: run `embr run setup` again later, and it only asks for what is missing.
+
+## See it run
 
 ```console
-embr run new Shop
+embr run new Hello
 embr run dev
 ```
 
-Open a place in Studio, then click **Connect** in the Rojo plugin. Your code is in
-`src/features/Shop`, and each save goes to Studio:
+The first command makes a feature with a window and a button. The second keeps running: it
+builds each time you save, and sends the result to Studio.
 
-| File | What it is for |
-| --- | --- |
-| `ShopService` | the server: what players can do, what they own |
-| `ShopController` | the client: listens to the server and to the interface |
-| `ShopInterface` | what is on the screen |
-| `ShopNetwork` | what the client and the server send each other |
-| `ShopConstants` | the fixed values |
+Open a place in Studio, click **Connect** in the Rojo plugin, and press Play. A window opens. Its
+button sends "Hello!" to the server, which sends it back, and the text of the window changes.
+
+Now open `src/features/Hello/HelloInterface.luau`, change `"Say hello"`, save, and press Play again.
+That is all there is to it from now on: write, save, play.
+
+<Callout title="Done with it?">
+  Delete the folder `src/features/Hello`. A feature is only a folder, nothing else knows about it.
+</Callout>
 
 ## Make it yours
 
-A game is its own copy of the repository. `embr run setup` asks for the GitHub repository of your
-game and writes it in `cloud.toml`, which [releases](/game-framework/releases) need. Your code stays
-in `src/features`.
+Your game is your own copy of the repository. Give `embr run setup` the GitHub repository of your
+game: [releases](/game-framework/releases) need it. Your code stays in `src/features`.
 
 <Cards>
-  <Card title="Features" href="/game-framework/features" description="What goes in each file, and the methods the framework calls." />
-  <Card title="Commands" href="/game-framework/commands" description="Everything embr run can do." />
+  <Card title="Your First Feature" href="/game-framework/first-feature" description="Make a real one: a shop that sells a sword." />
+  <Card title="Commands" href="/game-framework/commands" description="The few you use every day, and all the others." />
 </Cards>

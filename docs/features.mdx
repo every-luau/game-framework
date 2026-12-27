@@ -1,46 +1,51 @@
 ---
 title: Features
-description: How the code of a game is split, and what the framework calls for you.
+description: One folder per thing in your game. Name the files well, and the framework does the rest.
 icon: Blocks
 ---
 
-A feature is one folder of `src/features`. The name of a file says where it goes:
+A shop is a feature. So are quests, pets, the round, the daily reward. Each is a folder of
+`src/features` with everything about it inside, so you always know where to look, and deleting the
+folder deletes the feature.
+
+If you have not made one yet, [Your First Feature](/game-framework/first-feature) is the best way to
+understand this page.
+
+## Which file do I open?
+
+| You are writing | It goes in | Which never |
+| --- | --- | --- |
+| a rule: who may buy, what it costs, what is saved | `ShopService` | trusts a price or a reward sent by a client |
+| what happens on a click, or when the server answers | `ShopController` | makes instances of the screen |
+| what the window looks like | `ShopInterface`, see [Interfaces](/game-framework/interfaces) | uses the network, or requires its controller |
+| a new message between client and server | `ShopNetwork`, see [Network](/game-framework/network) | |
+| a number you will want to tune | `ShopConstants` | holds a secret: every client can read it |
+
+`embr run new Shop` makes all five. Delete the ones you do not need: a feature with only a Service is
+fine.
+
+## The name decides where it runs
 
 | File | Goes to |
 | --- | --- |
 | `ShopService.luau`, or anything in `server/` | the server |
 | `ShopController.luau`, `ShopInterface.luau`, or anything in `client/` | the client |
-| `ShopNetwork.luau`, `ShopConstants.luau`, anything else, or in `shared/` | both |
+| anything else, or in `shared/` | both |
 
-`Shop@server.luau` routes a single file. `rogen where <file>` says where it lands.
+For a single file, `Shop@server.luau` works too. When in doubt, `rogen where <file>` tells you.
 
 <Callout type="warn" title="Name your server code">
-  Server code that is not named `*Service` and is not in `server/` goes to every client, who can read it.
+  A server file that is not named `*Service` and is not in `server/` goes to every client, and
+  exploiters can read it.
 </Callout>
 
-## The five files
+## What the framework calls for you
 
-| File | Its job | Never |
-| --- | --- | --- |
-| `ShopService` | the rules of the game on the server, and the saved data | trusts a price or a reward sent by a client |
-| `ShopController` | the link on the client between the network and the interface | makes instances of the screen |
-| `ShopInterface` | what is on the screen, see [Interfaces](/game-framework/interfaces) | uses the network, or requires its controller |
-| `ShopNetwork` | the remotes, see [Network](/game-framework/network) | |
-| `ShopConstants` | the fixed values of both sides | holds a secret: every client can read it |
+A module is a plain table. Add one of these methods and it gets called. There is nothing to connect,
+and nothing to disconnect.
 
-`embr run new Shop` makes all five, from `src/automations/templates/feature`. Delete the ones a feature does not need.
-
-## A module
-
-```luau
---!strict
-
-const Profile = require("@addons/server/profile")
-const ShopNetwork = require("@features/Shop/ShopNetwork")
-
-const ShopService = {
-	priority = 5,
-}
+```luau title="ShopService.luau"
+const ShopService = {}
 
 function ShopService.init()
 	ShopNetwork.Buy:on_invoke(function(player, item)
@@ -55,39 +60,47 @@ end
 return ShopService
 ```
 
-Every field is optional:
-
-| Field | When |
+| You want to | Write |
 | --- | --- |
-| `dependencies = { Other }` | these modules init first |
-| `priority = 5` | then the highest goes first. 0 by default |
-| `init(self)` | one module at a time, before the network opens. Connect remotes and set up products here. It can yield, which holds up the whole boot |
-| `start(self)` | all at once, when every `init` is done. Use the other modules here |
-| `player_added(self, player)`, `player_removing(self, player)` | for the players already there too |
-| `character_added(self, player, character)`, `character_removing(self, player, character)` | on every spawn |
-| `pre_simulation`, `post_simulation`, `heartbeat` `(self, delta_time)` | every frame |
-| `pre_render`, `pre_animation` `(self, delta_time)` | every frame, client only |
-| `closing(self)` | the server closes, and waits for it. Server only |
+| connect remotes and set up products | `init(self)` |
+| use the other features | `start(self)` |
+| do something for each player | `player_added(self, player)`, `player_removing(self, player)` |
+| do something at each spawn | `character_added(self, player, character)`, `character_removing(self, player, character)` |
+| do something every frame | `heartbeat(self, delta_time)`, or `pre_simulation` and `post_simulation` |
+| move the camera or the screen every frame | `pre_render(self, delta_time)` or `pre_animation`, on the client only |
+| finish something before the server closes | `closing(self)`, on the server only. The server waits for it |
 
-Use these methods instead of connecting `Players.PlayerAdded` or `RunService` yourself. They are in `src/addons/shared/lifecycles.luau`.
+`player_added` also runs for the players who were there first, which `Players.PlayerAdded` forgets.
 
-## Requires
+### init or start?
 
-| Alias | Folder |
+`init` runs one module at a time, before the network opens. It is the place to say what you listen
+to. If it waits, the whole game waits, so keep it short.
+
+`start` runs for all modules at once, when every `init` is done. Everything is ready, and you can wait
+as long as you like.
+
+If one module must init before another, name it in `dependencies = { Other }`, or give it a higher
+`priority`. The default is 0. You will rarely need either.
+
+## Require something
+
+Always use an alias, never `script.Parent`:
+
+| Alias | What it finds |
 | --- | --- |
-| `@pkg/signal` | Roblox packages |
-| `@luau/png` | pure Luau packages |
-| `@serverpkg/...` | server only packages |
-| `@addons/shared/volume` | addons |
-| `@features/Shop/ShopConstants` | features |
-| `@lest` | Lest, in specs only |
+| `@features/Shop/ShopConstants` | your features |
+| `@pkg/signal` | the libraries |
+| `@addons/server/profile` | the [addons](/game-framework/addons) |
+| `@serverpkg/...`, `@luau/png` | server only packages, and packages in pure Luau |
 
-Always use an alias, never `script.Parent`. `embr run check` fails when a client module requires a server one. The aliases are in `larvae.toml` and `.luaurc`: change both.
+A client file that requires a server one fails `embr run check`, before it fails in the game.
 
 ## Code style
 
-- Start each script with `--!strict`.
-- Use `const`, and `local` only for what is assigned again. `src/automations` and `lune/` are run by Lune, which cannot read `const`: use `local` there.
-- Write functions, methods, variables and fields in snake_case, classes, types, modules and remotes in PascalCase, and constants in UPPER_CASE.
-- Freeze what a module returns when nothing writes to it: `table.freeze`.
-- Leave early with a guard on three lines instead of nesting.
+`embr fmt` takes care of the layout. The rest is habit:
+
+- Start each file with `--!strict`.
+- Use `const`, and `local` only for what is assigned again.
+- `snake_case` for functions, variables and fields, `PascalCase` for modules, types and remotes, `UPPER_CASE` for constants.
+- Leave early with a guard instead of nesting.

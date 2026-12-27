@@ -1,48 +1,66 @@
 ---
 title: Overview
-description: The base of a Roblox game, with everything around the gameplay already set up.
+description: Start your Roblox game at the fun part. Everything around the gameplay is already there.
 icon: House
 ---
 
-Game Framework is a repository you copy to start a Roblox game. Saved data, remotes, purchases,
-analytics, an admin console and the [libraries](/libraries) of every-luau are already set up, so you
-only write the game, in `src/features`.
+Every Roblox game needs the same things before it is a game. Coins have to survive a crash. A
+cheater must not set the price of a sword. A purchase has to be given once, even when Roblox sends
+the receipt twice. You usually write all of it again for each project, and find the mistakes when
+players do.
 
-```lua title="src/features/Shop/ShopService.luau"
+Game Framework is a repository you copy that has all of it done. You open `src/features`, and you
+write the game.
+
+## What it looks like
+
+This is a whole server file. It gives ten coins to each player who joins, and saves them:
+
+```luau title="src/features/Welcome/WelcomeService.luau"
 --!strict
 
 const Profile = require("@addons/server/profile")
-const ShopNetwork = require("@features/Shop/ShopNetwork")
 
-const ShopService = {}
+const WelcomeService = {}
 
-function ShopService.init()
-	ShopNetwork.Buy:on_invoke(function(player, item)
-		return ShopService.buy(player, item)
-	end)
+function WelcomeService:player_added(player: Player)
+	const page = Profile:open(player):await()
+	page:increment("coins", 10):commit("welcome")
 end
 
-function ShopService:player_added(player: Player)
-	print(`{player.Name} can shop`)
-end
-
-return ShopService
+return WelcomeService
 ```
 
-## What you get
+Nothing registers this file or connects `PlayerAdded`, and there is no DataStore to open. Its name
+ends with `Service`, so it runs on the server. It has a `player_added` method, so the framework
+calls it.
+
+## What you no longer write
+
+| You would write | Here |
+| --- | --- |
+| a script that requires and starts your modules | you name the file, and it runs |
+| RemoteEvents, and checks on everything a client sends | one line per remote, see [Network](/game-framework/network) |
+| DataStores, retries and session locks | one field in a schema, see [Saved Data](/game-framework/saved-data) |
+| `ProcessReceipt` | `gives = { coins = 1000 }` in a file, see [Selling](/game-framework/selling) |
+| passes and products made by hand on the Creator Hub | `embr run sync`, see [Cloud](/game-framework/cloud) |
+| an admin panel and a debug menu | both are there, see [Admins and Debug](/game-framework/admin-and-debug) |
+
+A [lint](/game-framework/rules) also reads your code, and refuses the mistakes that get a game
+exploited or lose its data.
+
+## Is it for you?
+
+It fits if you write your code in an editor, with files and Git, and want one way to do each thing.
+If you script inside Studio, or only want one piece of this, take a [library](/libraries) instead:
+the framework is made of them, and each works alone.
+
+## Start here
 
 <Cards>
-  <Card title="Features" href="/game-framework/features" description="One folder per feature. The name of a file says where it goes, and its methods run on their own." />
-  <Card title="Interfaces" href="/game-framework/interfaces" description="An interface is a table with a render function, shown in a ScreenGui of its own." />
-  <Card title="Network" href="/game-framework/network" description="Remotes whose values are checked by a Schema on both sides." />
-  <Card title="Saved data" href="/game-framework/saved-data" description="A page for each player, that opens, saves and closes without code." />
-  <Card title="Cloud" href="/game-framework/cloud" description="Passes, products, badges and configs written in one file, then synced to Roblox." />
-  <Card title="Releases" href="/game-framework/releases" description="A GitHub release updates the game, and publishing the game makes a release." />
-  <Card title="Admins and debug" href="/game-framework/admin-and-debug" description="A console, a debug screen and a maintenance mode." />
-  <Card title="Rules" href="/game-framework/rules" description="A lint that refuses the code that gets a game exploited or loses data." />
+  <Card title="1. Getting Started" href="/game-framework/getting-started" description="Install it and see your code run in Studio." />
+  <Card title="2. Your First Feature" href="/game-framework/first-feature" description="Make a shop that sells a sword, from the save to the button." />
+  <Card title="3. What to Use" href="/game-framework/what-to-use" description="Keep this one open: what you want to do, and what does it." />
 </Cards>
 
-## Where to go next
-
-Start with [Getting Started](/game-framework/getting-started), then read
-[Features](/game-framework/features). The code is on [GitHub](https://github.com/every-luau/game-framework), under the MIT License.
+The code is on [GitHub](https://github.com/every-luau/game-framework), under the MIT License.

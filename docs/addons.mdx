@@ -1,26 +1,44 @@
 ---
 title: Addons
-description: The modules that come with the framework.
+description: What comes with the framework, and which file to open to change it.
 icon: Gamepad2
 ---
 
-| Module | What it is |
-| --- | --- |
-| `@addons/server/profile` | the saved data of the players |
-| `@addons/server/purchases` | gives what `gives` says |
-| `@addons/server/funnels` | the analytics above |
-| `@addons/server/admin` | who is an admin, and their console |
-| `@addons/server/debug`, `@addons/client/debug` | the debug screen above |
-| `@addons/server/maintenance` | closes the game to the players |
-| `@addons/client/interfaces` | shows the interfaces of the features |
-| `@addons/shared/shop_visit` | what the client says about the shop |
-| `@addons/shared/lifecycles` | connects `player_added` and the others |
-| `@addons/shared/remotes` | opens the network |
-| `@addons/shared/products`, `configs`, `assets` | generated from `cloud.toml`. `assets` exists once something is uploaded |
-| `@addons/shared/destroyable` | a base class that owns a Void |
-| `@addons/shared/volume` | a box that tells if it contains a point |
-| `@addons/shared/cryptography` | daily3014/cryptography |
-| `@addons/shared/rig` | the type of a character |
-| `@addons/shared/type_util` | type functions |
+An addon is a part of the framework that lives in your project, in `src/addons`. It is your code: open
+it, read it, change it.
 
-An addon runs its `init` only if a Loader adds it. For a new one, edit `src/bootstrap`.
+## The ones you will open
+
+| You want to | Open |
+| --- | --- |
+| save something new for each player | `@addons/server/profile`, see [Saved Data](/game-framework/saved-data) |
+| follow the steps of your tutorial | `@addons/server/funnels`, see [Analytics](/game-framework/analytics) |
+| make someone an admin | `@addons/server/admin`, see [Admins and Debug](/game-framework/admin-and-debug) |
+
+## The ones you will require
+
+| You want | Require |
+| --- | --- |
+| the ids of what you sell | `@addons/shared/products` |
+| a value from `cloud.toml` | `@addons/shared/configs` |
+| the id of an image or a sound | `@addons/shared/assets`. It exists once something is uploaded |
+| a frame that fits every screen | `@addons/client/interfaces` |
+| to count visits of the shop | `@addons/shared/shop_visit` |
+| a value or a button in the debug screen | `@addons/server/debug`, `@addons/client/debug` |
+| a class with a Void of its own | `@addons/shared/destroyable` |
+| to know if a point is in a box | `@addons/shared/volume`. For who is in a zone, take [Region](/libraries/region) |
+| to encrypt or hash | `@addons/shared/cryptography` |
+| the type of a character | `@addons/shared/rig` |
+| type functions | `@addons/shared/type_util` |
+
+`products`, `configs` and `assets` are written from `cloud.toml`. Change that file, not them.
+
+## The ones that work alone
+
+`purchases` gives what was bought, `maintenance` closes the game, `lifecycles` calls `player_added` and
+the others, and `remotes` opens the network. You have nothing to do.
+
+## Make one
+
+Most of the time, make a feature instead. An addon is for something every feature uses. Its `init` only
+runs if a Loader adds it, so add it in `src/bootstrap`.

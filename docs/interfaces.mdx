@@ -1,16 +1,30 @@
 ---
 title: Interfaces
-description: Put a feature on the screen with Design, atoms and signals.
+description: Put a feature on the screen, and never write the code that keeps it up to date.
 icon: PanelsTopLeft
 ---
 
-An interface is a plain table too, in a `*Interface` file. `render` returns what to show, made with [Design](/libraries/design), and the framework puts it in its own ScreenGui.
+The usual way to show coins is to find the label, set its text, then remember to do it again each time
+the coins change. Forget one place, and the screen lies.
+
+Here, the text follows the coins:
 
 ```luau
-const Interfaces = require("@addons/client/interfaces")
-const Design = require("@pkg/design")
-const Signal = require("@pkg/signal")
+Design.create("TextLabel", {
+	Text = Design.computed(self.coins, function(coins)
+		return `You have {coins} coins`
+	end),
+})
+```
 
+`self.coins` is an atom, a value that others can follow. Set it anywhere, and the label is right.
+
+## Values go in, clicks come out
+
+An interface is a table in a `*Interface` file. It does not know the server exists. What it shows comes
+in through atoms, and what the player does goes out through signals:
+
+```luau title="ShopInterface.luau"
 const ShopInterface = {
 	open = Design.atom(false),
 	window = true,
@@ -20,52 +34,46 @@ const ShopInterface = {
 }
 
 function ShopInterface:render(_void: Design.Void)
-	return Design.create("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(400, 240),
-
-		[Design.children] = {
-			Interfaces.fit(),
-
-			Design.create("TextButton", {
-				Size = UDim2.fromScale(1, 1),
-				Text = Design.computed(self.coins, function(coins)
-					return `{coins} coins`
-				end),
-				Activated = function()
-					self.buy:fire("sword")
-				end,
-			}),
-		},
+	return Design.create("TextButton", {
+		Size = UDim2.fromOffset(200, 50),
+		Text = "Buy the sword",
+		Activated = function()
+			self.buy:fire("sword")
+		end,
 	})
 end
-
-return ShopInterface
 ```
 
-State goes in through atoms, and what the player does comes out through signals. The controller does both, and opens it:
+The controller holds the other end: it sets `ShopInterface.coins`, and listens to
+`ShopInterface.buy`. You can redo the whole screen without touching a rule of the game.
+[Your First Feature](/game-framework/first-feature) has both files in full.
+
+## A window or a HUD?
+
+| You want | Write |
+| --- | --- |
+| something always on screen, like the coins | no `open` field at all |
+| something that opens and closes | `open = Design.atom(false)`, then `open:set(true)` from the controller |
+| a window that closes the others when it opens | `window = true` as well |
+| time for a closing animation | `close_time = 0.3`, and a `Design.spring` that follows `self.open` |
+| to be in front of the others | `gui = { DisplayOrder = 5 }`. It takes any property of a ScreenGui |
+
+`render` runs once, when every feature has started. It can return an instance, a stream or a list.
+What you add to its `void` is cleaned with the interface.
+
+## Every size of screen
+
+Put `Interfaces.fit()` in the children of a frame. You design for 1280x720 in pixels, and it scales to
+phones and big screens. Give it another resolution if you design for another one.
+
+## You prefer to draw in Studio?
+
+Then do. Return a clone of your frame, and fill in what changes:
 
 ```luau
-function ShopController.init()
-	ShopInterface.buy:connect(function(item)
-		ShopNetwork.Buy:call(item)
-	end)
-end
-
-function ShopController:start()
-	ShopInterface.open:set(true)
-end
+return Design(clone, {
+	Design.find "Title" { Text = self.title },
+})
 ```
 
-| Field | What it does |
-| --- | --- |
-| `render(self, void)` | returns a Design stream, an instance, or a list of them. It runs once, when every feature has started. What is added to `void` goes with the interface |
-| `open` | an atom that shows and hides it. Without it, the interface is always there, like a HUD |
-| `window = true` | opening it closes the other windows |
-| `close_time = 0.3` | it stays that long once closed, to animate with `Design.spring` on `self.open` |
-| `gui = { DisplayOrder = 5 }` | the properties of its ScreenGui |
-
-`Interfaces.fit()` in the children of a frame scales it with the screen, from a design made for 1280x720. It takes another resolution.
-
-For an interface made in Studio, return a clone of it, and use `Design(clone, { Design.find "Title" { Text = self.title } })` to fill it.
+[Design](/libraries/design) has the rest: lists, springs, tweens and conditions.

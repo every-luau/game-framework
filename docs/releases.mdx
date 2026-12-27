@@ -1,50 +1,62 @@
 ---
 title: Releases
-description: Link GitHub releases to the game, go back to an older version, and tell Discord.
-icon: Tag
+description: Publish from Studio or from GitHub, and go back when an update breaks the game.
+icon: Rocket
 ---
 
-With `repository = "owner/name"` under `[experience]`, GitHub and Roblox follow each other:
+You publish an update, and ten minutes later the shop is broken. Which code was online before? With
+releases, each version of the game is a page on GitHub with its code and its notes, and going back is
+one command.
+
+## Set it up once
+
+1. Write `repository = "owner/name"` under `[experience]` in `cloud.toml`. `embr run setup` can do it.
+2. Log in with `gh auth login`, and put your API key in `.env`. `embr run doctor` checks it.
+3. Add the secret `ROBLOX_API_KEY` to the repository on GitHub.
+
+## Publish from where you like
 
 | You | Then |
 | --- | --- |
-| publish the root place, from Studio or anywhere else | `embr dev` makes the next patch release, one or two minutes later |
-| publish a release on GitHub | the `release` workflow syncs `cloud.toml` and publishes the code to the root place |
-| publish a pre-release | the same, for the game of `[env.test]` |
-| make a release of a pre-release | the players get it |
+| publish the place from Studio, while `embr dev` runs | a release appears on GitHub a minute or two later |
+| publish a release on GitHub | `cloud.toml` is synced and the code goes to the game |
+| publish a pre-release on GitHub | the same, in your [test game](/game-framework/cloud#a-test-game) |
+| turn that pre-release into a release | the players get it |
 
-The line `Place version: 12` in a release says which version of the place it is. It is what stops
-one from starting the other again, so leave it there.
+For anything risky, take the last two: a pre-release, you play it, then the release.
 
-Setup:
-
-1. Log in with `gh auth login`, and put the API key in `.env`. `embr run doctor` checks the key.
-2. Add the secret `ROBLOX_API_KEY` to the repository on GitHub.
-
-Good to know:
-
-- **A release keeps the map.** It downloads the last save of the place, replaces the code that
-  `default.project.json` owns, and publishes the result. Work saved in Studio but not published
-  goes out too, as with the Publish button.
-- **Close Studio first.** A session still open can save its older code over the release.
-- **`embr dev` has to run** for a publish to make a release. If it was closed, it catches up at the
-  next start, with one release for the newest version.
-- **The code of a release is the last commit on GitHub.** Push before you publish: the notes say
-  when something was missing.
-- **The release syncs `cloud.toml` as it is in its commit**, before the build, so a new item has its
-  id. What has `after_publish` goes out right after the publish. The ids are then committed to the
-  main branch: pull before you go on.
-- A draft is not published. Neither are the other places of `places`.
-- A pre-release needs a `universe` under `[env.test]`, and does nothing without it.
+<Callout type="warn" title="Close Studio before a release from GitHub">
+  A session that is still open can save its older code over the release.
+</Callout>
 
 ## Go back
 
-`embr run rollback` shows the last published versions and puts the one you pick online again, map
-included. `embr run rollback 12` takes version 12, and `--env test` is for the test game. Prices,
-badges, configs and saved data stay as they are. Only new servers get the old version: restart
-the others from the Creator Hub.
+```console
+embr run rollback
+```
 
-## Discord
+It shows the last versions, and puts the one you pick online again, map included. If you know the
+number, `embr run rollback 12` goes straight to it, and `--env test` is for the test game.
+
+Prices, badges, configs and saved data stay as they are. Only new servers get the old version, so
+restart the others from the Creator Hub.
+
+## Good to know
+
+- **Push before you publish.** The code of a release is the last commit on GitHub. The notes say when
+  something was missing.
+- **Pull after a release.** It commits the ids of new items to the main branch.
+- **A release keeps the map.** It takes the last save of the place and only replaces the code. Work you
+  saved in Studio but did not publish goes out too, as with the Publish button.
+- **`embr dev` was closed?** It catches up at the next start, with one release for the newest version.
+- **Leave the line `Place version: 12` in a release.** It stops one from starting the other again.
+- A draft is not published, and neither are the other places of `places`. A pre-release does nothing
+  without a `universe` under `[env.test]`.
+- What has `after_publish` goes out right after the publish.
+
+## Tell your Discord
+
+Each release can post a message, for the players, the staff, or both:
 
 ```toml
 [discord.players]

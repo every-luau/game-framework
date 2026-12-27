@@ -1,12 +1,13 @@
 ---
 title: Network
-description: Define the remotes of a feature, checked on both sides.
+description: What the client and the server say to each other, in a few lines that cheaters cannot bend.
 icon: Network
 ---
 
-A feature defines its remotes in `ShopNetwork`, when it loads:
+A RemoteEvent takes anything. An exploiter can send a table where you wanted a number, a text of
+a million letters, or `nan`. So here a remote says what it accepts, once, in `ShopNetwork`:
 
-```luau
+```luau title="ShopNetwork.luau"
 const Network = require("@pkg/network")
 const Schema = require("@pkg/schema")
 
@@ -16,31 +17,52 @@ return Network.define("Shop", {
 })
 ```
 
-`:client()` or `:server()` is the side that sends. `reliable` is for what matters, `unreliable` for effects, `newest` for a value that keeps changing, and `query` for a question with an answer.
+Read the first one aloud: Buy is a question, with a text of 1 to 30 letters, answered by yes or no,
+and the client asks it. Anything else never reaches your code.
+
+## Which kind?
+
+| Take | When | For example |
+| --- | --- | --- |
+| `reliable` | it has to arrive. When in doubt, take this one | a reward, a setting, the end of a round |
+| `query` | you need the answer | "can I buy this?" |
+| `unreliable` | losing one changes nothing | sparks, a hit effect |
+| `newest` | only the latest value counts | where the player aims |
+
+The end of the line says who sends: `:client()` or `:server()`.
+
+If you are about to send a value each time it changes, stop. [Sync](/libraries/sync) does that for
+you, and a saved value [goes to its player already](/game-framework/saved-data).
+
+## Send and receive
 
 | | Send | Receive |
 | --- | --- | --- |
 | `:client()` event | `:fire(...)` | `:connect(function(player, ...) end)` |
 | `:server()` event | `:fire_client(player, ...)`, `:fire_clients(...)` | `:connect(function(...) end)` |
-| `:client()` query | `:call(...)`, a Future | `:on_invoke(function(player, ...) end)` |
+| `:client()` query | `:call(...)`, which gives a [Future](/libraries/future) | `:on_invoke(function(player, ...) end)` |
 
-The Schema checks the type and the range of each value, on both sides. It does not check that the player may do it: the server still decides the price, the reward and whether the player can pay.
+Connect in `init`. The network opens after every `init`, and the framework does it: never call
+`Network.start` or `Lync.start` yourself.
 
-Never call `Network.start` or `Lync.start`. `src/addons/shared/remotes.luau` does it.
+## What is still up to you
 
-What the server does with a request is up to you, and [Ratelimit](/libraries/ratelimit) keeps a client
-from sending too many:
+The schema says that "sword" is a text. It cannot say that this player may have the sword. Two things
+stay yours, in the Service:
 
-```lua
-const can_request = Ratelimit(1, Constants.COOLDOWN)
+**Decide on the server.** The client asks for an item, never for a price or a reward.
+
+**Limit how often.** A cheater can ask a thousand times a second. [Ratelimit](/libraries/ratelimit)
+says how many are too many, here 5 a second:
+
+```luau
+const can_buy = Ratelimit(5, 1)
 
 function ShopService.init()
-	ShopNetwork.Request:connect(function(player, request)
-		if can_request(player) then
-			ShopNetwork.Changed:fire_client(player, request)
-		end
+	ShopNetwork.Buy:on_invoke(function(player, item)
+		return can_buy(player) and ShopService.buy(player, item)
 	end)
 end
 ```
 
-The pages of [Network](/libraries/network) and [Schema](/libraries/schema) document every function.
+Forget one, and the [lint](/game-framework/rules) is there to catch it.

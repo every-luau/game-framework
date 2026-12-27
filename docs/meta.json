@@ -6,21 +6,24 @@
   "pages": [
     "index",
     "getting-started",
-    "how-it-works",
-    "commands",
-    "---Make a game---",
+    "first-feature",
+    "what-to-use",
+    "---Make the game---",
     "features",
     "interfaces",
     "network",
     "saved-data",
+    "selling",
     "analytics",
     "admin-and-debug",
-    "---Roblox---",
+    "---Put it online---",
     "cloud",
     "releases",
-    "---Reference---",
-    "addons",
+    "---Look it up---",
+    "commands",
     "packages",
-    "rules"
+    "addons",
+    "rules",
+    "how-it-works"
   ]
 }

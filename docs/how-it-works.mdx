@@ -1,30 +1,38 @@
 ---
 title: How It Works
-description: The tools that build the game, the folders, and what happens when it starts.
+description: What happens between the moment you save a file and the moment it runs.
 icon: Layers
 ---
 
-Nobody edits scripts in Studio. The code lives in `src/`, and four tools take it to the game:
+You can make a whole game without this page. Read it when you are curious, when something breaks, or
+when you want to change the framework itself.
 
-1. **embr** installs the packages and the tools, and runs the scripts of `ember.toml`.
-2. **rogen** reads `default.rogen.json`, looks at the name of each file of `src/features`, and writes `default.project.json`, which says where each one goes in the game.
-3. **larvae** turns `src/` into plain Luau in `dist/`: `const` becomes something Roblox reads, and `@pkg/signal` becomes a path of the game.
-4. **Rojo** sends `dist/` to Studio, or builds `game.rbxl`.
+## From your file to Studio
 
-`embr dev` keeps all four running. **Lune** runs the scripts of the project (`lune/`, `src/automations`), and **Lest** the tests.
+You save `ShopService.luau`. `embr dev` sees it, and three tools pass it along:
 
-When the game starts, the Loader of each side (`src/bootstrap`) does this, in order:
+1. **rogen** reads its name and decides where it goes. `Service` means the server.
+2. **larvae** makes it plain Luau: `const` becomes something Roblox reads, and `@pkg/signal` becomes a
+   path of the game.
+3. **Rojo** sends the result to Studio, or puts it in `game.rbxl`.
 
-1. It requires every module of its `Features` folder, plus a few addons.
-2. It calls each `init`, one at a time, the highest `priority` first.
-3. `remotes` runs last, with `priority = -math.huge`, and opens the network.
-4. It calls every `start`, all at once.
-5. `Lifecycles.connect` connects the other methods, such as `player_added`.
-6. On the client, `Interfaces.connect` shows the interfaces.
+**embr** installs all of them and runs the commands. **Lune** runs the scripts of the project, and
+**Lest** the tests.
 
-A module that fails is warned with its trace, and does not stop the others.
+## When the game starts
 
-## Layout
+Each side has one script, the Loader, in `src/bootstrap`. In order, it:
+
+1. requires every module of your features, and a few addons
+2. calls each `init`, one at a time, the highest `priority` first
+3. opens the network, once every `init` is done
+4. calls every `start`, all at once
+5. connects the other methods, such as `player_added`
+6. shows the interfaces, on the client
+
+A module that fails prints its error, and does not stop the others.
+
+## Where things are
 
 | Path | Holds | In the game |
 | --- | --- | --- |
@@ -41,7 +49,9 @@ A module that fails is warned with its trace, and does not stop the others.
 | `patches/` | our changes to packages that are not ours, applied by `embr install` | never |
 | `cloud.toml` | passes, products, configs and assets | through generated modules |
 
-## Never edit by hand
+## Do not edit these
+
+Something writes them, and would erase your change:
 
 | File | Written by |
 | --- | --- |
@@ -53,17 +63,12 @@ A module that fails is warned with its trace, and does not stop the others.
 
 The scripts and the indices of `ember.toml` are written by hand.
 
-## CI
+## On GitHub
 
 - `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests.
 - `release.yml`: builds the place, attaches it to a published release, and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to the game, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See [Releases](/game-framework/releases).
 
 Both only install the tools, with `.github/actions/setup`: the packages are committed in `src/packages`, so commit them after `embr run packages`. `release.yml` needs the secret `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.
-
-<Callout type="warn" title="Real game">
-  Publishing a release, or running `embr run release` or `embr run rollback`, changes the game that
-  players see.
-</Callout>
 
 ## Tests
 
@@ -75,7 +80,7 @@ Both only install the tools, with `.github/actions/setup`: the packages are comm
 
 After a change in `src/automations`, run `embr run specs`. After a change of an addon or a Loader, run `embr test` too.
 
-## Traps
+## If something is strange
 
 - Roblox copies `StarterPlayerScripts` to each player piece by piece. The Loader waits for `Addons` and `Features` before it requires a client module: keep that order. The tests of `embr test` do not see this, only a real playtest does.
 - `client_relative_requires` in `larvae.toml` lets a client module require another one. Leave it on.
