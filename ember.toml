@@ -87,6 +87,7 @@ serve = [
 	"larvae process --watch",
 	"rojo serve .larvae/build.project.json",
 	"lune run src/automations/release watch",
+	"lune run src/automations/source",
 ]
 
 setup = "embr install && rojo plugin install && lune run lune/lsp && lune run src/automations/setup"

@@ -31,6 +31,15 @@ seconds.
 
 `embr run add wally:scope/name` takes the package from another index.
 
+## Open a script from Studio
+
+While `embr dev` runs, two Studio plugins can open the files of the game in your editor, at the
+right line: [Loggy](https://github.com/every-luau/loggy) when you click an error, and
+[Explora](https://github.com/every-luau/explora) when you double click a script.
+
+It opens VS Code. For another editor, set the environment variable `EVERY_EDITOR` to its command,
+such as `cursor` or `zed`. Only this computer can ask, and only for the files of the game.
+
 ## Change what is on Roblox
 
 They all work on [`cloud.toml`](/game-framework/cloud).
