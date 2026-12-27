@@ -41,7 +41,7 @@ const LOWEST_ROLE = "helper"
 	the owner of the game is a creator without a line here, and so is the owner of
 	the group for the game of a group. in Studio everybody is
 
-	a command of your own is one [Kernel.command](https://every-luau.github.io/kernel)
+	a command of your own is one [Kernel.command](https://every-luau.github.io/libraries/kernel)
 	in the `init` of a service
 
 	:::info

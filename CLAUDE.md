@@ -1,4 +1,4 @@
-# framework
+# game-framework
 
 The base of the user's Roblox games. A game is a copy of this repository with its own code in `src/features`. Everything else is shared.
 The user writes to you in French, while code, docs and commit messages are in English.
@@ -164,7 +164,7 @@ Always use an alias, never `script.Parent`. `embr run check` fails when a client
 
 ## Interfaces
 
-An interface is a plain table too, in a `*Interface` file. `render` returns what to show, made with [Design](https://every-luau.github.io/design), and the framework puts it in its own ScreenGui.
+An interface is a plain table too, in a `*Interface` file. `render` returns what to show, made with [Design](https://every-luau.github.io/libraries/design), and the framework puts it in its own ScreenGui.
 
 ```luau
 const Interfaces = require("@addons/client/interfaces")
@@ -258,7 +258,7 @@ Never call `Network.start` or `Lync.start`. `src/addons/shared/remotes.luau` doe
 
 ## Saved data
 
-`@addons/server/profile` is a [Tome](https://every-luau.github.io/tome) with a page for each player. It opens when they join, and saves and closes when they leave. To save something new, add a field with a default to its schema. An old save gets the default.
+`@addons/server/profile` is a [Tome](https://every-luau.github.io/libraries/tome) with a page for each player. It opens when they join, and saves and closes when they leave. To save something new, add a field with a default to its schema. An old save gets the default.
 
 ```luau
 Profile:observe(function(page)
@@ -305,7 +305,7 @@ after_publish = true
 
 ## Admins and debug
 
-`src/addons/server/admin.luau` says who is an admin, in `ROLES` at the top of the file, and starts the console of [Kernel](https://every-luau.github.io/kernel). The owner of the game, or of its group, needs no line there. A new command is a `Kernel.command` in the `init` of a service.
+`src/addons/server/admin.luau` says who is an admin, in `ROLES` at the top of the file, and starts the console of [Kernel](https://every-luau.github.io/libraries/kernel). The owner of the game, or of its group, needs no line there. A new command is a `Kernel.command` in the `init` of a service.
 
 The debug screen opens with Ctrl+Shift+D, or with `debug` in the console. Everybody has it in Studio and in the test game (`[env.test]` in `cloud.toml`). In the real game, only the role `helper` and above. It shows the fps, the ping, the memory, the character, the server, and the errors and warnings of both sides.
 
@@ -443,7 +443,7 @@ After a change in `src/automations`, run `embr run specs`. After a change of an 
 ## CI
 
 - `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests.
-- `release.yml`: builds the place, attaches it to a published release, and and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to the game, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
+- `release.yml`: builds the place, attaches it to a published release, and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to the game, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
 
 Both only install the tools, with `.github/actions/setup`: the packages are committed in `src/packages`, so commit them after `embr run packages`. `release.yml` needs the secret `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.
 

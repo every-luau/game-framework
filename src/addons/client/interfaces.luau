@@ -18,7 +18,7 @@ const Void = require("@pkg/void")
 
 	| Field | What it does |
 	| --- | --- |
-	| `render(self, void)` | returns what to show: a [Design](https://every-luau.github.io/design) stream, an instance, or a list of them |
+	| `render(self, void)` | returns what to show: a [Design](https://every-luau.github.io/libraries/design) stream, an instance, or a list of them |
 	| `open` | an atom: set it to true to show the interface, to false to hide it. without it, the interface is always there |
 	| `window` | true when only one can be open at a time: it closes the other windows as it opens |
 	| `close_time` | the seconds it stays on the screen once closed, for an animation |

@@ -6,7 +6,7 @@ const Tome = require("@pkg/tome")
 --[=[
 	@class Profile
 
-	the saved data of each player, a [Tome](https://every-luau.github.io/tome)
+	the saved data of each player, a [Tome](https://every-luau.github.io/libraries/tome)
 	whose page opens when a player joins and closes when they leave
 
 	add a field to the schema to save it: a page saved before gets its default

@@ -10,7 +10,7 @@ local key = require("./core/key")
 local manifest = require("./core/manifest")
 local public = require("./roblox/public")
 
-local FRAMEWORK = "every-luau/framework"
+local FRAMEWORK = "every-luau/game-framework"
 local ROGEN = "default.rogen.json"
 local ENV = ".env"
 local KEYS = "https://create.roblox.com/dashboard/credentials"
@@ -110,7 +110,7 @@ local function run()
 		found = ask_game()
 	end
 
-	if name == "framework" then
+	if name == "game-framework" then
 		local chosen = ask("Name of the project", found)
 		if chosen then
 			set_name(chosen)

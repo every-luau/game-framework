@@ -1,5 +1,5 @@
 {
-	"name": "framework",
+	"name": "game-framework",
 	"sourcePaths": [
 		"src/features"
 	],

@@ -1,4 +1,4 @@
-# framework
+# game-framework
 
 A framework to make Roblox games: saved data, remotes, purchases, analytics and 50 libraries are
 already set up. You only write the game, in `src/features`.
@@ -40,8 +40,8 @@ Open a new terminal. `embr --version` has to answer.
 **2. Get the project.**
 
 ```console
-git clone https://github.com/every-luau/framework.git
-cd framework
+git clone https://github.com/every-luau/game-framework.git
+cd game-framework
 ```
 
 **3. Install the rest.** The login opens your browser, and is needed for the `every/*` packages.
@@ -126,9 +126,10 @@ game, or the name of another place: `embr run studio arena`.
 
 ## Learn more
 
+- [every-luau.github.io/game-framework](https://every-luau.github.io/game-framework) has the docs of the framework.
 - [CLAUDE.md](CLAUDE.md) explains how everything works, for people and for Claude.
 - [src/automations](src/automations/README.md) explains `cloud.toml`.
-- [every-luau](https://every-luau.github.io) has the docs of the libraries.
+- [every-luau.github.io/libraries](https://every-luau.github.io/libraries) has the docs of the libraries.
 
 ## License
 
