@@ -6,7 +6,8 @@ badges, experience configs and assets. Then it writes the modules the game reads
 ## Start
 
 1. `embr run setup` asks for your game and fills `cloud.toml`.
-2. It makes `.env`, where you paste an API key. `.env` is never committed.
+2. It opens the page of Roblox that makes an API key, with everything ticked already, and makes
+   `.env`, where you paste the key. `.env` is never committed.
 3. `embr run doctor` says what is missing.
 4. For a game that already sells things, `embr run import` adds them to `cloud.toml`.
 

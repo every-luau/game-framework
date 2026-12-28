@@ -8,6 +8,7 @@ local stdio = require("@lune/stdio")
 local fill = require("./core/fill")
 local key = require("./core/key")
 local manifest = require("./core/manifest")
+local open = require("./core/open")
 local public = require("./roblox/public")
 
 local FRAMEWORK = "every-luau/game-framework"
@@ -86,7 +87,22 @@ local function ask_key()
 	end
 
 	print(`\nThe Roblox key goes in the file {ENV}, never in the terminal.`)
-	print(`Make one on {KEYS}, {ENV} says what to tick, and paste it after {key.NAME}=`)
+
+	local universe = manifest.load().universe
+	local ok, found = pcall(public.game, universe)
+
+	if universe ~= 0 and ok and found then
+		local link = key.link(found.universe, found.group)
+		print(`This link makes one for {found.name}, with everything ticked already:\n\n{link}\n`)
+
+		if stdio.prompt("confirm", "Open it in your browser?") and not pcall(open, link) then
+			print("the browser did not open, copy the link")
+		end
+
+		print(`Give the key a name, press Create, and paste it in {ENV} after {key.NAME}=`)
+	else
+		print(`Make one on {KEYS}, {ENV} says what to tick, and paste it after {key.NAME}=`)
+	end
 
 	while not key.read() do
 		if not stdio.prompt("confirm", "Is it done? (n to do it later)") then

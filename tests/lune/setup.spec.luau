@@ -4,6 +4,7 @@ local fs = require("@lune/fs")
 
 local Lest = require("@lest")
 local fill = require("../../src/automations/core/fill")
+local key = require("../../src/automations/core/key")
 local manifest = require("../../src/automations/core/manifest")
 
 local describe, it, expect = Lest.describe, Lest.it, Lest.expect
@@ -38,5 +39,13 @@ describe("setup", function()
 		end
 
 		expect(fill.repository_of("game")).toBe(nil)
+	end)
+
+	it("makes the link of a key for the game and its owner", function()
+		local link = key.link(55, 7)
+		expect(string.find(link, "?prefill=1&scope=game-pass%3A55%3Aread%2Cwrite&", 1, true) ~= nil).toBe(true)
+		expect(string.find(link, "scope=asset%3AG7%3Aread%2Cwrite", 1, true) ~= nil).toBe(true)
+		expect(string.find(link, "scope=legacy-asset%3A%3Amanage", 1, true) ~= nil).toBe(true)
+		expect(string.find(key.link(55), "scope=asset%3AU%3Aread%2Cwrite", 1, true) ~= nil).toBe(true)
 	end)
 end)

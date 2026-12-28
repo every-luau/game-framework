@@ -53,7 +53,7 @@ embr run setup
 
 `setup` installs the packages, the tools and the Rojo plugin of Studio. Restart Studio if it was open.
 Then it asks for the link of your game, its name, its GitHub repository and your Roblox key. Skip what
-you do not have yet: run it again later, it only asks for what is missing.
+you do not have yet: run it again later, it takes seconds and only asks for what is missing.
 
 **4. Start.**
 

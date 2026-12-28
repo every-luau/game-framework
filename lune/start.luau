@@ -17,25 +17,10 @@ local process = require("@lune/process")
 local stdio = require("@lune/stdio")
 
 local manifest = require("../src/automations/core/manifest")
+local open = require("../src/automations/core/open")
 local public = require("../src/automations/roblox/public")
 
 local USAGE = "usage: embr run <studio|game|dashboard> [place] [--env name]"
-
---- Hands the URL to the OS so the registered handler takes it: Studio for
---- roblox-studio:, the Roblox client for roblox:, the browser for https:.
-local function open(url: string)
-	local program, params = "xdg-open", { url }
-
-	if process.os == "windows" then
-		program, params = "rundll32", { "url.dll,FileProtocolHandler", url }
-	elseif process.os == "macos" then
-		program = "open"
-	end
-
-	if not process.exec(program, params, { stdio = "none" }).ok then
-		error(`could not open {url}`, 0)
-	end
-end
 
 local function dispatch()
 	local target = process.args[1]

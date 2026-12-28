@@ -3,7 +3,7 @@
 local net = require("@lune/net")
 local serde = require("@lune/serde")
 
-export type Game = { universe: number, root: number, name: string }
+export type Game = { universe: number, root: number, name: string, group: number? }
 
 local public = {}
 
@@ -29,7 +29,16 @@ end
 ]=]
 function public.game(universe: number): Game?
 	local found = get(`https://develop.roblox.com/v1/universes/{universe}`)
-	return if found then { universe = found.id, root = found.rootPlaceId, name = found.name } else nil
+	if not found then
+		return nil
+	end
+
+	return {
+		universe = found.id,
+		root = found.rootPlaceId,
+		name = found.name,
+		group = if found.creatorType == "Group" then found.creatorTargetId else nil,
+	}
 end
 
 function public.universe_of(place: number): number?
