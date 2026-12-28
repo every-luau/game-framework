@@ -7,9 +7,11 @@ export type Game = { universe: number, root: number, name: string }
 
 local public = {}
 
-local function get(url: string): any
+local function get(url: string): any?
 	local sent, response = pcall(net.request, url)
-	if not sent or not response.ok then
+	if sent and (response.statusCode == 400 or response.statusCode == 404) then
+		return nil
+	elseif not sent or not response.ok then
 		error("Roblox did not answer, try again in a moment", 0)
 	end
 
@@ -22,17 +24,17 @@ end
 	@param universe number
 	@return Game?
 
-	What anybody can see of a game, without an API key.
+	What anybody can see of a game, without an API key. It finds private games too, which
+	`games.roblox.com` hides.
 ]=]
 function public.game(universe: number): Game?
-	local found = get(`https://games.roblox.com/v1/games?universeIds={universe}`).data
-	local first = if found then found[1] else nil
-
-	return if first and first.id == universe then { universe = first.id, root = first.rootPlaceId, name = first.name } else nil
+	local found = get(`https://develop.roblox.com/v1/universes/{universe}`)
+	return if found then { universe = found.id, root = found.rootPlaceId, name = found.name } else nil
 end
 
 function public.universe_of(place: number): number?
-	return tonumber(get(`https://apis.roblox.com/universes/v1/places/{place}/universe`).universeId)
+	local found = get(`https://apis.roblox.com/universes/v1/places/{place}/universe`)
+	return if found then tonumber(found.universeId) else nil
 end
 
 --[=[
