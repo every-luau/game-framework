@@ -11,7 +11,7 @@
 
 local fs = require("@lune/fs")
 
-for _, path in { "dist", ".larvae" } do
+for _, path in { "dist", ".larvae", ".places" } do
 	if fs.isDir(path) then
 		fs.removeDir(path)
 	end

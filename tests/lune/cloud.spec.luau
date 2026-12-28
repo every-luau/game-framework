@@ -420,7 +420,7 @@ describe("after_publish", function()
 
 		local function release(text: string)
 			local self = project.new(manifest.parse(text), known, send)
-			project.release(self)
+			project.release(self, { "root" })
 			sync.apply(self, project.plan(self), { save = function() end })
 		end
 

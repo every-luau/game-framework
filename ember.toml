@@ -80,31 +80,33 @@ elo = { name = "every/elo", version = "^0.0.1", index = "ember" }
 lori = { name = "kyrorblx/lori", version = "0.1.7", index = "wally" }
 
 [scripts]
-preserve = "lune run lune/clean && rogen write && larvae process"
+preserve = "lune run src/automations/build --code"
 serve = [
 	"rogen write --watch",
 	"lune run src/automations/packages watch",
 	"larvae process --watch",
-	"rojo serve .larvae/build.project.json",
+	"lune run src/automations/dev --serve",
 	"lune run src/automations/release watch",
 	"lune run src/automations/source",
 ]
 
 setup = "(embr install --locked || embr install) && rojo plugin install && lune run lune/lsp && lune run src/automations/setup"
-dev = "embr serve"
-build = "lune run lune/clean && rogen write && larvae process && rojo build .larvae/build.project.json -o game.rbxl"
-start = "lune run lune/start"
+dev = "lune run src/automations/dev"
+build = "lune run src/automations/build"
+start = "lune run src/automations/menu"
 studio = "lune run lune/start studio"
 game = "lune run lune/start game"
 dashboard = "lune run lune/start dashboard"
 new = "lune run src/automations/feature"
+place = "lune run src/automations/place"
+publish = "lune run src/automations/publish"
 
-test = "embr build && lest run engine"
+test = "embr run preserve && rojo build .larvae/build.project.json -o game.rbxl && lest run engine"
 specs = "lest run tools"
 fmt = "larvae fmt src/addons src/bootstrap src/features"
 lint = "larvae lint src/addons src/bootstrap src/features"
 typecheck = "lune run lune/typecheck"
-check = "lune run src/automations/packages check && rogen write && rogen check && larvae check && lune run src/automations/cloud check"
+check = "lune run src/automations/packages check && lune run src/automations/build --check && rogen write && rogen check && larvae check && lune run src/automations/cloud check"
 verify = "larvae fmt --check src/addons src/bootstrap src/features && embr run check && embr run lint && embr run typecheck && embr run specs"
 
 packages = "lune run src/automations/packages"

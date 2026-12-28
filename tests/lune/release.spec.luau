@@ -129,7 +129,7 @@ end)
 
 describe("follow", function()
 	local function start(): (any, () -> string?)
-		local state = { version = 5, known = {} :: { any }, tags = {} :: { string }, made = {} :: { any }, on = true }
+		local state = { version = 5, known = {} :: { any }, tags = {} :: { string }, made = {} :: { any }, on = true, cloud = "[experience]\nuniverse = 7" }
 		local function send(request: any): any
 			if string.find(request.path, "/cloud/v2", 1, true) then
 				return { rootPlace = "universes/7/places/70" }
@@ -152,7 +152,7 @@ describe("follow", function()
 		}
 
 		return state, follow(function()
-			return if state.on then { send = send, universe = 7, hub = hub } else nil
+			return if state.on then { send = send, wanted = manifest.parse(state.cloud), hub = hub } else nil
 		end, function()
 			return "abc", false
 		end)
@@ -181,6 +181,19 @@ describe("follow", function()
 		look()
 		look()
 		expect(#state.made).toBe(0)
+	end)
+
+	it("writes the version of every place, so that no other place is published", function()
+		local state, look = start()
+		state.cloud ..= "\nplaces = { lobby = 70, arena = 80 }"
+		look()
+		look()
+
+		local notes = state.made[1].notes
+		expect(releases.version_of(notes, "main")).toBe(5)
+		expect(releases.version_of(notes, "main", "arena")).toBe(5)
+		expect(releases.version_of(notes, "main", "lobby")).toBe(nil)
+		expect(releases.notes(notes)).toBe("")
 	end)
 
 	it("does nothing while the game is not set up", function()

@@ -1,6 +1,7 @@
 .env
 
 .larvae/
+.places/
 /dist/
 
 /default.project.json

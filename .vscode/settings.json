@@ -32,6 +32,7 @@
     ".claude": true,
     ".gitignore": true,
     ".larvae": true,
+    ".places": true,
     ".lest": true,
     ".luau-lsp": true,
     ".luaurc": true,

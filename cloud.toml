@@ -16,8 +16,8 @@ universe = 0
 # Who owns the images and sounds you upload: { user = ID } or { group = ID }
 # creator = { user = 0 }
 
-# The other places of your game, if it has some.
-# places = { arena = 0 }
+# Several places? `embr run place arena` names them all here, with a folder in src/features for each.
+# places = { lobby = 0, arena = 0 }
 
 # Your test game. Pre-releases go there.
 # [env.test]

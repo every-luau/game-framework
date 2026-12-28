@@ -2,8 +2,6 @@
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
-local roblox = require("@lune/roblox")
-local serde = require("@lune/serde")
 local stdio = require("@lune/stdio")
 local task = require("@lune/task")
 
@@ -14,9 +12,10 @@ local github = require("./github")
 local key = require("./core/key")
 local lock = require("./core/lock")
 local manifest = require("./core/manifest")
-local merge = require("./core/merge")
+local layout = require("./core/layout")
 local places = require("./roblox/places")
 local releases = require("./core/releases")
+local ship = require("./core/ship")
 
 type Target = {
 	manifest: manifest.Manifest,
@@ -25,21 +24,22 @@ type Target = {
 	known: { releases.Release },
 }
 
-local BUILD = "game.rbxl"
-local PROJECT = "default.project.json"
+local FILES = ".places/release"
 local TEST = "test"
 local SECONDS_BETWEEN_LOOKS = 60
 
 local USAGE = [[
 embr run release <command>
 
-  watch            makes a GitHub release each time the root place is published.
+  watch            makes a GitHub release each time the place where players start
+                   is published.
                    embr dev runs it
 
 The release workflow runs the others, in this order:
 
   prepare <tag>    syncs cloud.toml before the build, so new items have their ids
-  publish <tag>    publishes the code of game.rbxl to the root place, keeps its map,
+  files <tag>      copies each built place to .places/release, named after the tag
+  publish <tag>    publishes the code of the build to each place, keeps its map,
                    then syncs what waited for the publish
   announce <tag>   tells Discord
   save             commits the ids of the sync to the main branch
@@ -97,14 +97,6 @@ local function sync(target: Target, ...: string)
 	end
 end
 
-local function merged(place: string): string
-	local tree = (serde.decode("json", fs.readFile(PROJECT)) :: any).tree
-	local game = roblox.deserializePlace(place)
-	merge.code(tree, roblox.deserializePlace(fs.readFile(BUILD)), game)
-
-	return roblox.serializePlace(game)
-end
-
 local function prepare(tag: string)
 	local target = find(tag)
 	if target and not version_of(target) then
@@ -119,20 +111,50 @@ local function publish(tag: string)
 	end
 
 	local env = target.manifest.env
-	local done = version_of(target)
+	local body = target.release.body
+	local built = layout.places(manifest.load())
+	local send = connect()
+	local released = {}
 
-	if done then
-		print(`{tag} is already version {done} of the place`)
-	else
-		local send = connect()
-		local root = places.root(send, target.manifest.universe)
-		local version = places.publish(send, root, merged(places.download(send, root)))
+	for _, place in ship.root_last(places.targets(send, target.manifest)) do
+		local label = ship.label(place)
+		local done = releases.version_of(body, env, label)
 
-		target.hub.edit(tag, `{target.release.body}\n\n{releases.mark(version, env)}`)
-		print(`published {tag} as version {version} of {root}`)
+		if done then
+			print(`{tag} is already version {done} of {place.name}`)
+		else
+			local version = ship.publish(send, place, built)
+			body = `{body}\n\n{releases.mark(version, env, label)}`
+			target.hub.edit(tag, body)
+			print(`published {tag} as version {version} of {place.name}`)
+		end
+
+		if place.root or not done then
+			table.insert(released, place)
+		end
 	end
 
-	sync(target, "--released")
+	sync(target, "--released", ship.names(released))
+end
+
+local function copy_files(tag: string)
+	if fs.isDir(FILES) then
+		fs.removeDir(FILES)
+	elseif not fs.isDir(layout.FOLDER) then
+		fs.writeDir(layout.FOLDER)
+	end
+
+	fs.writeDir(FILES)
+
+	local places_built = layout.places(manifest.load())
+	local name = string.match(process.env.GITHUB_REPOSITORY or "", "/(.+)$") or "game"
+
+	for _, place in places_built do
+		local suffix = if #places_built > 1 then `-{place.name}` else ""
+		local path = `{FILES}/{name}-{string.gsub(tag, "/", "-")}{suffix}.rbxl`
+		fs.copy(place.build, path)
+		print(path)
+	end
 end
 
 local function announce(tag: string)
@@ -203,7 +225,7 @@ local function watch()
 			return nil
 		end
 
-		return { send = client.new(api_key), universe = wanted.universe, hub = github.new(wanted.repository) }
+		return { send = client.new(api_key), wanted = wanted, hub = github.new(wanted.repository) }
 	end, github.commit)
 
 	local last_problem = ""
@@ -222,7 +244,7 @@ local function watch()
 	end
 end
 
-local BY_TAG: { [string]: (tag: string) -> () } = { prepare = prepare, publish = publish, announce = announce }
+local BY_TAG: { [string]: (tag: string) -> () } = { prepare = prepare, files = copy_files, publish = publish, announce = announce }
 
 local function run()
 	local command, tag = process.args[1], process.args[2]

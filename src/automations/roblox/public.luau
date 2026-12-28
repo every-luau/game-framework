@@ -46,6 +46,11 @@ function public.universe_of(place: number): number?
 	return if found then tonumber(found.universeId) else nil
 end
 
+function public.places(universe: number): { { id: number, name: string } }
+	local found = get(`https://develop.roblox.com/v1/universes/{universe}/places?limit=100`)
+	return if found then found.data else {}
+end
+
 --[=[
 	@within public
 	@function find

@@ -10,7 +10,7 @@ Nobody edits scripts in Studio. The code lives in `src/`, and four tools take it
 1. **embr** installs the packages and the tools, and runs the scripts of `ember.toml`.
 2. **rogen** reads `default.rogen.json`, looks at the name of each file of `src/features`, and writes `default.project.json`, which says where each one goes in the game.
 3. **larvae** turns `src/` into plain Luau in `dist/`: `const` becomes something Roblox reads, and `@pkg/signal` becomes a path of the game.
-4. **Rojo** sends `dist/` to Studio, or builds `game.rbxl`.
+4. **Rojo** sends `dist/` to Studio, or builds `game.rbxl`. With several places, each has a project of its own in `.places`, see [Places](#places).
 
 `embr dev` keeps all four running. **Lune** runs the scripts of the project (`lune/`, `src/automations`), and **Lest** the tests.
 
@@ -29,7 +29,7 @@ A module that fails is warned with its trace, and does not stop the others.
 
 | Path | Holds | In the game |
 | --- | --- | --- |
-| `src/features/` | the game, one folder per feature | `Features` of each side |
+| `src/features/` | the game, one folder per feature. With several places, a folder for each one and `common`, see [Places](#places) | `Features` of each side |
 | `src/addons/shared/` | modules for both sides | `ReplicatedStorage/Addons` |
 | `src/addons/server/` | server modules | `ServerScriptService/Addons` |
 | `src/addons/client/` | client modules | `StarterPlayerScripts/Addons` |
@@ -50,7 +50,8 @@ A module that fails is warned with its trace, and does not stop the others.
 | `cloud.lock.json` | `embr run sync` |
 | packages and tools of `ember.toml`, `.packages.sync`, `ember.lock` | `embr run packages`, from `packages.toml` |
 | `src/packages/` | `embr install` |
-| `default.project.json`, `sourcemap.json`, `dist/`, `.larvae/`, `game.rbxl` | the build |
+| `default.project.json`, `sourcemap.json`, `dist/`, `.larvae/`, `.places/`, `game.rbxl` | the build |
+| `sourcePaths` of `default.rogen.json` | the build, from the places of `cloud.toml` |
 
 The scripts and the indices of `ember.toml` are written by hand.
 
@@ -61,13 +62,16 @@ The scripts and the indices of `ember.toml` are written by hand.
 | Command | What it does |
 | --- | --- |
 | `embr run setup` | for a new computer: installs the packages and tools, the Rojo plugin of Studio and the editor's copies of larvae and Rojo. Then it asks for what `cloud.toml` and `.env` miss, so only a person can answer it |
-| `embr dev` | cleans, builds, then watches the files, the packages and Studio. It never ends: run it in the background |
-| `embr build` | cleans, then makes `game.rbxl` |
-| `embr run new Shop` | makes the five files of a feature. `embr run new Shop Service` makes only this one and the ones it requires |
+| `embr start` | a menu of the commands below, for a person |
+| `embr dev` | with several places, takes the names of the ones to work on, and asks a person who gives none. It asks to open Studio, then cleans, builds, and watches the files, the packages and Studio. It never ends: run it in the background |
+| `embr build` | cleans, then makes `game.rbxl`, or `.places/<place>.rbxl` for each place |
+| `embr run place arena [id]` | adds a place to `cloud.toml` and makes its folder. The first time, it also names the place where players start |
+| `embr run publish [place]` | syncs `cloud.toml`, builds this folder and publishes it in every place, then makes the release |
+| `embr run new Shop` | makes the five files of a feature. `embr run new Shop Service` makes only this one and the ones it requires. `embr run new arena/Race` makes a feature only the arena has |
 | `embr run studio`, `game`, `dashboard` | opens the game there, with the `universe` of `cloud.toml`. Takes the name of another place, and `--env test` |
 | `embr fmt` | larvae fmt |
 | `embr run verify` | the format, `check`, `lint`, `typecheck` and `specs`, in a few seconds. Run it before you say you are done |
-| `embr run check` | routes, requires, `packages.toml` and `cloud.toml` |
+| `embr run check` | places, routes, requires, `packages.toml` and `cloud.toml` |
 | `embr run lint` | larvae lint, with the [rules](#rules) of this project |
 | `embr run typecheck` | luau-lsp, the same errors the editor shows |
 | `embr run specs` | `tests/lune` |
@@ -77,14 +81,14 @@ The scripts and the indices of `ember.toml` are written by hand.
 | `embr run packages` | brings `packages.toml` and `ember.toml` together, then installs |
 | `embr run plan`, `sync`, `wait`, `import`, `doctor` | short forms of `embr run cloud <command>`, see [below](#passes-products-and-configs) |
 | `embr run release watch` | makes a GitHub release when the place is published. `embr dev` runs it |
-| `embr run rollback` | puts an older published version of the game online again |
+| `embr run rollback` | puts an older published version online again. Takes the name of a place |
 | `embr run clean` | deletes what the build writes |
 | `embr run sourcemap` | writes `sourcemap.json` again |
 | `embr run lsp` | updates the editor's copies of larvae and Rojo |
 
 ## Features
 
-A feature is one folder of `src/features`. The name of a file says where it goes:
+A feature is one folder of `src/features`, or with several places, of `src/features/common` or `src/features/<place>`. The name of a file says where it goes:
 
 | File | Goes to |
 | --- | --- |
@@ -161,6 +165,23 @@ Use these methods instead of connecting `Players.PlayerAdded` or `RunService` yo
 | `@lest` | Lest, in specs only |
 
 Always use an alias, never `script.Parent`. `embr run check` fails when a client module requires a server one. The aliases are in `larvae.toml` and `.luaurc`: change both.
+
+## Places
+
+```toml
+[experience]
+universe = 123
+places = { lobby = 456, arena = 789 }
+```
+
+- A game of one place has no `places`, and its features are right in `src/features`: `@features/Shop/ShopConstants`.
+- With several, `places` has every one, with the one where players start. The features are in `src/features/common` and `src/features/<place>`: `@features/common/Shop/ShopConstants`.
+- `embr run place` does the change from one to several: it moves the features to `common` and rewrites their requires.
+- Each place gets the addons, the packages, the Loaders, `src/features/common` and the folder with its name. The code of the arena is not in the lobby at all, so never test `game.PlaceId`.
+- `common` cannot require a place, and a place cannot require another one: move what both need to `common`. Two folders cannot have the same file either. `embr run check` says so.
+- Passes, products, configs and saved data belong to the game, so every place shares them.
+- larvae runs once for all the places: `default.project.json` has the features of all of them, for the editor, the typecheck and the tests. `src/automations/core/layout.luau` writes the config of each place.
+- To send players to another place, use `portal`.
 
 ## Interfaces
 
@@ -443,8 +464,8 @@ After a change in `src/automations`, run `embr run specs`. After a change of an 
 ## CI
 
 - `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests.
-- `release.yml`: builds the place, attaches it to a published release, and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to the game, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
+- `release.yml`: builds the places, attaches them to a published release, and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to every place, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
 
 Both only install the tools, with `.github/actions/setup`: the packages are committed in `src/packages`, so commit them after `embr run packages`. `release.yml` needs the secret `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.
 
-**Publishing a release, or running `embr run release` or `embr run rollback`, changes the real game: never do it unless the user asks.**
+**Publishing a release, or running `embr run publish`, `embr run release` or `embr run rollback`, changes the real game: never do it unless the user asks.**

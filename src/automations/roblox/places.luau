@@ -4,11 +4,14 @@ local net = require("@lune/net")
 local serde = require("@lune/serde")
 
 local client = require("./client")
+local files = require("../core/files")
+local manifest = require("../core/manifest")
 local operations = require("./operations")
 
 local HISTORY = "/place-version-history-api/v1/%d/history"
 
 export type Version = { number: number, created: string }
+export type Target = { name: string, id: number, root: boolean }
 
 local places = {}
 
@@ -17,6 +20,66 @@ function places.root(send: client.Client, universe: number): number
 	local id = tonumber(string.match(answer.rootPlace or "", "/places/(%d+)$"))
 
 	return id or error(`Roblox answered without the root place of {universe}`, 0)
+end
+
+--[=[
+	@within places
+	@function targets
+	@param send Client
+	@param wanted Manifest
+	@return { Target }
+
+	Every place that gets the code: the ones of `places`, or only the root place when
+	there are none.
+]=]
+function places.targets(send: client.Client, wanted: manifest.Manifest): { Target }
+	local root = places.root(send, wanted.universe)
+	if next(wanted.places) == nil then
+		if wanted.env ~= manifest.MAIN and next(manifest.load().places) ~= nil then
+			error(`{manifest.FILE}: env.{wanted.env} needs places too, with the same names as the game`, 0)
+		end
+
+		return { { name = manifest.ROOT, id = root, root = true } }
+	end
+
+	local found, has_root = {}, false
+	for _, name in files.sorted_keys(wanted.places) do
+		local id = wanted.places[name]
+		has_root = has_root or id == root
+		table.insert(found, { name = name, id = id, root = id == root })
+	end
+
+	if not has_root then
+		error(`{manifest.FILE}: the places of {wanted.env} need the one where players start, {root}, with a name such as lobby`, 0)
+	end
+
+	return found
+end
+
+--[=[
+	@within places
+	@function pick
+	@param targets { Target }
+	@param names { string }
+	@return { Target }
+]=]
+function places.pick(targets: { Target }, names: { string }): { Target }
+	local picked = {}
+	for _, name in names do
+		local found: Target? = nil
+		local known = {}
+
+		for _, target in targets do
+			table.insert(known, target.name)
+			if target.name == name or (target.root and name == manifest.ROOT) then
+				found = target
+			end
+		end
+
+		table.insert(picked, found or error(`there is no place called {name}, only {table.concat(known, ", ")}`, 0))
+	end
+
+	return picked
 end
 
 function places.name(send: client.Client, universe: number): string

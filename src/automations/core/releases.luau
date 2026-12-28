@@ -9,8 +9,9 @@ local MARK = "Place version"
 
 local releases = {}
 
-local function label(env: string): string
-	return if env == manifest.MAIN then `{MARK}: ` else `{MARK} ({env}): `
+local function label(env: string, place: string?): string
+	local where = if place then `{MARK} [{place}]` else MARK
+	return if env == manifest.MAIN then `{where}: ` else `{where} ({env}): `
 end
 
 --[=[
@@ -18,13 +19,14 @@ end
 	@function mark
 	@param version number
 	@param env string
+	@param place string? -- nil for the place where players start
 	@return string
 
 	The line of a release that says which version of the place it is. It is what stops
 	a publish from making a release that publishes again.
 ]=]
-function releases.mark(version: number, env: string): string
-	return `{label(env)}{version}`
+function releases.mark(version: number, env: string, place: string?): string
+	return `{label(env, place)}{version}`
 end
 
 --[=[
@@ -32,11 +34,12 @@ end
 	@function version_of
 	@param body string
 	@param env string
+	@param place string?
 	@return number? -- the newest one, since a rollback adds a second line
 ]=]
-function releases.version_of(body: string, env: string): number?
+function releases.version_of(body: string, env: string, place: string?): number?
 	local newest: number? = nil
-	local wanted = label(env)
+	local wanted = label(env, place)
 
 	for line in string.gmatch(body, "[^\r\n]+") do
 		if string.sub(line, 1, #wanted) == wanted then

@@ -143,16 +143,17 @@ end
 	@within project
 	@function release
 	@param self Project
+	@param released { string } -- names of places
 
-	Goes on as if the root place was just published: what waited for it does not wait
+	Goes on as if these places were just published: what waited for them does not wait
 	any more, and what waits for other places still does.
 ]=]
-function project.release(self: Project)
+function project.release(self: Project, released: { string })
 	for _, items in { self.manifest.passes, self.manifest.products } do
 		for _, item in items do
 			local rest = {}
 			for _, name in item.after_publish or {} do
-				if name ~= manifest.ROOT then
+				if not table.find(released, name) then
 					table.insert(rest, name)
 				end
 			end

@@ -1,7 +1,7 @@
 --!strict
 
-const Constants = require("@features/__NAME__/__NAME__Constants")
-const __NAME__Network = require("@features/__NAME__/__NAME__Network")
+const Constants = require("@features/__PLACE__/__NAME__/__NAME__Constants")
+const __NAME__Network = require("@features/__PLACE__/__NAME__/__NAME__Network")
 const Ratelimit = require("@pkg/ratelimit")
 
 const can_request = Ratelimit(1, Constants.COOLDOWN)

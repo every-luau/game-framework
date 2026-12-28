@@ -1,7 +1,7 @@
 --!strict
 
-const __NAME__Interface = require("@features/__NAME__/__NAME__Interface")
-const __NAME__Network = require("@features/__NAME__/__NAME__Network")
+const __NAME__Interface = require("@features/__PLACE__/__NAME__/__NAME__Interface")
+const __NAME__Network = require("@features/__PLACE__/__NAME__/__NAME__Network")
 
 const __NAME__Controller = {}
 

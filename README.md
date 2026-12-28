@@ -81,15 +81,17 @@ Everything goes through `embr run <command>`. Type it alone to see every command
 embr run
 ```
 
-`dev`, `build`, `test` and `fmt` also work without `run`.
+`start`, `dev`, `build`, `test` and `fmt` also work without `run`.
 
 **Every day**
 
 | Command | What it does |
 | --- | --- |
-| `embr run dev` | builds at each save and syncs with Studio |
-| `embr run new Shop` | makes a feature |
-| `embr run build` | makes `game.rbxl` |
+| `embr start` | a menu of what you can do, when you do not remember a command |
+| `embr dev` | builds at each save and syncs with Studio |
+| `embr run new Shop` | makes a feature. `embr run new` asks for the rest |
+| `embr run publish` | shows what changes, asks, then puts the game online |
+| `embr build` | makes `game.rbxl` |
 | `embr run studio` | opens the game in Studio |
 | `embr run game` | plays the game |
 | `embr run dashboard` | opens the game on the Creator Hub |
@@ -123,6 +125,28 @@ embr run
 
 `studio`, `game` and `dashboard` open the `universe` of `cloud.toml`. Add `--env test` for the test
 game, or the name of another place: `embr run studio arena`.
+
+## Several places
+
+A game of one place has its features right in `src/features`. With several, there is a folder for each
+place, and `common` for what they all have. `embr run place` moves your features there the first time.
+The framework is in every place.
+
+```
+src/features/
+  common/Shop/     every place
+  lobby/Hub/       only the lobby
+  arena/Race/      only the arena
+```
+
+| Command | What it does |
+| --- | --- |
+| `embr run place arena` | adds a place: its line in `cloud.toml` and its folder |
+| `embr run new arena/Race` | makes a feature only the arena has |
+| `embr dev arena` | works on the arena. `embr dev lobby arena` does both at once |
+| `embr run rollback arena` | puts an older version of the arena online again |
+
+`embr run publish` and the releases update every place, and keep the map of each one.
 
 ## Learn more
 

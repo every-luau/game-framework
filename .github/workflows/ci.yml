@@ -33,4 +33,4 @@ jobs:
         run: embr run typecheck
 
       - name: Build
-        run: embr build && ls -l game.rbxl
+        run: embr build

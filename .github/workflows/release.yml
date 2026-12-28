@@ -38,20 +38,15 @@ jobs:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
         run: embr run release prepare "$TAG"
 
-      - name: Build the place
+      - name: Build the places
         run: embr build
 
-      - name: Name the file after the tag
-        id: name
-        run: |
-          NAME="${{ github.event.repository.name }}-${TAG}.rbxl"
-          cp game.rbxl "$NAME"
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-
-      - name: Attach it to the release
+      - name: Attach each place to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "${{ steps.name.outputs.name }}" --clobber
+        run: |
+          embr run release files "$TAG"
+          gh release upload "$TAG" .places/release/*.rbxl --clobber
 
       - name: Publish the game
         if: github.event_name == 'release'
