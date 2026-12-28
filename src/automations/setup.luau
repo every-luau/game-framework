@@ -137,6 +137,10 @@ local function run()
 		ask_repository()
 	end
 
+	if manifest.load().universe ~= wanted.universe then
+		process.exec("lune", { "run", "src/automations/cloud", "generate" }, { stdio = "forward" })
+	end
+
 	if not key.read() then
 		ask_key()
 	end
