@@ -8,6 +8,6 @@ package png = pesde picguin/png@^
 tool larvae = tools larvae-luau/larvae@0.9.0
 tool lest = tools lest-luau/lest@0.6.0
 tool luau-lsp = tools JohnnyMorganz/luau-lsp@1.69.0
-tool lune = tools lune-org/lune@0.10.5
+tool lune = tools lune-org/lune@0.11.2
 tool rogen = tools LDGerrits/rogen@2.0.0
 tool rojo = tools rojo-rbx/rojo@7.8.1

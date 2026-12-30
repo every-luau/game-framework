@@ -610,6 +610,12 @@ asset = "rogen-v2.0.0-windows-x86_64.zip"
 sha256 = "854cf1ba166ba4924e14388e0c08a9097accbaead70ffb38d7fefceb19581a24"
 
 [[tool]]
+name = "lune-org/lune"
+version = "0.11.2"
+asset = "lune-0.11.2-windows-x86_64.zip"
+sha256 = "6d57c0becb358e5865abc60a5b8c442f4a48e3882439c6e7c39f24216b623790"
+
+[[tool]]
 name = "rojo-rbx/rojo"
 version = "7.8.1"
 asset = "rojo-7.8.1-windows-x86_64.zip"

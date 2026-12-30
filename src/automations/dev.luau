@@ -26,7 +26,7 @@ local function free_ports(count: number): { number }
 		end)
 
 		if ok then
-			server.stop()
+			server:stop()
 			table.insert(found, port)
 		end
 	end
