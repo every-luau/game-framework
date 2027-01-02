@@ -59,28 +59,31 @@ end
 
 --- Every environment is in the module, so the same build works in all of them.
 function codegen.products(wanted: manifest.Manifest, known: lock.Lock): string
-	local lines = {
-		header("cloud.toml and cloud.lock.json"),
-		"-- The ids of each experience, by its universe id. 0 is one that never synced.",
-		"const IDS: { [number]: { [string]: number } } = {",
-	}
+	local lines = { header("cloud.toml and cloud.lock.json") }
+	local has_items = next(wanted.passes) ~= nil or next(wanted.products) ~= nil or next(wanted.badges) ~= nil
 
-	for _, name in files.sorted_keys(wanted.universes) do
-		local env = lock.env(known, name)
-		table.insert(lines, `\t[{wanted.universes[name]}] = \{ -- {name}`)
+	if has_items then
+		table.insert(lines, "-- The ids of each experience, by its universe id. 0 is one that never synced.")
+		table.insert(lines, "const IDS: { [number]: { [string]: number } } = {")
 
-		for _, section in { "passes", "products", "badges" } do
-			for _, key in files.sorted_keys((wanted :: any)[section]) do
-				local entry = (env :: any)[section][key]
-				table.insert(lines, `\t\t["{section}.{key}"] = {if entry then entry.id else 0},`)
+		for _, name in files.sorted_keys(wanted.universes) do
+			local env = lock.env(known, name)
+			table.insert(lines, `\t[{wanted.universes[name]}] = \{ -- {name}`)
+
+			for _, section in { "passes", "products", "badges" } do
+				for _, key in files.sorted_keys((wanted :: any)[section]) do
+					local entry = (env :: any)[section][key]
+					table.insert(lines, `\t\t["{section}.{key}"] = {if entry then entry.id else 0},`)
+				end
 			end
+
+			table.insert(lines, "\t},")
 		end
 
-		table.insert(lines, "\t},")
+		table.insert(lines, "}")
+		table.insert(lines, "")
 	end
 
-	table.insert(lines, "}")
-	table.insert(lines, "")
 	table.insert(lines, "-- The [env] of cloud.toml each experience is. The main one is not here.")
 	table.insert(lines, "const ENVIRONMENTS: { [number]: string } = {")
 
@@ -108,13 +111,18 @@ function codegen.products(wanted: manifest.Manifest, known: lock.Lock): string
 		table.insert(lines, "")
 	end
 
-	table.insert(lines, `const ids = IDS[game.GameId] or IDS[{wanted.universes[manifest.MAIN]}]`)
+	if has_items then
+		table.insert(lines, `const ids = IDS[game.GameId] or IDS[{wanted.universes[manifest.MAIN]}]`)
+	end
 
 	if #places > 0 then
 		table.insert(lines, `const places = PLACES[game.GameId] or PLACES[{wanted.universes[manifest.MAIN]}]`)
 	end
 
-	table.insert(lines, "")
+	if has_items or #places > 0 then
+		table.insert(lines, "")
+	end
+
 	table.insert(lines, "return table.freeze({")
 	table.insert(lines, `\tenvironment = ENVIRONMENTS[game.GameId] or {codegen.quote(manifest.MAIN)},`)
 

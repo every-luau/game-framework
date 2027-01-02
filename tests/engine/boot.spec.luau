@@ -335,7 +335,7 @@ describe("interface", function()
 		local found = 0
 		const class: any = { shown = "a field of the game" }
 		class.__index = class
-		class.new = function(ui)
+		class.new = function(ui: any)
 			found = #ui:GetDescendants()
 			return setmetatable({}, class)
 		end

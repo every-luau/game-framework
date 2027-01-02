@@ -646,6 +646,13 @@ describe("codegen", function()
 		expect(string.find(codegen.products(manifest.parse(GAME), lock.parse("{}")), "PLACES", 1, true)).toBe(nil)
 	end)
 
+	it("has no ids for a game that sells nothing", function()
+		local text = codegen.products(manifest.parse("[experience]\nuniverse = 1"), lock.parse("{}"))
+
+		expect(string.find(text, "IDS", 1, true)).toBe(nil)
+		expect(string.find(text, "ids", 1, true)).toBe(nil)
+	end)
+
 	it("names assets by their path", function()
 		local wanted = manifest.parse('[assets]\npaths = ["assets"]')
 		local known = lock.parse('{"assets":{"assets/icons/coin-2.png":{"id":3,"hash":""},"other/a.png":{"id":4,"hash":""}}}')
