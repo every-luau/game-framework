@@ -8,7 +8,7 @@ local layout = require("./core/layout")
 local manifest = require("./core/manifest")
 local shell = require("./core/shell")
 
-local USAGE = "usage: embr build [place]"
+local USAGE = "usage: every build [place]"
 
 local function write(path: string, text: string)
 	if not fs.isFile(path) or fs.readFile(path) ~= text then
@@ -34,8 +34,8 @@ local function write_configs(wanted: manifest.Manifest)
 		fs.writeDir(layout.FOLDER)
 	end
 
-	for name, id in wanted.places do
-		local config = layout.config(serde.decode("json", text), name, id)
+	for name in wanted.places do
+		local config = layout.config(serde.decode("json", text), name, layout.ids(wanted, name))
 		write(`{layout.FOLDER}/{name}.rogen.json`, serde.encode("json", config, true))
 	end
 end

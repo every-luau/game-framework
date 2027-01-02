@@ -43,6 +43,7 @@ export type Manifest = {
 	universe: number,
 	universes: { [string]: number },
 	places: { [string]: number },
+	env_places: { [string]: { [string]: number } },
 	repository: string?,
 	creator: Creator?,
 	passes: { [string]: Item },
@@ -58,6 +59,9 @@ export type Manifest = {
 
 local FILE = "cloud.toml"
 local MAIN = "main"
+
+--- What people call the game of `[experience]`.
+local PROD = "prod"
 local ROOT = "root"
 
 local SECTIONS = {
@@ -71,7 +75,7 @@ local CHANNEL_FIELDS = { "events", "title", "text", "message", "color", "usernam
 local EVENTS = { "release", "prerelease", "rollback" }
 local PLACEHOLDERS = { "game", "tag", "notes", "version", "play", "github" }
 
-local manifest = { FILE = FILE, MAIN = MAIN, ROOT = ROOT }
+local manifest = { FILE = FILE, MAIN = MAIN, PROD = PROD, ROOT = ROOT }
 
 local function fail(message: string): never
 	error(`{FILE}: {message}`, 0)
@@ -397,12 +401,18 @@ function manifest.parse(text: string, env: string?): Manifest
 		end
 	end
 
-	local chosen = env or MAIN
+	local chosen = if env == PROD and not universes[PROD] then MAIN else env or MAIN
 	if not universes[chosen] then
-		fail(`there is no [env.{chosen}], only {table.concat(files.sorted_keys(universes), ", ")}`)
+		local known = files.sorted_keys(universes)
+		known[table.find(known, MAIN) :: number] = PROD
+		fail(`there is no [env.{chosen}], only {table.concat(known, ", ")}`)
 	end
 
-	local auto_sync = if settings.auto_sync == true then MAIN else settings.auto_sync
+	local auto_sync = if settings.auto_sync == true then chosen else settings.auto_sync
+	if auto_sync == PROD and not universes[PROD] then
+		auto_sync = MAIN
+	end
+
 	if auto_sync == false then
 		auto_sync = nil
 	elseif auto_sync ~= nil and (type(auto_sync) ~= "string" or not universes[auto_sync]) then
@@ -420,6 +430,7 @@ function manifest.parse(text: string, env: string?): Manifest
 		universe = universes[chosen],
 		universes = universes,
 		places = places[chosen],
+		env_places = places,
 		repository = repository,
 		creator = read_creator(experience.creator),
 		passes = read_items("passes", raw.passes or {}, ITEM_FIELDS, places[chosen]),

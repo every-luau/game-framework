@@ -150,12 +150,12 @@ local function run()
 		process.exec("lune", { "run", "src/automations/cloud", "doctor" }, { stdio = "forward" })
 	end
 
-	print("\nReady. Start with: embr run dev")
+	print("\nReady. Start with: `every dev`")
 end
 
 local done, problem = pcall(run)
 if not done and string.find(tostring(problem), "not a terminal", 1, true) then
-	print("open a terminal and run embr run setup to link your game")
+	print("open a terminal and run `every setup` to link your game")
 elseif not done then
 	stdio.ewrite(`{problem}\n`)
 	process.exit(1)

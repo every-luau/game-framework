@@ -9,6 +9,24 @@ local shell = require("../core/shell")
 
 local ROGEN = "default.rogen.json"
 
+--- The shim of `every` only runs the version the game asks for, and refuses when embr does
+--- not have it yet. This gets it without the packages, which need a login.
+local function install_every(root: string): boolean
+	local wanted = string.match(fs.readFile(`{root}/ember.toml`), '\nevery = "[^"]+"')
+	if not wanted then
+		return true
+	end
+
+	local folder = `{root}/.every`
+	fs.writeDir(folder)
+	fs.writeFile(`{folder}/ember.toml`, `[tools]{wanted}\n`)
+
+	local result = shell.try("embr", { "install" }, { cwd = folder })
+	fs.removeDir(folder)
+
+	return result.ok
+end
+
 local function create(name: string, main: boolean)
 	if not string.match(name, "^[%w][%w_%-]*$") then
 		error(`{name} can only have letters, digits, - and _`, 0)
@@ -37,6 +55,8 @@ local function create(name: string, main: boolean)
 	local config = string.gsub(fs.readFile(`{root}/{ROGEN}`), '("name"%s*:%s*)"[^"]*"', `%1"{name}"`, 1)
 	fs.writeFile(`{root}/{ROGEN}`, config)
 
+	local installed = install_every(root)
+
 	shell.run("git", { "add", "--all" }, { cwd = root })
 	local saved = shell.try(
 		"git",
@@ -49,7 +69,11 @@ local function create(name: string, main: boolean)
 		print("git could not make the first commit: say who you are with git config, then commit")
 	end
 
-	print(`\n  cd {name}\n  every setup\n  every dev`)
+	if not installed then
+		print("every could not be installed for this game: run embr install in its folder")
+	end
+
+	print(`\n  cd {name}\n  every login\n  every setup\n  every dev`)
 end
 
 return create

@@ -1,12 +1,14 @@
 --!strict
 --- Opens this experience wherever you need it.
 ---
----   embr run studio      edit the start place in Roblox Studio
----   embr run game        launch the experience in the Roblox client
----   embr run dashboard   open the experience on create.roblox.com
+---   every studio      edit the start place in Roblox Studio
+---   every game        launch the experience in the Roblox client
+---   every dashboard   open the experience on create.roblox.com
 ---
----   embr run studio arena        another place, from `places` in cloud.toml
----   embr run studio --env test   the test game
+---   every studio arena        another place, from `places` in cloud.toml
+---   every studio --env test   the test game
+---
+--- It asks which game when cloud.toml has several.
 ---
 --- The Universe ID comes from cloud.toml.
 ---
@@ -16,11 +18,11 @@
 local process = require("@lune/process")
 local stdio = require("@lune/stdio")
 
-local manifest = require("../src/automations/core/manifest")
+local environment = require("../src/automations/core/environment")
 local open = require("../src/automations/core/open")
 local public = require("../src/automations/roblox/public")
 
-local USAGE = "usage: embr run <studio|game|dashboard> [place] [--env name]"
+local USAGE = "usage: every <studio|game|dashboard> [place] [--env name]"
 
 local function dispatch()
 	local target = process.args[1]
@@ -44,11 +46,11 @@ local function dispatch()
 		index += 1
 	end
 
-	local wanted = manifest.load(env)
+	local wanted = environment.choose(env)
 	local universeId = wanted.universe
 
 	if universeId == 0 then
-		error(`set the universe of {wanted.env} in cloud.toml first, or run embr run setup`, 0)
+		error(`set the universe of {wanted.env} in cloud.toml first, or run \`every setup\``, 0)
 	end
 
 	local placeId = if place then wanted.places[place] else nil

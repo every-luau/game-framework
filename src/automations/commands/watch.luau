@@ -1,8 +1,9 @@
 --!strict
---- Looks at cloud.toml and the assets while `embr dev` runs. Each save writes the modules
+--- Looks at cloud.toml and the assets while `every dev` runs. Each save writes the modules
 --- of the game. With `auto_sync`, it is also sent to Roblox.
 
 local fs = require("@lune/fs")
+local process = require("@lune/process")
 local task = require("@lune/task")
 
 local auto = require("../core/auto")
@@ -22,7 +23,7 @@ local SECONDS_BETWEEN_LOOKS = 30
 local OPTIONS: sync.Options = { message = "saved cloud.toml", save = lock.save }
 
 local function load(): manifest.Manifest
-	local env = manifest.load().auto_sync
+	local env = manifest.load(process.env.EVERY_ENV).auto_sync
 	return manifest.load(env)
 end
 
@@ -51,7 +52,7 @@ end
 local function say_late(self: project.Project)
 	local count = project.changes(project.plan(self))
 	if count > 0 then
-		print(`cloud: {count} changes were made before, embr run sync sends them`)
+		print(`cloud: {count} changes were made before, \`every sync\` sends them`)
 	end
 end
 
@@ -67,7 +68,7 @@ local function send(self: project.Project, before: manifest.Manifest)
 	end
 
 	for _, why in left do
-		print(`{report.paint("yellow", "cloud:")} {why}. embr run sync does it`)
+		print(`{report.paint("yellow", "cloud:")} {why}. \`every sync\` does it`)
 	end
 end
 

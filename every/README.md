@@ -6,13 +6,17 @@ The command that makes, checks and updates the games built on
 ```console
 every create MyGame     makes a new game in a folder
 every doctor            finds what is wrong on this computer and in the game
+every login             logs in to ember, which has the libraries
+every install           installs the packages and the tools
 every version           the version of the game, and the newest one
+every ci                puts back the checks of GitHub, when the game does not have them
 every update            shows what changes, asks, then updates
 every diff              what this game changed in the framework
 every dev               and the other commands of the game: new, build, publish, verify...
 ```
 
-A game has it in the `[tools]` of its `ember.toml`. To make one, nothing has to be installed but embr:
+Each game has its own version, in the `[tools]` of its `ember.toml`. Where it is not installed yet,
+[embr](https://github.com/ember-luau/ember/releases/latest) runs it:
 
 ```console
 embx ember:every/every create MyGame

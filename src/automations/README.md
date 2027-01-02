@@ -1,15 +1,15 @@
 # Automations
 
-`embr run cloud` takes what is in `cloud.toml` to Roblox: game passes, developer products,
+`every cloud` takes what is in `cloud.toml` to Roblox: game passes, developer products,
 badges, experience configs and assets. Then it writes the modules the game reads.
 
 ## Start
 
-1. `embr run setup` asks for your game and fills `cloud.toml`.
+1. `every setup` asks for your game and fills `cloud.toml`.
 2. It opens the page of Roblox that makes an API key, with everything ticked already, and makes
    `.env`, where you paste the key. `.env` is never committed.
-3. `embr run doctor` says what is missing.
-4. For a game that already sells things, `embr run import` adds them to `cloud.toml`.
+3. `every doctor` says what is missing.
+4. For a game that already sells things, `every import` adds them to `cloud.toml`.
 
 ## Every day
 
@@ -17,10 +17,10 @@ Edit `cloud.toml`, then:
 
 | Command | What it does |
 | --- | --- |
-| `embr run plan` | shows what would change, and changes nothing |
-| `embr run sync` | shows the plan, asks, does it, then writes the modules |
-| `embr run cloud generate` | only writes the modules, without Roblox |
-| `embr run cloud check` | fails when `cloud.toml` is wrong or a module is not up to date. CI runs it |
+| `every plan` | shows what would change, and changes nothing |
+| `every sync` | shows the plan, asks, does it, then writes the modules |
+| `every cloud generate` | only writes the modules, without Roblox |
+| `every cloud check` | fails when `cloud.toml` is wrong or a module is not up to date. CI runs it |
 
 Commit `cloud.toml`, `cloud.lock.json` and the modules together.
 
@@ -33,14 +33,15 @@ In CI, `sync` needs `--yes` and the `ROBLOX_API_KEY` environment variable.
 auto_sync = true
 ```
 
-While `embr dev` runs, each save of `cloud.toml` or of an asset writes the modules, then goes to
-Roblox after 3 quiet seconds. `"test"` sends it to the game of `[env.test]` instead. Without a game
+While `every dev` runs, each save of `cloud.toml` or of an asset writes the modules, then goes to
+Roblox after 3 quiet seconds, in the game you chose in `every dev`. `"prod"` or `"test"` always sends it to
+this one instead. Without a game
 or a key, only the modules are written.
 
 - **Only what you just edited goes out.** A price or a config changed on the Creator Hub stays.
 - **Nothing is taken away and nothing is paid by itself.** An item deleted from `cloud.toml` and a
-  badge that costs Robux wait for `embr run sync`, and so does a config when the Creator Hub has a draft.
-- What was edited while `embr dev` was closed waits for `embr run sync` too. It says so at the start.
+  badge that costs Robux wait for `every sync`, and so does a config when the Creator Hub has a draft.
+- What was edited while `every dev` was closed waits for `every sync` too. It says so at the start.
 - What has `after_publish` goes out by itself once the place is published.
 
 ## Good to know
@@ -80,10 +81,10 @@ after_publish = true
 | `"arena"` | this place of `places` |
 | `["root", "arena"]` | all of them |
 
-1. Edit `cloud.toml`, then `embr run sync`. It notes the published version of the places,
+1. Edit `cloud.toml`, then `every sync`. It notes the published version of the places,
    and leaves the item as it is.
 2. Publish the places, from Studio or anywhere else. A save that is not published does not count.
-3. `embr run sync` again: the change goes out. `embr run wait` does this step by itself, it
+3. `every sync` again: the change goes out. `every wait` does this step by itself, it
    looks every 30 seconds until the places are published.
 
 - **Sync before you publish.** Only a publish that comes after the first sync counts.
@@ -120,8 +121,8 @@ With `repository = "owner/name"` under `[experience]`, GitHub and Roblox follow 
 
 | You | Then |
 | --- | --- |
-| run `embr run publish` | it shows the changes, asks, publishes this folder in every place, and makes the release |
-| publish the place where players start, from Studio | `embr dev` makes the next patch release, one or two minutes later |
+| run `every publish` | it shows the changes, asks, publishes this folder in every place, and makes the release |
+| publish the place where players start, from Studio | `every dev` makes the next patch release, one or two minutes later |
 | publish a release on GitHub | the `release` workflow syncs `cloud.toml` and publishes the code to every place |
 | publish a pre-release | the same, for the game of `[env.test]` |
 | make a release of a pre-release | the players get it |
@@ -132,7 +133,7 @@ leave them there.
 
 Setup:
 
-1. Log in with `gh auth login`, and put the API key in `.env`. `embr run doctor` checks the key.
+1. Log in with `gh auth login`, and put the API key in `.env`. `every doctor` checks the key.
 2. Add the secret `ROBLOX_API_KEY` to the repository on GitHub.
 
 Good to know:
@@ -141,7 +142,7 @@ Good to know:
   `default.project.json` owns, and publishes the result. Work saved in Studio but not published
   goes out too, as with the Publish button.
 - **Close Studio first.** A session still open can save its older code over the release.
-- **`embr dev` has to run** for a publish to make a release. If it was closed, it catches up at the
+- **`every dev` has to run** for a publish to make a release. If it was closed, it catches up at the
   next start, with one release for the newest version.
 - **The code of a release is the last commit on GitHub.** Push before you publish: the notes say
   when something was missing.
@@ -154,8 +155,8 @@ Good to know:
 
 ### Go back
 
-`embr run rollback` shows the last published versions and puts the one you pick online again, map
-included. `embr run rollback 12` takes version 12, `embr run rollback arena` is for another place, and `--env test` is for the test game. Prices,
+`every rollback` shows the last published versions and puts the one you pick online again, map
+included. `every rollback 12` takes version 12, `every rollback arena` is for another place, and `--env test` is for the test game. Prices,
 badges, configs and saved data stay as they are. Only new servers get the old version: restart
 the others from the Creator Hub.
 
@@ -174,7 +175,7 @@ text = "{github}"
 ```
 
 The webhooks go in the secret `DISCORD_WEBHOOK` on GitHub: one URL for every channel, or
-`players=URL staff=URL`. `embr run rollback` reads it from `.env`. Never put one in `cloud.toml`: who
+`players=URL staff=URL`. `every rollback` reads it from `.env`. Never put one in `cloud.toml`: who
 has the URL can write in the channel.
 
 | Field | What it is | Default |
@@ -197,26 +198,27 @@ universe = 456
 places = { lobby = 321, arena = 654 }
 ```
 
-The names are the same as in the game.
+The names are the same as in the game. There can be as many as you want, such as one for each person, and
+`prod` is the real one. `every dev`, `studio`, `game` and `dashboard` ask which one, or take `--env test`.
 
-`embr run sync --env test` gives the test experience its own passes and products. The
+`every sync --env test` gives the test experience its own passes and products. The
 module has the ids of both, and picks by `game.GameId`, so one build works in both.
 
 ## Files
 
 ```
 cloud.luau       the commands and their options
-setup.luau       the questions of embr run setup
-feature.luau     embr run new
-place.luau       embr run place
-build.luau       embr build, for one place or several
-dev.luau         embr dev
-publish.luau     embr run publish
-menu.luau        embr start
-release.luau     embr run release
-rollback.luau    embr run rollback
+setup.luau       the questions of `every setup`
+feature.luau     every new
+place.luau       every place
+build.luau       every build, for one place or several
+dev.luau         every dev
+publish.luau     every publish
+menu.luau        every start
+release.luau     every release
+rollback.luau    every rollback
 github.luau      releases, with gh
-commands/        one file per command. watch.luau is the one of embr dev
+commands/        one file per command. watch.luau is the one of `every dev`
 core/            cloud.toml, the lock, the plan, the modules. Never talks to Roblox
 roblox/          one file per Open Cloud API
 templates/       what the generated files start from

@@ -39,6 +39,25 @@ end
 
 --[=[
 	@within layout
+	@function ids
+	@param wanted Manifest
+	@param name string
+	@return { number } -- what the place called `name` is in each environment
+]=]
+function layout.ids(wanted: manifest.Manifest, name: string): { number }
+	local found = {}
+	for _, env in files.sorted_keys(wanted.env_places) do
+		local id = wanted.env_places[env][name]
+		if id and not table.find(found, id) then
+			table.insert(found, id)
+		end
+	end
+
+	return found
+end
+
+--[=[
+	@within layout
 	@function pick
 	@param all { Place }
 	@param names { string }
@@ -57,7 +76,7 @@ function layout.pick(all: { Place }, names: { string }): { Place }
 	for _, name in names do
 		local index = table.find(known, name)
 		if not index then
-			error(`there is no place called {name}, only {table.concat(known, ", ")}. Add one with embr run place {name}`, 0)
+			error(`there is no place called {name}, only {table.concat(known, ", ")}. Add one with \`every place {name}\``, 0)
 		end
 
 		table.insert(picked, all[index])
@@ -134,16 +153,16 @@ end
 	@function config
 	@param default any -- what default.rogen.json holds
 	@param name string
-	@param id number
+	@param ids { number } -- this place, in each environment
 	@return any
 
 	The rogen config of one place: the framework, `common` and its own folder. Rojo
 	refuses to sync it into another place.
 ]=]
-function layout.config(default: any, name: string, id: number): any
+function layout.config(default: any, name: string, ids: { number }): any
 	local config = table.clone(default)
 	config.name = name
-	config.servePlaceIds = { id }
+	config.servePlaceIds = ids
 	config.tree = to_built(default.tree)
 	config.compiledPath = `../dist/{FEATURES}`
 	config.sourcePaths = {}
@@ -183,7 +202,7 @@ function layout.problems(names: { string }, folders: { string }, code: { [string
 		elseif string.match(folder, "^%u") then
 			table.insert(problems, `{FEATURES}/{folder}: move it to {FEATURES}/{COMMON}/{folder}, for every place`)
 		else
-			table.insert(problems, `{FEATURES}/{folder}: no place has this name. Add it with embr run place {folder}`)
+			table.insert(problems, `{FEATURES}/{folder}: no place has this name. Add it with \`every place {folder}\``)
 		end
 	end
 

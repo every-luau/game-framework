@@ -33,7 +33,7 @@ end
 	@within merge
 	@function code
 	@param tree any -- the `tree` of default.project.json
-	@param build any -- the DataModel made by `embr build`
+	@param build any -- the DataModel made by `every build`
 	@param place any -- the DataModel of the game, which is changed
 
 	Puts the code of `build` in `place`. Only what the project file owns is replaced:

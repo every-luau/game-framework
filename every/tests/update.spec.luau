@@ -53,6 +53,9 @@ local function make_framework()
 		["src/addons/same.luau"] = "same\n",
 		["src/features/Demo/a.luau"] = "demo\n",
 		["every/main.luau"] = "cli\n",
+		[".github/actions/setup/action.yml"] = "setup\n",
+		[".github/workflows/ci.yml"] = "ci\n",
+		[".github/workflows/release.yml"] = "release\n",
 	}, "First")
 	git(SOURCE, "tag", "v0.1.0")
 
@@ -158,6 +161,20 @@ describe("update", function()
 		expect(framework.base(root).version).toBe("0.1.0")
 		expect(framework.has(root, framework.target(root, "0.10.0").commit, framework.target(root, "0.1.0").commit)).toBe(true)
 		expect((pcall(framework.target, root, "9.9.9"))).toBe(false)
+	end)
+
+	it("puts back the files of the CI the game does not have, and only them", function()
+		local root = make_game("CI", { [".github/workflows/release.yml"] = "mine\n" })
+		expect(#framework.missing_ci(root)).toBe(0)
+
+		fs.removeDir(`{root}/.github/actions`)
+		fs.removeFile(`{root}/.github/workflows/ci.yml`)
+
+		local added = framework.add_ci(root, framework.base(root))
+		expect(table.concat(added, ",")).toBe(".github/actions/setup/action.yml,.github/workflows/ci.yml")
+		expect(read(root, ".github/workflows/ci.yml")).toBe("ci\n")
+		expect(read(root, ".github/workflows/release.yml")).toBe("mine\n")
+		expect(#framework.missing_ci(root)).toBe(0)
 	end)
 
 	it("finds the folder of the game from inside", function()

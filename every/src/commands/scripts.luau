@@ -36,6 +36,7 @@ local scripts: { Script } = {
 	{ name = "wait", group = ROBLOX, about = "syncs, and again once the place is published" },
 	{ name = "import", group = ROBLOX, about = "writes cloud.toml from the game" },
 	{ name = "publish", group = ROBLOX, about = "puts the game online" },
+	{ name = "release", group = ROBLOX, about = "the releases of GitHub, like every release watch" },
 	{ name = "rollback", group = ROBLOX, about = "puts an older version back online" },
 
 	{ name = "setup", group = REPAIR, about = "the first time on a computer" },

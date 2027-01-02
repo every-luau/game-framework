@@ -5,6 +5,7 @@ local process = require("@lune/process")
 local task = require("@lune/task")
 
 local ask = require("./core/ask")
+local environment = require("./core/environment")
 local layout = require("./core/layout")
 local manifest = require("./core/manifest")
 local shell = require("./core/shell")
@@ -12,6 +13,7 @@ local shell = require("./core/shell")
 local FIRST_PORT = 34872
 local LAST_PORT = 34891
 local ENV = "EVERY_PLACES"
+local CHOSEN = "EVERY_ENV"
 local SERVE = "--serve"
 
 local function free_ports(count: number): { number }
@@ -66,7 +68,12 @@ local function serve(wanted: manifest.Manifest)
 	shell.run("rogen", configs)
 end
 
+--- The projects are the same in every environment, only the games they open are not.
 local function pick(wanted: manifest.Manifest, names: { string }): { layout.Place }
+	if next(wanted.places) == nil and next(wanted.env_places[manifest.MAIN]) then
+		error(`[env.{wanted.env}] needs its places in {manifest.FILE}, like experience.places`, 0)
+	end
+
 	local places = layout.places(wanted)
 
 	if #names > 0 then
@@ -87,13 +94,13 @@ local function pick(wanted: manifest.Manifest, names: { string }): { layout.Plac
 end
 
 shell.main(function()
-	local wanted = manifest.load()
-	local arguments = shell.arguments()
-
-	if arguments[1] == SERVE then
-		serve(wanted)
+	if shell.arguments()[1] == SERVE then
+		serve(manifest.load())
 		return
 	end
+
+	local arguments, env = environment.split(shell.arguments())
+	local wanted = environment.choose(env)
 
 	local places = pick(wanted, arguments)
 	local names, entries = {}, {}
@@ -112,12 +119,12 @@ shell.main(function()
 	if wanted.universe ~= 0 and ask.confirm(question) then
 		for _, name in names do
 			if wanted.places[name] then
-				shell.lune("lune/start", "studio", name)
+				shell.lune("lune/start", "studio", name, "--env", wanted.env)
 			else
-				shell.lune("lune/start", "studio")
+				shell.lune("lune/start", "studio", "--env", wanted.env)
 			end
 		end
 	end
 
-	shell.run("embr", { "serve" }, { [ENV] = table.concat(entries, ",") })
+	shell.run("embr", { "serve" }, { [ENV] = table.concat(entries, ","), [CHOSEN] = wanted.env })
 end)

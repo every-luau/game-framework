@@ -119,6 +119,13 @@ local function check_conflicts(root: string): Result
 		else bad(`a conflict is left in {table.concat(files, ", ")}`, "open them, search <<<<<<<")
 end
 
+local function check_ci(root: string): Result
+	local missing = framework.missing_ci(root)
+	return if #missing == 0
+		then good("the files of the CI are there")
+		else warn_of(`the CI misses {table.concat(missing, ", ")}`, "every ci")
+end
+
 local function check_framework(root: string): Result
 	local reached = pcall(framework.fetch, root)
 	if not reached then
@@ -138,6 +145,12 @@ local function check_framework(root: string): Result
 	return warn_of(`game-framework {framework.name(base)}, {framework.name(newest)} is out`, "every update")
 end
 
+--- The framework knows what the key has to read, and only looks.
+local function show_cloud(root: string): boolean
+	print("")
+	return shell.show("embr", { "run", "cloud", "doctor" }, root)
+end
+
 local function doctor(): boolean
 	local results = {
 		check_git(),
@@ -149,7 +162,7 @@ local function doctor(): boolean
 	local root = project.find()
 	if root then
 		for _, check in
-			{ check_framework, check_manifest, check_packages, check_cloud, check_key, check_conflicts }
+			{ check_framework, check_manifest, check_packages, check_cloud, check_key, check_ci, check_conflicts }
 		do
 			table.insert(results, check(root))
 		end
@@ -165,7 +178,9 @@ local function doctor(): boolean
 		is_healthy = is_healthy and result.state ~= "bad"
 	end
 
-	if not root then
+	if root and check_key(root).state == "good" and check_cloud(root).state == "good" then
+		is_healthy = show_cloud(root) and is_healthy
+	elseif not root then
 		print("\nThis is not the folder of a game, so only the computer was checked.")
 	end
 

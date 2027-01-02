@@ -13,7 +13,7 @@ local places = require("./roblox/places")
 local releases = require("./core/releases")
 local ship = require("./core/ship")
 
-local USAGE = "usage: embr run rollback [place] [version] [--env name] [--yes]"
+local USAGE = "usage: every rollback [place] [version] [--env name] [--yes]"
 
 local function read_arguments(): (string?, number?, string?, boolean)
 	local place: string? = nil

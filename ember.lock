@@ -601,9 +601,9 @@ sha256 = "854cf1ba166ba4924e14388e0c08a9097accbaead70ffb38d7fefceb19581a24"
 
 [[tool]]
 name = "ember:every/every"
-version = "0.1.0"
+version = "0.1.2"
 asset = "every-windows-x86_64.exe"
-sha256 = "69329d3d76769321c03ff29db8dd617b8e953c43f24918aed4095d820e69f665"
+sha256 = "ae7fc81a49de26ea83a8db473eb4eeaa4918bc992d0c592285b20c2c053b51bb"
 
 [[tool]]
 name = "lune-org/lune"

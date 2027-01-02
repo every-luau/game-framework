@@ -29,11 +29,11 @@ local TEST = "test"
 local SECONDS_BETWEEN_LOOKS = 60
 
 local USAGE = [[
-embr run release <command>
+every release <command>
 
   watch            makes a GitHub release each time the place where players start
                    is published.
-                   embr dev runs it
+                   every dev runs it
 
 The release workflow runs the others, in this order:
 
@@ -209,7 +209,7 @@ local function save()
 
 	local picked, why = pcall(github.git, "cherry-pick", commit)
 	if not picked then
-		error(`{branch} has other ids than this release. Run embr run sync there, it finds the items by name\n{why}`, 0)
+		error(`{branch} has other ids than this release. Run \`every sync\` there, it finds the items by name\n{why}`, 0)
 	end
 
 	github.git("push", "origin", `HEAD:refs/heads/{branch}`)

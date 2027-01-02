@@ -25,7 +25,7 @@ local watch = require("./commands/watch")
 local SECONDS_BETWEEN_LOOKS = 30
 
 local USAGE = [[
-embr run cloud <command> [--env name]
+every cloud <command> [--env name]
 
   plan       shows what would change
   sync       does it, publishes the configs, writes the modules
@@ -34,7 +34,7 @@ embr run cloud <command> [--env name]
   import     adds what the experience already has to cloud.toml
   doctor     checks the setup
   watch      writes the modules at each save, and sends it with auto_sync.
-             embr dev runs it
+             every dev runs it
 
 options of sync
   --yes              does not ask, for CI
@@ -151,7 +151,7 @@ local function run(arguments: { string }): number
 	elseif command == "check" then
 		local stale = codegen.stale(wanted, known)
 		if #stale > 0 then
-			error(`run embr run cloud generate, not up to date: {table.concat(stale, ", ")}`, 0)
+			error(`run \`every cloud generate\`, not up to date: {table.concat(stale, ", ")}`, 0)
 		end
 
 		print("cloud.toml and its modules are fine")

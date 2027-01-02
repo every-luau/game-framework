@@ -19,7 +19,7 @@ local KEYWORDS = {
 local codegen = {}
 
 local function header(source: string): string
-	return `--!strict\n-- Written by \`embr run cloud\` from {source}. Do not edit it.\n`
+	return `--!strict\n-- Written by \`every cloud\` from {source}. Do not edit it.\n`
 end
 
 function codegen.quote(text: string): string

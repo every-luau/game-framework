@@ -37,6 +37,8 @@ check() {
 }
 
 make Empty
+# First, while the game has nothing that another command made.
+embr run verify
 check "a new game"
 
 make Shop

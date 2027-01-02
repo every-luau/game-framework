@@ -1,7 +1,7 @@
 --!strict
 --- Deletes everything the build writes.
 ---
----   embr run clean
+---   every clean
 ---
 --- larvae never prunes dist/, so `dev` and `build` run this first: a file
 --- deleted or renamed in src/ would otherwise live on in the game.

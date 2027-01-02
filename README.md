@@ -10,7 +10,7 @@ Install these yourself:
 | | What for |
 | --- | --- |
 | [Roblox Studio](https://create.roblox.com/docs/studio/setup) | to run the game |
-| [embr](https://github.com/ember-luau/ember/releases/latest) 1.1.0 or later | installs everything else and runs the commands |
+| [embr](https://github.com/ember-luau/ember/releases/latest) 1.1.0 or later | installs `every`, which does everything else |
 | [Git](https://git-scm.com/downloads) | to get and save the code |
 | [VS Code](https://code.visualstudio.com) | to write the code. Accept the extensions it recommends when you open the folder |
 
@@ -45,13 +45,17 @@ embx ember:every/every create MyGame
 cd MyGame
 ```
 
+`embx` comes with embr, and runs a tool that is not installed yet. In the folder of the game, you only need
+`every`. To work on a game somebody made, clone it, then run `embx ember:every/every login` and
+`embx ember:every/every setup`.
+
 Later, `every update` brings in a new version of the framework and keeps your changes.
 
 **3. Install the rest.** The login opens your browser, and is needed for the `every/*` packages.
 
 ```console
-embr auth login
-embr run setup
+every login
+every setup
 ```
 
 `setup` installs the packages, the tools and the plugins of Studio, Rojo and `every-plugin`. Restart Studio if it was open.
@@ -61,8 +65,8 @@ you do not have yet: run it again later, it takes seconds and only asks for what
 **4. Start.**
 
 ```console
-embr run new Shop
-embr run dev
+every new Shop
+every dev
 ```
 
 Open a place in Studio, then click **Connect** in the Rojo plugin. Your code is in
@@ -76,66 +80,61 @@ Open a place in Studio, then click **Connect** in the Rojo plugin. Your code is 
 | `ShopNetwork` | what the client and the server send each other |
 | `ShopConstants` | the fixed values |
 
-`embr run new Loading Provider` makes a file that runs first, before the game has loaded, for a loading
+`every new Loading Provider` makes a file that runs first, before the game has loaded, for a loading
 screen.
 
-## embr run
+## Commands
 
-Everything goes through `embr run <command>`. Type it alone to see every command:
-
-```console
-embr run
-```
-
-`start`, `dev`, `build`, `test` and `fmt` also work without `run`.
+Everything goes through `every`, from any folder of the game. Type it alone to see every command.
 
 **Every day**
 
 | Command | What it does |
 | --- | --- |
-| `embr start` | a menu of what you can do, when you do not remember a command |
-| `embr dev` | builds at each save and syncs with Studio |
-| `embr run new Shop` | makes a feature. `embr run new` asks for the rest |
-| `embr run publish` | shows what changes, asks, then puts the game online |
-| `embr build` | makes `game.rbxl` |
-| `embr run studio` | opens the game in Studio |
-| `embr run game` | plays the game |
-| `embr run dashboard` | opens the game on the Creator Hub |
+| `every start` | a menu of what you can do, when you do not remember a command |
+| `every dev` | builds at each save and syncs with Studio |
+| `every new Shop` | makes a feature. `every new` asks for the rest |
+| `every publish` | shows what changes, asks, then puts the game online |
+| `every build` | makes `game.rbxl` |
+| `every studio` | opens the game in Studio |
+| `every game` | plays the game |
+| `every dashboard` | opens the game on the Creator Hub |
 
 **Before you push**
 
 | Command | What it does |
 | --- | --- |
-| `embr run fmt` | formats the code |
-| `embr run verify` | runs every check of the CI |
-| `embr run test` | tests the game in Studio |
+| `every fmt` | formats the code |
+| `every verify` | runs every check of the CI |
+| `every test` | tests the game in Studio |
 
 **Packages.** The every-luau libraries are all installed already.
 
 | Command | What it does |
 | --- | --- |
-| `embr run add wally:scope/name` | adds a package |
-| `embr run remove name` | removes it |
-| `embr run packages` | installs what `packages.toml` holds |
+| `every add wally:scope/name` | adds a package |
+| `every remove name` | removes it |
+| `every packages` | installs what `packages.toml` holds |
 
 **Game passes, products, badges and configs**, written in `cloud.toml`
 
 | Command | What it does |
 | --- | --- |
-| `embr run doctor` | says what is missing in the setup |
-| `embr run import` | brings in what the game already sells |
-| `embr run plan` | shows what would change on Roblox |
-| `embr run sync` | changes it |
-| `embr run rollback` | puts an older version of the game online again |
-| `embr run wait` | syncs, then waits for the place to be published for what has `after_publish` |
+| `every doctor` | says what is wrong, on this computer, in the game or with the key |
+| `every import` | brings in what the game already sells |
+| `every plan` | shows what would change on Roblox |
+| `every sync` | changes it |
+| `every rollback` | puts an older version of the game online again |
+| `every wait` | syncs, then waits for the place to be published for what has `after_publish` |
 
-`studio`, `game` and `dashboard` open the `universe` of `cloud.toml`. Add `--env test` for the test
-game, or the name of another place: `embr run studio arena`.
+`dev`, `studio`, `game` and `dashboard` ask which game when `cloud.toml` has several. `--env test` says it
+at once, for the test
+game, or the name of another place: `every studio arena`.
 
 ## Several places
 
 A game of one place has its features right in `src/features`. With several, there is a folder for each
-place, and `common` for what they all have. `embr run place` moves your features there the first time.
+place, and `common` for what they all have. `every place` moves your features there the first time.
 The framework is in every place.
 
 ```
@@ -147,12 +146,22 @@ src/features/
 
 | Command | What it does |
 | --- | --- |
-| `embr run place arena` | adds a place: its line in `cloud.toml` and its folder |
-| `embr run new arena/Race` | makes a feature only the arena has |
-| `embr dev arena` | works on the arena. `embr dev lobby arena` does both at once |
-| `embr run rollback arena` | puts an older version of the arena online again |
+| `every place arena` | adds a place: its line in `cloud.toml` and its folder |
+| `every new arena/Race` | makes a feature only the arena has |
+| `every dev arena` | works on the arena. `every dev lobby arena` does both at once |
+| `every rollback arena` | puts an older version of the arena online again |
 
-`embr run publish` and the releases update every place, and keep the map of each one.
+`every publish` and the releases update every place, and keep the map of each one.
+
+## On GitHub
+
+The CI comes with your game: push it, and GitHub runs the checks at each push and on each pull request.
+`every ci` puts its files back if they are missing. To publish with a
+[release](https://every-luau.github.io/game-framework/releases), add your key once:
+
+```console
+gh secret set ROBLOX_API_KEY
+```
 
 ## Learn more
 

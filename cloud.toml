@@ -1,15 +1,15 @@
 # What your game has on Roblox: passes, products, badges, configs and assets.
 #
-#   embr run plan     shows what will change
-#   embr run sync     changes it
+#   every plan     shows what will change
+#   every sync     changes it
 #
-# While `embr dev` runs, each save is sent by itself: see auto_sync below.
+# While `every dev` runs, each save is sent by itself: see auto_sync below.
 #
 # Lines that start with # are off. Remove the # to use them.
 # More help: src/automations/README.md
 
 [experience]
-# The Universe ID of your game (not the Place ID). `embr run setup` finds it for you.
+# The Universe ID of your game (not the Place ID). `every setup` finds it for you.
 universe = 0
 
 # Your GitHub repository. Links GitHub releases and the game.
@@ -18,7 +18,7 @@ universe = 0
 # Who owns the images and sounds you upload: { user = ID } or { group = ID }
 # creator = { user = 0 }
 
-# Several places? `embr run place arena` names them all here, with a folder in src/features for each.
+# Several places? `every place arena` names them all here, with a folder in src/features for each.
 # places = { lobby = 0, arena = 0 }
 
 # Your test game. Pre-releases go there.
@@ -29,8 +29,8 @@ universe = 0
 # Roblox gives 5 free badges a day. true = pay Robux for more, false = wait for tomorrow.
 use_robux = false
 
-# true = while `embr dev` runs, each save of this file goes to the real game. "test" = to the
-# game of [env.test]. What is deleted, or costs Robux, still needs `embr run sync`.
+# true = while `every dev` runs, each save of this file goes to the game you chose to work on.
+# "prod" or "test" = always to this one. What is deleted, or costs Robux, still needs `every sync`.
 auto_sync = true
 
 # A Discord message for each release. Put the webhook in DISCORD_WEBHOOK, never here.

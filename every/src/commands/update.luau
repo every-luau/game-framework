@@ -58,12 +58,12 @@ local function finish(root: string, plan: framework.Plan, verify: boolean)
 			print(`  {path}`)
 		end
 
-		print(`Then: embr install, every verify, and commit.\n{undo}`)
+		print(`Then: every install, every verify, and commit.\n{undo}`)
 		return
 	end
 
 	if not shell.show("embr", { "install" }, root) then
-		error(`the files are updated, but embr install failed. Fix it, then run every verify.\n{undo}`, 0)
+		error(`the files are updated, but the packages could not be installed. Fix it, then run every install and every verify.\n{undo}`, 0)
 	elseif verify and not shell.show("embr", { "run", "verify" }, root) then
 		error(`the files are updated, but the game has errors now. Fix them, then commit.\n{undo}`, 0)
 	end

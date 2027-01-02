@@ -11,7 +11,7 @@ local releases = require("./core/releases")
 local shell = require("./core/shell")
 local ship = require("./core/ship")
 
-local USAGE = "usage: embr run publish [place] [--env name] [--yes]"
+local USAGE = "usage: every publish [place] [--env name] [--yes]"
 local UNPUSHED = "Published with changes that were not on GitHub yet."
 
 local function read_arguments(): ({ string }, string?, boolean)

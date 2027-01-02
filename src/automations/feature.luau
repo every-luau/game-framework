@@ -1,12 +1,12 @@
 --!strict
 --- Makes the files of a new feature, ready to run.
 ---
----   embr run new                           asks for the rest
----   embr run new Shop                      every file, in every place
----   embr run new arena/Race                only in the place arena
----   embr run new Shop Service              this one, and the ones it requires
----   embr run new Loading Provider          what runs first, from ReplicatedFirst. Only when asked
----   embr run new Shop --ui ShopUI          its interface shows a ScreenGui of StarterGui
+---   every new                           asks for the rest
+---   every new Shop                      every file, in every place
+---   every new arena/Race                only in the place arena
+---   every new Shop Service              this one, and the ones it requires
+---   every new Loading Provider          what runs first, from ReplicatedFirst. Only when asked
+---   every new Shop --ui ShopUI          its interface shows a ScreenGui of StarterGui
 ---
 --- The files come from templates/feature. Change them there, and every feature
 --- made after that has the change. A file that exists is never written over.
@@ -65,7 +65,7 @@ local function take_gui(arguments: { string }): string?
 	local known = tree.guis(tree.load())
 	if not table.find(known, gui) then
 		local list = if #known > 0 then `, only {table.concat(known, ", ")}` else ""
-		error(`there is no ScreenGui called {gui}{list}. every-plugin sends them from Studio while embr dev runs`, 0)
+		error(`there is no ScreenGui called {gui}{list}. every-plugin sends them from Studio while \`every dev\` runs`, 0)
 	end
 
 	return gui
@@ -89,14 +89,14 @@ local function run()
 
 	local asked = table.remove(arguments, 1) or ask.text("Name of the feature, like Shop")
 	if not asked then
-		error(`usage: embr run new [place/]<Name> [{table.concat(known, "] [")}]`, 0)
+		error(`usage: every new [place/]<Name> [{table.concat(known, "] [")}]`, 0)
 	end
 
 	local place, name = string.match(asked, "^([^/]+)/([^/]+)$")
 	name = name or asked
 
 	if place and not table.find(names, place) and (place ~= layout.COMMON or #names == 0) then
-		error(`there is no place called {place}. Add it with embr run place {place}`, 0)
+		error(`there is no place called {place}. Add it with \`every place {place}\``, 0)
 	elseif not string.match(name, "^%u%w*$") then
 		error(`{name} must be in PascalCase, like Shop or DailyReward`, 0)
 	end

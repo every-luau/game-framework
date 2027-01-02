@@ -265,7 +265,7 @@ function packages.unknown_indices(path: string, manifest: string, entries: Entri
 end
 
 function packages.encode(entries: Entries): string
-	local lines = { "# What packages.toml and ember.toml held at the last sync. Written by", "# `embr run packages`; commit it.", "" }
+	local lines = { "# What packages.toml and ember.toml held at the last sync. Written by", "# `every packages`; commit it.", "" }
 	for _, key in files.sorted_keys(entries) do
 		table.insert(lines, `{key} = {entries[key].section} {entries[key].value}`)
 	end

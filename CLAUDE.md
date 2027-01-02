@@ -7,12 +7,12 @@ The user writes to you in French, while code, docs and commit messages are in En
 
 Nobody edits scripts in Studio. The code lives in `src/`, and four tools take it to the game:
 
-1. **embr** installs the packages and the tools, and runs the scripts of `ember.toml`.
+1. **embr** installs the packages and the tools, and runs the scripts of `ember.toml`. Nobody types it: `every` calls it.
 2. **rogen** reads `default.rogen.json`, looks at the name of each file of `src/features`, and writes `default.project.json`, which says where each one goes in the game.
 3. **larvae** turns `src/` into plain Luau in `dist/`: `const` becomes something Roblox reads, and `@pkg/signal` becomes a path of the game.
 4. **Rojo** sends `dist/` to Studio, or builds `game.rbxl`. With several places, each has a project of its own in `.places`, see [Places](#places).
 
-`embr dev` keeps all four running. **Lune** runs the scripts of the project (`lune/`, `src/automations`), and **Lest** the tests.
+`every dev` keeps all four running. **Lune** runs the scripts of the project (`lune/`, `src/automations`), and **Lest** the tests.
 
 When the game starts, the Loader of each side (`src/bootstrap`) does this, in order:
 
@@ -39,18 +39,18 @@ A module that fails is warned with its trace, and does not stop the others.
 | `every/` | the code of the `every` command, with its own CLAUDE.md. Only this repository has it, a game does not | never |
 | `tests/` | Lest specs | never |
 | `packages.toml` | the packages you add and the tools | never |
-| `patches/` | our changes to packages that are not ours, applied by `embr install` | never |
+| `patches/` | our changes to packages that are not ours, applied by `every install` | never |
 | `cloud.toml` | passes, products, configs and assets | through generated modules |
 
 ### Never edit by hand
 
 | File | Written by |
 | --- | --- |
-| `src/addons/shared/products.luau`, `configs.luau`, `assets.luau` | `embr run cloud generate`, from `cloud.toml` |
-| `cloud.lock.json` | `embr run sync` |
-| `game.lock.json` | `embr dev`, from what is in Studio, through `every-plugin` |
-| packages and tools of `ember.toml`, `.packages.sync`, `ember.lock` | `embr run packages`, from `packages.toml` |
-| `src/packages/` | `embr install` |
+| `src/addons/shared/products.luau`, `configs.luau`, `assets.luau` | `every cloud generate`, from `cloud.toml` |
+| `cloud.lock.json` | `every sync` |
+| `game.lock.json` | `every dev`, from what is in Studio, through `every-plugin` |
+| packages and tools of `ember.toml`, `.packages.sync`, `ember.lock` | `every packages`, from `packages.toml` |
+| `src/packages/` | `every install` |
 | `default.project.json`, `sourcemap.json`, `dist/`, `.larvae/`, `.places/`, `game.rbxl` | the build |
 | `sourcePaths` of `default.rogen.json` | the build, from the places of `cloud.toml` |
 
@@ -58,36 +58,40 @@ The scripts and the indices of `ember.toml` are written by hand.
 
 ## Commands
 
-`dev`, `build`, `test`, `fmt`, `serve` and `start` work without `run`. The others need it.
+Use `every` for all of them, from any folder of the game. `every verify` runs the script `verify` of `ember.toml`. The CI calls these scripts with `embr run verify`, which also works when `every` is not installed.
+On a computer that does not have it, `embx ember:every/every login`, then `embx ember:every/every setup`, in the folder of the game. When `every` says it is not installed, the game asks for another version: `embr install`.
 
 | Command | What it does |
 | --- | --- |
-| `embr run setup` | for a new computer: installs the packages and tools, the plugins of Studio (Rojo and `every-plugin`) and the editor's copies of larvae and Rojo. Then it asks for what `cloud.toml` and `.env` miss, so only a person can answer it |
-| `embr start` | a menu of the commands below, for a person |
-| `embr dev` | with several places, takes the names of the ones to work on, and asks a person who gives none. It asks to open Studio, then cleans, builds, and watches the files, the packages and Studio. It never ends: run it in the background |
-| `embr build` | cleans, then makes `game.rbxl`, or `.places/<place>.rbxl` for each place |
-| `embr run place arena [id]` | adds a place to `cloud.toml` and makes its folder. The first time, it also names the place where players start |
-| `embr run publish [place]` | syncs `cloud.toml`, builds this folder and publishes it in every place, then makes the release |
-| `embr run new Shop` | makes the five files of a feature. `embr run new Shop Service` makes only this one and the ones it requires. A provider is made only when asked: `embr run new Loading Provider`. `embr run new arena/Race` makes a feature only the arena has. `--ui ShopUI` makes its interface show a ScreenGui of StarterGui |
-| `embr run studio`, `game`, `dashboard` | opens the game there, with the `universe` of `cloud.toml`. Takes the name of another place, and `--env test` |
-| `embr fmt` | larvae fmt |
-| `embr run verify` | formats the code, then runs `check`, `lint`, `typecheck` and `specs`, in a few seconds. Run it before you say you are done |
-| `embr run check` | places, routes, requires, `packages.toml` and `cloud.toml` |
-| `embr run lint` | larvae lint, with the [rules](#rules) of this project |
-| `embr run typecheck` | luau-lsp, the same errors the editor shows |
-| `embr run specs` | `tests/lune` |
-| `embr test` | builds the place and runs `tests/engine` in a Studio of its own |
-| `embr run add scope/name` | adds a package. `wally:scope/name` takes it from another index. A new every-luau library goes to `ember.toml` only |
-| `embr run remove badge` | removes one, by its alias |
-| `embr run packages` | brings `packages.toml` and `ember.toml` together, then installs |
-| `embr run plan`, `sync`, `wait`, `import`, `doctor` | short forms of `embr run cloud <command>`, see [below](#passes-products-and-configs) |
-| `embr run release watch` | makes a GitHub release when the place is published. `embr dev` runs it |
-| `embr run rollback` | puts an older published version online again. Takes the name of a place |
-| `embr run clean` | deletes what the build writes |
-| `embr run sourcemap` | writes `sourcemap.json` again, with `game.lock.json` in it |
-| `every update`, `version`, `diff`, `doctor` | the version of the framework in this game. `every` also takes every command above: `every verify` |
-| `embr run plugin` | puts `every-plugin` in Studio, at the version of `lune/plugin.luau` |
-| `embr run lsp` | updates the editor's copies of larvae and Rojo |
+| `every setup` | for a new computer: installs the packages and tools, the plugins of Studio (Rojo and `every-plugin`) and the editor's copies of larvae and Rojo. Then it asks for what `cloud.toml` and `.env` miss, so only a person can answer it |
+| `every start` | a menu of the commands below, for a person |
+| `every dev` | asks which [environment](#environments), or takes `--env test`. With several places, takes the names of the ones to work on, and asks a person who gives none. It asks to open Studio, then cleans, builds, and watches the files, the packages and Studio. It never ends: run it in the background |
+| `every build` | cleans, then makes `game.rbxl`, or `.places/<place>.rbxl` for each place |
+| `every place arena [id]` | adds a place to `cloud.toml` and makes its folder. The first time, it also names the place where players start |
+| `every publish [place]` | syncs `cloud.toml`, builds this folder and publishes it in every place, then makes the release |
+| `every new Shop` | makes the five files of a feature. `every new Shop Service` makes only this one and the ones it requires. A provider is made only when asked: `every new Loading Provider`. `every new arena/Race` makes a feature only the arena has. `--ui ShopUI` makes its interface show a ScreenGui of StarterGui |
+| `every studio`, `game`, `dashboard` | opens the game there. Takes the name of another place, and asks which [environment](#environments), or takes `--env test` |
+| `every fmt` | larvae fmt |
+| `every verify` | formats the code, then runs `check`, `lint`, `specs` and `typecheck`, in a few seconds. `specs` goes first: it writes the types of Lest. Run it before you say you are done |
+| `every check` | places, routes, requires, `packages.toml` and `cloud.toml` |
+| `every lint` | larvae lint, with the [rules](#rules) of this project |
+| `every typecheck` | luau-lsp, the same errors the editor shows |
+| `every specs` | `tests/lune` |
+| `every test` | builds the place and runs `tests/engine` in a Studio of its own |
+| `every add scope/name` | adds a package. `wally:scope/name` takes it from another index. A new every-luau library goes to `ember.toml` only |
+| `every remove badge` | removes one, by its alias |
+| `every packages` | brings `packages.toml` and `ember.toml` together, then installs |
+| `every plan`, `sync`, `wait`, `import` | short forms of `every cloud <command>`, see [below](#passes-products-and-configs) |
+| `every release watch` | makes a GitHub release when the place is published. `every dev` runs it |
+| `every rollback` | puts an older published version online again. Takes the name of a place |
+| `every clean` | deletes what the build writes |
+| `every sourcemap` | writes `sourcemap.json` again, with `game.lock.json` in it |
+| `every login`, `every install` | logs in to ember, and installs the packages and the tools |
+| `every doctor` | says what is wrong on this computer, in the game, and with the Roblox key |
+| `every update`, `version`, `diff` | the version of the framework in this game |
+| `every ci` | puts back the files of the CI the game misses |
+| `every plugin` | puts `every-plugin` in Studio, at the version of `lune/plugin.luau` |
+| `every lsp` | updates the editor's copies of larvae and Rojo |
 
 ## Features
 
@@ -170,7 +174,7 @@ Use these methods instead of connecting `Players.PlayerAdded` or `RunService` yo
 
 ### Providers
 
-A provider runs in ReplicatedFirst, before the rest of the game has arrived: a loading screen, the images to load first. `embr run new Loading Provider` makes one.
+A provider runs in ReplicatedFirst, before the rest of the game has arrived: a loading screen, the images to load first. `every new Loading Provider` makes one.
 
 ```luau
 const Provider = require("@addons/shared/provider")
@@ -188,7 +192,7 @@ return Provider.new(LoadingProvider, {}) :: LoadingProvider
 
 - It has the methods of a controller. `on_loaded` is when everything in the place has arrived.
 - The list of `Provider.new` has the names of other providers only.
-- It can use `@pkg`, `@addons/shared` and the files of both sides, such as `ShopConstants`. It cannot require a controller, an interface or `@addons/client`, which come after it, and `embr run check` refuses them.
+- It can use `@pkg`, `@addons/shared` and the files of both sides, such as `ShopConstants`. It cannot require a controller, an interface or `@addons/client`, which come after it, and `every check` refuses them.
 - A controller can require a provider, such as to close the loading screen, but not put it in its list.
 - Its Loader, `src/bootstrap/first.client.luau`, waits for the packages first: the Loader of the server writes how many instances each folder has, in the attribute `Size`. Roblox shows its own loading screen meanwhile.
 
@@ -203,7 +207,7 @@ return Provider.new(LoadingProvider, {}) :: LoadingProvider
 | `@features/Shop/ShopConstants` | features |
 | `@lest` | Lest, in specs only |
 
-Always use an alias, never `script.Parent`. `embr run check` fails when a client module requires a server one. The aliases are in `larvae.toml` and `.luaurc`: change both.
+Always use an alias, never `script.Parent`. `every check` fails when a client module requires a server one. The aliases are in `larvae.toml` and `.luaurc`: change both.
 
 ## Places
 
@@ -215,12 +219,25 @@ places = { lobby = 456, arena = 789 }
 
 - A game of one place has no `places`, and its features are right in `src/features`: `@features/Shop/ShopConstants`.
 - With several, `places` has every one, with the one where players start. The features are in `src/features/common` and `src/features/<place>`: `@features/common/Shop/ShopConstants`.
-- `embr run place` does the change from one to several: it moves the features to `common` and rewrites their requires.
+- `every place` does the change from one to several: it moves the features to `common` and rewrites their requires.
 - Each place gets the addons, the packages, the Loaders, `src/features/common` and the folder with its name. The code of the arena is not in the lobby at all, so never test `game.PlaceId`.
-- `common` cannot require a place, and a place cannot require another one: move what both need to `common`. Two folders cannot have the same file either. `embr run check` says so.
+- `common` cannot require a place, and a place cannot require another one: move what both need to `common`. Two folders cannot have the same file either. `every check` says so.
 - Passes, products, configs and saved data belong to the game, so every place shares them.
 - larvae runs once for all the places: `default.project.json` has the features of all of them, for the editor, the typecheck and the tests. `src/automations/core/layout.luau` writes the config of each place.
 - To send players to another place, use `portal`.
+
+### Environments
+
+```toml
+[env.ana]
+universe = 124
+places = { lobby = 457, arena = 790 }
+```
+
+- Each `[env.name]` is another game with the same code, such as a test game for each person. `prod` is the one of `[experience]`. Never put the ids of a test game in `[experience]`: releases publish there.
+- `every dev`, `studio`, `game` and `dashboard` ask which one. `--env ana` answers, and without a terminal it is `prod`.
+- Rojo accepts a place in all its environments, so nothing has to change in `cloud.toml` to work on one.
+- With several places, each environment names the same ones.
 
 ## Interfaces
 
@@ -324,7 +341,7 @@ return Interface.new(ShopInterface, UI) :: ShopInterface
 
 `new`, `on_start`, `on_open`, `on_close` and `destroy` get `ui`. An interface has no `on_init`: `Interface.new` refuses it. What `new` puts in `self` is there once the interface is ready, so its controller needs it in its dependencies. The type of `self` has no `void` or `close` inside `new`: use them in `on_start`. With a Design stream it is the instance shown now, and `self.gui` is the ScreenGui made around it. To follow a child that comes and goes, use the stream: `UI:child("Main")`.
 
-`embr run new Shop --ui ShopUI` makes a feature with such an interface.
+`every new Shop --ui ShopUI` makes a feature with such an interface.
 
 ### Types of the instances
 
@@ -334,7 +351,7 @@ The code knows every instance of the game: `workspace.Map.Door`, and each step o
 Stream.child(workspace, "Map"):child("Door"):property("Color") -- Stream<Color3?>
 ```
 
-- The plugin `every-plugin` (`../every-plugin`) sends what is in Studio to `embr dev` at each change, which writes `game.lock.json`. Commit it. `embr run sourcemap` adds it to `sourcemap.json`, which the editor and `embr run typecheck` read.
+- The plugin `every-plugin` (`../every-plugin`) sends what is in Studio to `every dev` at each change, which writes `game.lock.json`. Commit it. `every sourcemap` adds it to `sourcemap.json`, which the editor and `every typecheck` read.
 - `:descendant("Title")` knows every name below, and `stream.instance("Door")` every name of the game. It emits each instance called so, then each new one, scripts left out.
 - A name that is not in the game is an error. For what only exists once the game runs, or a name in a variable, give the class: `:child("Sword", "Tool")`, `:child(name, "Instance")`. `Humanoid` and `HumanoidRootPart` are always known.
 - Annotate the parameter of a `:map`, as in `:map(function(text: string)`, or Luau may not know it.
@@ -388,7 +405,7 @@ end)
 
 ## Passes, products and configs
 
-They are written in `cloud.toml`. `embr run sync` puts them on Roblox, saves their ids in `cloud.lock.json` and writes the modules the game reads. The details are in `src/automations/README.md`.
+They are written in `cloud.toml`. `every sync` puts them on Roblox, saves their ids in `cloud.lock.json` and writes the modules the game reads. The details are in `src/automations/README.md`.
 
 ```toml
 [products.coins_1000]
@@ -404,9 +421,9 @@ after_publish = true
 - To sell, on a client: `Transaction.product(id):prompt()`.
 - For a badge: `Badge.new(Products.badges.first_win.id):give(player)`. Past 5 new badges a day, Roblox asks for Robux: `use_robux` under `[settings]` says whether a sync may pay.
 - To read a config: `Configs.get("Example")`, or `Configs.changed("Example", callback)`.
-- `after_publish` holds a change until the place is published: `true` for the root place, `"arena"` or `["root", "arena"]` for places named in `places`. Sync first, publish, then sync again, or use `embr run wait`.
+- `after_publish` holds a change until the place is published: `true` for the root place, `"arena"` or `["root", "arena"]` for places named in `places`. Sync first, publish, then sync again, or use `every wait`.
 
-With `auto_sync` under `[settings]`, a save of `cloud.toml` goes to the real game by itself while `embr dev` runs, a few seconds later. It sends only what was just edited, and never removes an item or pays Robux. **So edit `cloud.toml` only when the user asked for that change**, and write the final value at once.
+With `auto_sync` under `[settings]`, a save of `cloud.toml` goes by itself to the game chosen in `every dev`, which can be the real one, a few seconds later. `auto_sync = "prod"` always sends it to the real one. It sends only what was just edited, and never removes an item or pays Robux. **So edit `cloud.toml` only when the user asked for that change**, and write the final value at once.
 
 `plan` and `check` change nothing on Roblox. **`sync` and `wait` change the real game that players see: never run them unless the user asks.** The key is `ROBLOX_API_KEY` in `.env`. Never print it or commit it.
 
@@ -436,7 +453,7 @@ Debug.trace("shop", "sold", { item = "sword" })
 - Nothing is read or sent while no admin has the screen open. The values of the server only go to them.
 - A button of the server gives the player who pressed to its callback. The server checks who presses, but everybody in the test game may.
 - `Debug.lori`, on the client, is the [Lori](https://github.com/KYRORBLX/Lori) under it, for its timers and raycasts.
-- The buttons of Lori are ours, in `patches/`. To change them: `embr patch kyrorblx/lori` gives the original in `.ember-patch/`, without our patch, so run `git apply` with it there first. Then `embr patch commit kyrorblx/lori` and `embr install`.
+- The buttons of Lori are ours, in `patches/`. To change them: `embr patch kyrorblx/lori` gives the original in `.ember-patch/`, without our patch, so run `git apply` with it there first. Then `embr patch commit kyrorblx/lori` and `every install`.
 
 ## Maintenance
 
@@ -487,7 +504,7 @@ Look in every-luau before you write a helper or add a package. The ones for most
 
 All the every-luau libraries are installed already. They are only in `ember.toml`, not in `packages.toml`. Read the README of one before you use it, in `src/packages/shared/.ember/every_<name>/README.md`: their names and methods are not the ones of the popular Roblox libraries.
 
-A package is one line of `packages.toml`, `alias = "scope/name@version"`, with the alias in snake_case. The section is its index. An every-luau library needs a line there only to pin another version, and taking the line away keeps that version. `embr dev` installs at each save. What `embr add` or `embr update` changes in `ember.toml` comes back to `packages.toml`, which wins when both changed. The `every/*` packages are unlisted: installing them needs `embr auth login`.
+A package is one line of `packages.toml`, `alias = "scope/name@version"`, with the alias in snake_case. The section is its index. An every-luau library needs a line there only to pin another version, and taking the line away keeps that version. `every dev` installs at each save. What `embr add` or `embr update` changes in `ember.toml` comes back to `packages.toml`, which wins when both changed. The `every/*` packages are unlisted: installing them needs `every login`.
 
 ## Code
 
@@ -500,7 +517,7 @@ A package is one line of `packages.toml`, `alias = "scope/name@version"`, with t
 
 ### Rules
 
-`embr run lint` refuses code that breaks a game. A comment cannot turn a rule off. Fix the code, and do not turn a rule off in `larvae.toml` unless the user asks.
+`every lint` refuses code that breaks a game. A comment cannot turn a rule off. Fix the code, and do not turn a rule off in `larvae.toml` unless the user asks.
 
 | Rule | Refuses |
 | --- | --- |
@@ -541,27 +558,29 @@ To add a rule, write it in `src/automations/guard/init.luau`, declare it in `wor
 | Folder | Runs with | For |
 | --- | --- | --- |
 | `tests/unit` | `lest run unit` | plain Luau, with no Roblox globals. There are none yet |
-| `tests/lune` | `embr run specs` | `src/automations` |
-| `tests/engine` | `embr test` | anything that needs the engine. It opens Studio |
+| `tests/lune` | `every specs` | `src/automations` |
+| `tests/engine` | `every test` | anything that needs the engine. It opens Studio |
 
-After a change in `src/automations`, run `embr run specs`. After a change of an addon or a Loader, run `embr test` too.
+After a change in `src/automations`, run `every specs`. After a change of an addon or a Loader, run `every test` too.
 
 ## Traps
 
-- Roblox copies `StarterPlayerScripts` to each player piece by piece. The Loader waits for `Addons` and `Features` before it requires a client module: keep that order. The tests of `embr test` do not see this, only a real playtest does.
+- Roblox copies `StarterPlayerScripts` to each player piece by piece. The Loader waits for `Addons` and `Features` before it requires a client module: keep that order. The tests of `every test` do not see this, only a real playtest does.
 - `client_relative_requires` in `larvae.toml` lets a client module require another one. Leave it on.
 - `lune run` cannot read `const`. Run game code through a spec.
 - Do not run `larvae fmt` on `src/automations` or `lune/`: it writes `const`.
 - larvae stops a lint rule after a million steps, which counts the patterns of `string.find`. Keep the rules of `guard` cheap.
-- `os error 32` during `embr install` means the editor holds larvae open. In VS Code, `larvae.path` must be `~/.larvae/bin/larvae.exe`, not the shim of embr. After a new version of larvae or Rojo, close the editor and run `embr run lsp`.
-- `embr install` takes a minute or two when packages changed. Without a change, `embr install --locked` takes seconds.
+- `os error 32` during `every install` means the editor holds larvae open. In VS Code, `larvae.path` must be `~/.larvae/bin/larvae.exe`, not the shim of embr. After a new version of larvae or Rojo, close the editor and run `every lsp`.
+- `every install` takes a minute or two when packages changed. Without a change, it takes seconds.
 - An id of 0 in `products.luau` is an item that was never synced.
 
 ## CI
 
-- `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests. A file that is not formatted is a warning there, and the modules of `cloud.toml` are written again before the checks. In this repository, it also makes games with `every/scripts/games.sh` and runs their checks: a check of the framework must never fail because of what a game may change.
-- `release.yml`: builds the places, attaches them to a published release, and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to every place, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
+A game has it from `every create`, `every update` keeps it up to date, and `every ci` puts back the files it misses.
 
-Both only install the tools, with `.github/actions/setup`: the packages are committed in `src/packages`, so commit them after `embr run packages`. `release.yml` needs the secret `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.
+- `ci.yml`: the same checks as `every verify`, on `main` and on pull requests. A file that is not formatted is a warning there, and the modules of `cloud.toml` are written again before the checks. In this repository, it also makes games with `every/scripts/games.sh` and runs their checks: a check of the framework must never fail because of what a game may change.
+- `release.yml`: builds the places, attaches them to a published release, and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to every place, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `every dev` makes a release when the place is published. See `src/automations/README.md`.
 
-**Publishing a release, or running `embr run publish`, `embr run release` or `embr run rollback`, changes the real game: never do it unless the user asks.**
+Both only install the tools, with `.github/actions/setup`: the packages are committed in `src/packages`, so commit them after `every packages`. `release.yml` needs the secret `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.
+
+**Publishing a release, or running `every publish`, `every release` or `every rollback`, changes the real game: never do it unless the user asks.**

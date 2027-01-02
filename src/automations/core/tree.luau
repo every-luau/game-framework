@@ -494,9 +494,11 @@ function tree.place(wanted: manifest.Manifest, id: number): string
 		return manifest.ROOT
 	end
 
-	for _, name in names do
-		if wanted.places[name] == id then
-			return name
+	for _, places in wanted.env_places do
+		for name, known in places do
+			if known == id then
+				return name
+			end
 		end
 	end
 
@@ -517,7 +519,7 @@ function tree.write_sourcemap()
 	end
 
 	local sourcemap, definitions = tree.merge(serde.decode("json", fs.readFile(draft)), tree.load(), get_classes())
-	local text = `-- Written by \`embr run sourcemap\`. Do not edit it.\n\n{definitions}`
+	local text = `-- Written by \`every sourcemap\`. Do not edit it.\n\n{definitions}`
 
 	-- the editor asks to be reloaded each time this one is written
 	if not fs.isFile(DEFINITIONS) or fs.readFile(DEFINITIONS) ~= text then

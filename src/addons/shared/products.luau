@@ -1,5 +1,5 @@
 --!strict
--- Written by `embr run cloud` from cloud.toml and cloud.lock.json. Do not edit it.
+-- Written by `every cloud` from cloud.toml and cloud.lock.json. Do not edit it.
 
 -- The ids of each experience, by its universe id. 0 is one that never synced.
 const IDS: { [number]: { [string]: number } } = {

@@ -1,6 +1,7 @@
 --!strict
 
 local Lest = require("@lest")
+local environment = require("../../src/automations/core/environment")
 local fill = require("../../src/automations/core/fill")
 local layout = require("../../src/automations/core/layout")
 local manifest = require("../../src/automations/core/manifest")
@@ -30,13 +31,28 @@ describe("places", function()
 
 	it("gives a place the framework, common and its own folder", function()
 		local default = { name = "x", tree = { A = { ["$path"] = "src/addons" }, B = { ["$path"] = { optional = "src/b" } } } }
-		local config = layout.config(default, "arena", 80)
+		local config = layout.config(default, "arena", { 80, 90 })
 
 		expect(table.concat(config.sourcePaths, " ")).toBe("../src/features/common ../src/features/arena")
-		expect(config.servePlaceIds[1]).toBe(80)
+		expect(table.concat(config.servePlaceIds, " ")).toBe("80 90")
 		expect(config.tree.A["$path"]).toBe("../dist/src/addons")
 		expect(config.tree.B["$path"].optional).toBe("../dist/src/b")
 		expect(default.tree.A["$path"]).toBe("src/addons")
+	end)
+
+	it("lets Rojo connect to the place of each environment", function()
+		local wanted = manifest.parse(`{CLOUD}\n[env.ana]\nuniverse = 8\nplaces = \{ lobby = 71, arena = 81 }\n[env.empty]\nuniverse = 0\n`)
+
+		expect(table.concat(layout.ids(wanted, "lobby"), " ")).toBe("71 70")
+		expect(table.concat(environment.names(wanted), " ")).toBe("prod ana")
+		expect(manifest.parse(CLOUD, "prod").env).toBe("main")
+	end)
+
+	it("takes the environment out of the arguments", function()
+		local rest, env = environment.split({ "lobby", "--env", "ana", "arena" })
+		expect(table.concat(rest, " ")).toBe("lobby arena")
+		expect(env).toBe("ana")
+		expect((pcall(environment.split, { "--env" }))).toBe(false)
 	end)
 
 	it("lists the folders in default.rogen.json, and changes nothing else", function()

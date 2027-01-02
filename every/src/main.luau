@@ -2,8 +2,10 @@
 
 local process = require("@lune/process")
 
+local ci = require("./commands/ci")
 local create = require("./commands/create")
 local doctor = require("./commands/doctor")
+local embr = require("./commands/embr")
 local framework = require("./core/framework")
 local kona = require("./kona")
 local project = require("./core/project")
@@ -71,6 +73,20 @@ local function make(): any
 		end)
 	end))
 
+	app:subcommand(Command.new("login", {
+		description = "logs in to ember, which has the every-luau libraries",
+		group = FRAMEWORK,
+	}):action(function()
+		attempt(embr.login)
+	end))
+
+	app:subcommand(Command.new("install", {
+		description = "installs the packages and the tools of the game",
+		group = FRAMEWORK,
+	}):action(function()
+		attempt(embr.install)
+	end))
+
 	app:subcommand(Command.new("version", {
 		description = "the version of the game, and the newest one",
 		group = FRAMEWORK,
@@ -93,6 +109,16 @@ local function make(): any
 		end)
 	end))
 
+	app:subcommand(Command.new("ci", {
+		description = "puts back the checks of GitHub when the game does not have them",
+		group = FRAMEWORK,
+	}):action(function()
+		attempt(function()
+			ci()
+			return true
+		end)
+	end))
+
 	app:subcommand(Command.new("doctor", {
 		description = "finds what is wrong on this computer and in the game",
 		group = FRAMEWORK,
@@ -104,7 +130,7 @@ local function make(): any
 		app:subcommand(Command.new(script.name, {
 			description = script.about,
 			group = script.group,
-			arguments = { arguments = kona.string({ variadic = true, description = `given to embr run {script.name}` }) },
+			arguments = { arguments = kona.string({ variadic = true, description = `given to {script.name}` }) },
 		}):action(function() end))
 	end
 

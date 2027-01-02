@@ -10,7 +10,7 @@ local manifest = require("./core/manifest")
 local public = require("./roblox/public")
 local shell = require("./core/shell")
 
-local USAGE = "usage: embr run place [name] [Place ID]"
+local USAGE = "usage: every place [name] [Place ID]"
 local FIRST = "lobby"
 
 local function check_name(name: string, places: { [string]: number })
@@ -93,7 +93,7 @@ end
 shell.main(function()
 	local wanted = manifest.load()
 	if wanted.universe == 0 then
-		error("link your game first, with embr run setup", 0)
+		error("link your game first, with `every setup`", 0)
 	end
 
 	local arguments = shell.arguments()
@@ -134,5 +134,5 @@ shell.main(function()
 	shell.lune("src/automations/build", "--configs")
 
 	print(`\n{name} is ready: its features go in {layout.FEATURES}/{name}, and what every place has in {layout.FEATURES}/{layout.COMMON}`)
-	print(`Next: embr run new {name}/Round, then embr dev {name}`)
+	print(`Next: \`every new {name}/Round\`, then \`every dev {name}\``)
 end)

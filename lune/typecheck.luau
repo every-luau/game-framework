@@ -1,11 +1,11 @@
 --!strict
 --- Runs luau-lsp over the project the same way the editor does.
 ---
----   embr run typecheck
+---   every typecheck
 ---
 --- luau-lsp needs three things the editor gives it for free: the Roblox API
 --- definitions, a fresh sourcemap, and the project's aliases. This fetches the
---- first once, regenerates the second with `embr run sourcemap`, and points at .luaurc for the third.
+--- first once, regenerates the second with `every sourcemap`, and points at .luaurc for the third.
 ---
 --- Like every other script under lune/, this one is run straight by lune and is
 --- never processed by larvae, so it is plain Luau: no `const`, no dialect.

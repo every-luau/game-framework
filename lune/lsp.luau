@@ -1,11 +1,11 @@
 --!strict
 --- Refreshes the editor's private copies of the tools its extensions run.
 ---
----   embr run lsp
+---   every lsp
 ---
 --- The larvae and luau-lsp extensions keep their helper processes alive for as
 --- long as the window is open, which locks the binaries they launched. When
---- those are embr's shims in ~/.ember/bin, `embr install` cannot replace them and
+--- those are embr's shims in ~/.ember/bin, `every install` cannot replace them and
 --- dies with os error 32.
 ---
 --- So the extensions point at copies embr does not manage, and this script keeps

@@ -3,7 +3,7 @@
 local framework = require("../core/framework")
 local project = require("../core/project")
 
-local CLI = "0.1.0"
+local CLI = "0.1.2"
 
 local function show()
 	print(`every {CLI}`)

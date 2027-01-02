@@ -1,7 +1,7 @@
 --!strict
 --- Puts every-plugin in Studio, from ember.
 ---
----   embr run plugin
+---   every plugin
 ---
 --- embr installs command line tools only, so this takes the file itself. A new version
 --- needs its number and its SHA-256 here, both are on its page of ember.
@@ -14,8 +14,8 @@ local net = require("@lune/net")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
 
-local VERSION = "0.1.0"
-local SHA256 = "ecb65079028c0a0b1a54d264af5acc444f78ab552612831822895f3587b0f4b8"
+local VERSION = "0.1.1"
+local SHA256 = "7070e1e3ed0fb25b79924ab5c7aef6313fda9f5ba3baa5998e8ce8d4706453ed"
 local FILE = "every-plugin.rbxm"
 local URL = `https://api.emberpm.dev/v1/tools/every/every-plugin/versions/{VERSION}/assets/{FILE}`
 

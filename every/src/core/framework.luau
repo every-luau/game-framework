@@ -5,6 +5,7 @@
 --- trees: the version the game comes from, the new one, and the game. Git does it without
 --- touching the files, then `apply` puts the result in the folder, without a commit.
 
+local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local project = require("./project")
@@ -48,6 +49,13 @@ local OWNED = {
 
 --- What `embr install` writes again: no need to ask the user about a conflict there.
 local GENERATED = { "src/packages/", "ember.lock", ".packages.sync" }
+
+--- What GitHub needs to check a game and to publish its releases.
+local CI = {
+	".github/actions/setup/action.yml",
+	".github/workflows/ci.yml",
+	".github/workflows/release.yml",
+}
 
 local framework = { CLI = CLI, OWNED = OWNED }
 
@@ -260,6 +268,29 @@ function framework.apply(root: string, plan: Plan)
 	git(root, { "read-tree", "-m", "-u", "HEAD", plan.tree })
 	project.write_lock(root, plan.target)
 	git(root, { "add", "--", project.LOCK })
+end
+
+function framework.missing_ci(root: string): { string }
+	local missing = {}
+	for _, path in CI do
+		if not fs.isFile(`{root}/{path}`) then
+			table.insert(missing, path)
+		end
+	end
+
+	return missing
+end
+
+--- Puts back the files of the CI the game does not have, as they are in `from`, and says which.
+function framework.add_ci(root: string, from: Target): { string }
+	local missing = framework.missing_ci(root)
+	for _, path in missing do
+		local text = git(root, { "show", `{from.commit}:{path}` })
+		fs.writeDir(string.match(`{root}/{path}`, "^(.+)/[^/]+$") :: string)
+		fs.writeFile(`{root}/{path}`, text)
+	end
+
+	return missing
 end
 
 --- A new repository in `root`, with the files of `target` and one commit to come.

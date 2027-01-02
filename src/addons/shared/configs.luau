@@ -1,5 +1,5 @@
 --!strict
--- Written by `embr run cloud` from cloud.toml. Do not edit it.
+-- Written by `every cloud` from cloud.toml. Do not edit it.
 
 const ConfigService = game:GetService("ConfigService")
 const Players = game:GetService("Players")

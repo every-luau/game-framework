@@ -1,4 +1,4 @@
-# The tests: embr run specs, or embr test for the ones in Studio.
+# The tests: `every specs`, or `every test` for the ones in Studio.
 
 [suites.unit]
 include = ["tests/unit/**/*.spec.luau", "tests/*.spec.luau"]
@@ -10,7 +10,7 @@ backend = "lune"
 [suites.engine]
 include = ["tests/engine/**/*.spec.luau"]
 backend = "studio"
-# Needs Studio, so only `embr test` runs it.
+# Needs Studio, so only `every test` runs it.
 default = false
 
 [settings]

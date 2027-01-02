@@ -1,11 +1,11 @@
 # What packages.toml and ember.toml held at the last sync. Written by
-# `embr run packages`; commit it.
+# `every packages`; commit it.
 
 package cryptography = pesde daily3014/cryptography@^3.1.1
 package lori = wally kyrorblx/lori@0.1.7
 package lync = wally axp3cter/lync@^
 package png = pesde picguin/png@^
-tool every = tools ember:every/every@0.1.0
+tool every = tools ember:every/every@0.1.2
 tool larvae = tools larvae-luau/larvae@0.9.0
 tool lest = tools lest-luau/lest@0.6.0
 tool luau-lsp = tools JohnnyMorganz/luau-lsp@1.69.0

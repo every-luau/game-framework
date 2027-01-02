@@ -209,7 +209,7 @@ function sync.apply(self: project.Project, planned: project.Plan, options: Optio
 		if options.draft then
 			print("staged the configs, publish them on the Creator Hub")
 		else
-			configs.publish(send, universe, hash, options.message or "embr run cloud sync", options.gradual == true)
+			configs.publish(send, universe, hash, options.message or "every cloud sync", options.gradual == true)
 			print("published the configs")
 		end
 	end

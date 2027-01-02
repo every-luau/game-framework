@@ -1,10 +1,10 @@
 --!strict
---- What the plugins of Studio ask to this project while `embr dev` runs:
+--- What the plugins of Studio ask to this project while `every dev` runs:
 ---
 ---   /find, /open   the file of a script, in your editor, for Explora and Loggy
 ---   /project       what this project is, so every-plugin knows the place is its own
 ---   /tree          what is in the game, as types for the code, see core/tree
----   /new           a new feature, the same as `embr run new`
+---   /new           a new feature, the same as `every new`
 ---
 --- It listens on this computer only, and opens nothing but the files of
 --- `sourcemap.json`. The editor is VS Code. Set EVERY_EDITOR to the command

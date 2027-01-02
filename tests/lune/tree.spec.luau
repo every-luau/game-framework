@@ -159,11 +159,13 @@ describe("the instances of the game", function()
 	end)
 
 	it("knows the place by its id, and refuses one it does not know", function()
-		local one: any = { places = {} }
-		local many: any = { places = { lobby = 1, arena = 2 } }
+		local one: any = { places = {}, env_places = { main = {} } }
+		local lobby: any = { lobby = 1, arena = 2 }
+		local many: any = { places = lobby, env_places = { main = lobby, ana = { lobby = 3, arena = 4 } } }
 
 		expect(tree.place(one, 0)).toBe("root")
 		expect(tree.place(many, 2)).toBe("arena")
+		expect(tree.place(many, 3)).toBe("lobby")
 		expect(function()
 			tree.place(many, 0)
 		end).toThrow()

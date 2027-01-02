@@ -4,7 +4,7 @@ pesde = "https://github.com/pesde-pkg/index"
 ember = "https://github.com/ember-luau/index"
 
 [tools]
-every = "ember:every/every@0.1.0"
+every = "ember:every/every@0.1.2"
 larvae = "larvae-luau/larvae@0.9.0"
 rogen = "LDGerrits/rogen@2.0.0"
 rojo = "rojo-rbx/rojo@7.8.1"
@@ -108,7 +108,7 @@ fmt = "larvae fmt src/addons src/bootstrap src/features"
 lint = "larvae lint src/addons src/bootstrap src/features"
 typecheck = "lune run lune/typecheck"
 check = "lune run src/automations/packages check && lune run src/automations/build --check && rogen write && rogen check && larvae check && lune run src/automations/cloud generate && lune run src/automations/cloud check"
-verify = "embr run fmt && embr run check && embr run lint && embr run typecheck && embr run specs"
+verify = "embr run fmt && embr run check && embr run lint && embr run specs && embr run typecheck"
 
 packages = "lune run src/automations/packages"
 add = "lune run src/automations/packages add"

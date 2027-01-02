@@ -1,17 +1,17 @@
 --!strict
 --- The packages and tools of the project, from packages.toml.
 ---
----   embr run packages                    syncs both files, then installs
----   embr run packages add scope/name     adds one, `wally:scope/name` for another index
----   embr run packages remove badge       removes one
----   embr run packages check              fails when the two files differ
+---   every packages                    syncs both files, then installs
+---   every packages add scope/name     adds one, `wally:scope/name` for another index
+---   every packages remove badge       removes one
+---   every packages check              fails when the two files differ
 ---
 --- embr only reads ember.toml, so this writes it. It works the other way too: what
 --- `embr add`, `embr remove` or `embr update` change comes back to packages.toml.
 ---
 --- The every-luau libraries are installed already, and only ember.toml lists them.
 ---
---- `embr serve` runs `watch`, which does it at each save. `embr install` runs `hook`.
+--- `embr serve` runs `watch`, which does it at each save. `every install` runs `hook`.
 
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -161,7 +161,7 @@ local function run()
 		end
 
 		if #changes > 0 then
-			error("packages.toml and ember.toml differ: run `embr run packages`", 0)
+			error("packages.toml and ember.toml differ: run `every packages`", 0)
 		end
 		print("packages.toml and ember.toml hold the same")
 	elseif command == "add" and name then
@@ -181,7 +181,7 @@ local function run()
 		sync()
 		install(true)
 	else
-		error("usage: embr run packages [add <scope/name> [alias] | remove <alias> | check]", 0)
+		error("usage: every packages [add <scope/name> [alias] | remove <alias> | check]", 0)
 	end
 end
 
