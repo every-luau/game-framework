@@ -71,7 +71,7 @@ The scripts and the indices of `ember.toml` are written by hand.
 | `embr run new Shop` | makes the five files of a feature. `embr run new Shop Service` makes only this one and the ones it requires. A provider is made only when asked: `embr run new Loading Provider`. `embr run new arena/Race` makes a feature only the arena has. `--ui ShopUI` makes its interface show a ScreenGui of StarterGui |
 | `embr run studio`, `game`, `dashboard` | opens the game there, with the `universe` of `cloud.toml`. Takes the name of another place, and `--env test` |
 | `embr fmt` | larvae fmt |
-| `embr run verify` | the format, `check`, `lint`, `typecheck` and `specs`, in a few seconds. Run it before you say you are done |
+| `embr run verify` | formats the code, then runs `check`, `lint`, `typecheck` and `specs`, in a few seconds. Run it before you say you are done |
 | `embr run check` | places, routes, requires, `packages.toml` and `cloud.toml` |
 | `embr run lint` | larvae lint, with the [rules](#rules) of this project |
 | `embr run typecheck` | luau-lsp, the same errors the editor shows |
@@ -559,7 +559,7 @@ After a change in `src/automations`, run `embr run specs`. After a change of an 
 
 ## CI
 
-- `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests.
+- `ci.yml`: the same checks as `embr run verify`, on `main` and on pull requests. A file that is not formatted is a warning there, and the modules of `cloud.toml` are written again before the checks. In this repository, it also makes games with `every/scripts/games.sh` and runs their checks: a check of the framework must never fail because of what a game may change.
 - `release.yml`: builds the places, attaches them to a published release, and when `cloud.toml` has a `repository`, syncs `cloud.toml`, publishes the code to every place, tells Discord and commits the new ids. A pre-release goes to `[env.test]`. In return, `embr dev` makes a release when the place is published. See `src/automations/README.md`.
 
 Both only install the tools, with `.github/actions/setup`: the packages are committed in `src/packages`, so commit them after `embr run packages`. `release.yml` needs the secret `ROBLOX_API_KEY`, and `DISCORD_WEBHOOK` for Discord.

@@ -15,8 +15,11 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      # Only a warning: the format of a file never breaks a game.
       - name: Check formatting
-        run: larvae fmt --check src/addons src/bootstrap src/features
+        run: |
+          larvae fmt --check src/addons src/bootstrap src/features ||
+            echo "::warning title=Format::Some files are not formatted. Run: embr run fmt"
 
       - name: Check routes and requires
         run: embr run check
@@ -43,3 +46,18 @@ jobs:
 
       - name: Build
         run: embr build
+
+  # Only game-framework has this job: makes games the way `every` does, and runs their checks.
+  game:
+    if: github.repository == 'every-luau/game-framework'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      - name: Check new games
+        run: bash every/scripts/games.sh

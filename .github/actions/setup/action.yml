@@ -13,7 +13,7 @@ runs:
       shell: bash
       run: |
         mkdir -p "$HOME/.ember/bin"
-        curl -fsSL -o "$HOME/.ember/bin/embr" \
+        curl -fsSL --retry 5 --retry-all-errors -o "$HOME/.ember/bin/embr" \
           "https://github.com/ember-luau/ember/releases/download/${{ inputs.embr }}/embr-linux-x86_64"
         chmod +x "$HOME/.ember/bin/embr"
         echo "$HOME/.ember/bin" >> "$GITHUB_PATH"
@@ -33,8 +33,14 @@ runs:
         mkdir -p "$RUNNER_TEMP/tools"
         awk '/^\[/ { keep = ($0 == "[tools]") } keep' ember.toml > "$RUNNER_TEMP/tools/ember.toml"
         cd "$RUNNER_TEMP/tools"
+        for wait in 5 15 30; do
+          embr install && exit 0
+          sleep "$wait"
+        done
         embr install
 
     - name: Prepare the project
       shell: bash
-      run: embr run sourcemap
+      run: |
+        embr run cloud generate
+        embr run sourcemap

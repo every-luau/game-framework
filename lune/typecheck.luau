@@ -13,10 +13,27 @@
 local fs = require("@lune/fs")
 local net = require("@lune/net")
 local process = require("@lune/process")
+local serde = require("@lune/serde")
+local task = require("@lune/task")
 
 local DEFINITIONS_DIR = ".luau-lsp"
 local DEFINITIONS = DEFINITIONS_DIR .. "/globalTypes.d.luau"
-local DEFINITIONS_URL = "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.PluginSecurity.d.luau"
+local SCRIPTS = "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp"
+local DEFINITIONS_FILE = "scripts/globalTypes.PluginSecurity.d.luau"
+--- The newest API, then the one of a release, for when GitHub has no answer.
+local DEFINITIONS_URLS = { `{SCRIPTS}/main/{DEFINITIONS_FILE}`, `{SCRIPTS}/1.69.0/{DEFINITIONS_FILE}` }
+local ATTEMPTS = 3
+
+--- The ones of .vscode/settings.json that change the errors. They are here too because
+--- each person may change their editor, and the checks must not follow.
+local SETTINGS_FILE = DEFINITIONS_DIR .. "/settings.json"
+local SETTINGS = {
+	["luau-lsp.require.mode"] = "rojo",
+	["luau-lsp.fflags.enableNewSolver"] = true,
+	["luau-lsp.diagnostics.strictDatamodelTypes"] = true,
+	["luau-lsp.types.robloxSecurityLevel"] = "PluginSecurity",
+	["luau-lsp.ignoreGlobs"] = { "**/.lest/**", "**/packages/**/.ember/**", "**/packages/luau/**" },
+}
 
 -- The realms are named one by one so packages/ stays out: nobody needs a wall
 -- of diagnostics from a dependency. Entries that are absent or hold no Luau
@@ -36,12 +53,28 @@ end
 local function fetchDefinitions()
 	print(`fetching Roblox API definitions into {DEFINITIONS}`)
 
-	local reached, response = pcall(net.request, DEFINITIONS_URL)
+	local response: any, problem = nil, nil
+	for _, url in DEFINITIONS_URLS do
+		for attempt = 1, ATTEMPTS do
+			local reached, result = pcall(net.request, url)
+			if reached and result.ok then
+				response = result
+				break
+			end
 
-	if not reached then
+			problem = if reached then `{result.statusCode} {result.statusMessage}` else result
+			task.wait(attempt)
+		end
+
+		if response then
+			break
+		end
+	end
+
+	if not response then
 		local message = table.concat(
 			{
-				`could not reach {DEFINITIONS_URL}: {response}`,
+				`could not reach {DEFINITIONS_URLS[1]}: {problem}`,
 				"If that is a TLS error, an antivirus is intercepting HTTPS. Exclude",
 				"raw.githubusercontent.com from its SSL scanning, or download the file",
 				`to {DEFINITIONS} by hand.`,
@@ -50,10 +83,6 @@ local function fetchDefinitions()
 		)
 
 		error(message, 0)
-	end
-
-	if not response.ok then
-		error(`could not fetch definitions: {response.statusCode} {response.statusMessage}`, 0)
 	end
 
 	if not fs.isDir(DEFINITIONS_DIR) then
@@ -94,13 +123,15 @@ run("lune", { "setup" })
 
 run("lune", { "run", "src/automations/sourcemap" })
 
+fs.writeFile(SETTINGS_FILE, serde.encode("json", SETTINGS, true))
+
 local params = {
 	"analyze",
 	"--sourcemap=sourcemap.json",
 	`--definitions={DEFINITIONS}`,
 	"--definitions=@game=.luau-lsp/game.d.luau",
 	"--base-luaurc=.luaurc",
-	"--settings=.vscode/settings.json",
+	`--settings={SETTINGS_FILE}`,
 	-- Lest writes its own framework here for the editor; it is not our code.
 	"--ignore=**/.lest/**",
 }

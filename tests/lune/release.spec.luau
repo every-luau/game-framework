@@ -251,8 +251,11 @@ describe("discord", function()
 	end)
 end)
 
+-- a game has its own settings for the editor
+local it_in_framework = if fs.isDir("every") then it else function() end
+
 describe("editor", function()
-	it("hides every every-luau library of src/packages", function()
+	it_in_framework("hides every every-luau library of src/packages", function()
 		local hidden: { [string]: boolean } = {}
 		local excluded = (serde.decode("json", fs.readFile(".vscode/settings.json")) :: any)["files.exclude"]
 
