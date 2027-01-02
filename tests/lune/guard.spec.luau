@@ -158,6 +158,7 @@ local CASES: { [string]: Case } = {
 		bad = {
 			`{RUN}RunService.Heartbeat:Connect(function() for _, p in workspace:GetDescendants() do move(p) end end)`,
 			"function Coins:heartbeat() Tags:GetTagged('Coin') end",
+			"function Coins.on_heartbeat(self: Coins) Tags:GetTagged('Coin') end",
 		},
 		good = {
 			`{RUN}local parts = workspace:GetDescendants()\nRunService.Heartbeat:Connect(function() move(parts) end)`,

@@ -3,6 +3,7 @@
 const Players = game:GetService("Players")
 
 const Admin = require("@addons/server/admin")
+const Service = require("@addons/server/service")
 const Configs = require("@addons/shared/configs")
 const Observe = require("@pkg/observe")
 
@@ -38,7 +39,7 @@ end
 
 --[ LIFECYCLE ]--
 
-function Maintenance.start()
+function Maintenance.on_start()
 	Observe.players():listen(function(player, alive)
 		if alive then
 			check(player)
@@ -56,4 +57,4 @@ function Maintenance.start()
 	end)
 end
 
-return Maintenance
+return Service.new(Maintenance)

@@ -41,7 +41,12 @@ local function write_configs(wanted: manifest.Manifest)
 end
 
 local function check(wanted: manifest.Manifest, places: { layout.Place })
-	local problems = layout.problems(files.sorted_keys(wanted.places), layout.folders(), layout.read_code())
+	local code = layout.read_code()
+	local problems = layout.problems(files.sorted_keys(wanted.places), layout.folders(), code)
+	for _, problem in layout.provider_problems(code) do
+		table.insert(problems, problem)
+	end
+
 	for env in wanted.universes do
 		for name in manifest.load(env).places do
 			if not wanted.places[name] then

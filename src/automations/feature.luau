@@ -5,6 +5,8 @@
 ---   embr run new Shop                      every file, in every place
 ---   embr run new arena/Race                only in the place arena
 ---   embr run new Shop Service              this one, and the ones it requires
+---   embr run new Loading Provider          what runs first, from ReplicatedFirst. Only when asked
+---   embr run new Shop --ui ShopUI          its interface shows a ScreenGui of StarterGui
 ---
 --- The files come from templates/feature. Change them there, and every feature
 --- made after that has the change. A file that exists is never written over.
@@ -12,12 +14,16 @@
 local fs = require("@lune/fs")
 
 local ask = require("./core/ask")
+local codegen = require("./core/codegen")
 local files = require("./core/files")
 local layout = require("./core/layout")
 local manifest = require("./core/manifest")
 local shell = require("./core/shell")
+local tree = require("./core/tree")
 
 local TEMPLATES = "src/automations/templates/feature"
+local ONLY_ASKED = { Provider = true }
+local UI_TEMPLATE = "src/automations/templates/ui/Interface.luau"
 
 local function parts(): { string }
 	local names = {}
@@ -43,8 +49,41 @@ local function choose_folder(names: { string }): string
 	return if index and index > 1 then `{names[index - 1]}/` else `{layout.COMMON}/`
 end
 
+local function take_gui(arguments: { string }): string?
+	local index = table.find(arguments, "--ui")
+	if not index then
+		return nil
+	end
+
+	table.remove(arguments, index)
+
+	local gui = table.remove(arguments, index)
+	if not gui then
+		error("--ui needs the name of a ScreenGui", 0)
+	end
+
+	local known = tree.guis(tree.load())
+	if not table.find(known, gui) then
+		local list = if #known > 0 then `, only {table.concat(known, ", ")}` else ""
+		error(`there is no ScreenGui called {gui}{list}. every-plugin sends them from Studio while embr dev runs`, 0)
+	end
+
+	return gui
+end
+
+local function read_template(part: string, gui: string?): string
+	if not gui or part ~= "Interface" then
+		return fs.readFile(`{TEMPLATES}/{part}.luau`)
+	end
+
+	return (string.gsub(fs.readFile(UI_TEMPLATE), '"__UI__"', function()
+		return codegen.quote(gui)
+	end))
+end
+
 local function run()
 	local arguments = shell.arguments()
+	local gui = take_gui(arguments)
 	local known = parts()
 	local names = files.sorted_keys(manifest.load().places)
 
@@ -69,10 +108,17 @@ local function run()
 	end
 
 	local chosen = if place then `{place}/` else choose_folder(names)
-	local wanted = if #arguments > 0 then arguments else known
+	local wanted = arguments
+	if #wanted == 0 then
+		for _, part in known do
+			if not ONLY_ASKED[part] then
+				table.insert(wanted, part)
+			end
+		end
+	end
 
 	for _, part in wanted do
-		for needed in string.gmatch(fs.readFile(`{TEMPLATES}/{part}.luau`), "@features/__PLACE__/__NAME__/__NAME__(%a+)") do
+		for needed in string.gmatch(read_template(part, gui), "@features/__PLACE__/__NAME__/__NAME__(%a+)") do
 			if not table.find(wanted, needed) then
 				table.insert(wanted, needed)
 			end
@@ -89,7 +135,7 @@ local function run()
 		if fs.isFile(path) then
 			print(`kept  {path}`)
 		else
-			local text = string.gsub(fs.readFile(`{TEMPLATES}/{part}.luau`), "__NAME__", name)
+			local text = string.gsub(read_template(part, gui), "__NAME__", name)
 			fs.writeFile(path, (string.gsub(text, "__PLACE__/", chosen)))
 			print(`wrote {path}`)
 		end

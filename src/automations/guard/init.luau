@@ -61,7 +61,7 @@ local KEYWORDS = set("and break do else elseif end false for function if in loca
 
 local SERVICES = set("Players Workspace Lighting ReplicatedStorage ReplicatedFirst ServerStorage ServerScriptService StarterGui StarterPack StarterPlayer SoundService Teams RunService UserInputService TweenService MarketplaceService HttpService CollectionService Debris TextChatService MaterialService")
 local FRAME_EVENTS = set("Heartbeat Stepped RenderStepped PreSimulation PostSimulation PreRender PreAnimation")
-local FRAME_METHODS = set("heartbeat pre_simulation post_simulation pre_render pre_animation")
+local FRAME_METHODS = set("on_heartbeat on_pre_simulation on_post_simulation on_pre_render on_pre_animation heartbeat pre_simulation post_simulation pre_render pre_animation")
 local PERSON = set("player plr character char")
 local WEB_CALLS = set("GetAsync SetAsync UpdateAsync IncrementAsync RemoveAsync GetSortedAsync UserOwnsGamePassAsync GetProductInfoAsync GetProductInfo RequestAsync PostAsync TeleportAsync ReserveServerAsync PublishAsync SubscribeAsync GetFriendsAsync GetUserThumbnailAsync GetNameFromUserIdAsync GetUserIdFromNameAsync FilterStringAsync BadgeAwardAsync AwardBadge UserHasBadgeAsync")
 local STORE_CALLS = set("GetAsync SetAsync UpdateAsync IncrementAsync RemoveAsync")

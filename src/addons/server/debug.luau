@@ -6,6 +6,7 @@ const RunService = game:GetService("RunService")
 const Stats = game:GetService("Stats")
 
 const Admin = require("@addons/server/admin")
+const Service = require("@addons/server/service")
 const DebugNetwork = require("@addons/shared/debug_network")
 const Network = require("@pkg/network")
 const Ratelimit = require("@pkg/ratelimit")
@@ -382,7 +383,7 @@ end
 
 --[ LIFECYCLE ]--
 
-function Debug.init()
+function Debug.on_init()
 	viewers = Network.group()
 
 	DebugNetwork.Access:on_invoke(function(player)
@@ -432,4 +433,4 @@ function Debug.init()
 	})
 end
 
-return Debug
+return Service.new(Debug)

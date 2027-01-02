@@ -3,6 +3,7 @@
 const LogService = game:GetService("LogService")
 const Players = game:GetService("Players")
 
+const Controller = require("@addons/client/controller")
 const DebugNetwork = require("@addons/shared/debug_network")
 const Input = require("@pkg/input")
 const Lori = require("@pkg/lori")
@@ -430,7 +431,7 @@ const function add_console()
 	})
 end
 
-function Debug.init()
+function Debug.on_init()
 	add_defaults()
 
 	DebugNetwork.Snapshot:connect(function(snapshot)
@@ -451,7 +452,7 @@ function Debug.init()
 	end)
 end
 
-function Debug.start()
+function Debug.on_start()
 	const ok, allowed = pcall(function(): boolean
 		return DebugNetwork.Access:call():await()
 	end)
@@ -465,4 +466,4 @@ function Debug.start()
 	add_console()
 end
 
-return Debug
+return Controller.new(Debug)

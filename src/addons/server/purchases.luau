@@ -1,6 +1,7 @@
 --!strict
 
 const Profile = require("@addons/server/profile")
+const Service = require("@addons/server/service")
 const Products = require("@addons/shared/products")
 const Transaction = require("@pkg/transaction")
 
@@ -20,7 +21,7 @@ type Product = {
 	buys it. the id of the purchase is saved with it, so a receipt that Roblox
 	sends twice gives once
 
-	a product without `gives` is set up by its own feature, in its `init`
+	a product without `gives` is set up by its own feature, in its `on_init`
 
 	```lua
 	Transaction.product(Products.products.revive.id):set_handler(function(purchase)
@@ -50,7 +51,7 @@ const function check(key: string, gives: { [string]: number })
 	end
 end
 
-function Purchases.init()
+function Purchases.on_init()
 	for key, product: Product in Products.products :: any do
 		if next(product.gives) == nil then
 			continue
@@ -70,4 +71,4 @@ function Purchases.init()
 	end
 end
 
-return Purchases
+return Service.new(Purchases)

@@ -221,6 +221,38 @@ end
 
 --[=[
 	@within layout
+	@function provider_problems
+	@param code { [string]: string } -- each script, by its path from src/features
+	@return { string }
+
+	What a provider requires and does not have yet: it runs from ReplicatedFirst, before
+	the scripts of the player are there.
+]=]
+function layout.provider_problems(code: { [string]: string }): { string }
+	local problems: { string } = {}
+
+	for _, path in files.sorted_keys(code) do
+		if not string.match(path, "Provider%.luau$") then
+			continue
+		end
+
+		for target in string.gmatch(code[path], `require%(?%s*["']([^"']+)`) do
+			local is_late = string.match(target, "^@addons/client/")
+				or string.match(target, "^@features/.+/client/")
+				or string.match(target, "^@features/.+Controller$")
+				or string.match(target, "^@features/.+Interface$")
+
+			if is_late then
+				table.insert(problems, `{FEATURES}/{path} requires {target}, which comes after the providers`)
+			end
+		end
+	end
+
+	return problems
+end
+
+--[=[
+	@within layout
 	@function to_common
 	@param text string -- a script
 	@return string

@@ -77,6 +77,17 @@ describe("places", function()
 		expect(layout.to_common('require("@features/Pets/Pets") -- "@pkg/x"')).toBe('require("@features/common/Pets/Pets") -- "@pkg/x"')
 	end)
 
+	it("refuses what a provider may not have yet", function()
+		local function count(text: string): number
+			return #layout.provider_problems({ ["Load/LoadProvider.luau"] = text })
+		end
+
+		expect(count('require("@pkg/signal") require("@features/common/Intro/IntroProvider")')).toBe(0)
+		expect(count('require("@addons/client/interface")')).toBe(1)
+		expect(count('require("@features/Load/LoadInterface")')).toBe(1)
+		expect(#layout.provider_problems({ ["Load/LoadController.luau"] = 'require("@features/Load/LoadInterface")' })).toBe(0)
+	end)
+
 	it("knows where players start, and puts it last", function()
 		local targets = places.targets(send, manifest.parse(CLOUD))
 		expect(targets[2].root).toBe(true)

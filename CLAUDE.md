@@ -17,11 +17,10 @@ Nobody edits scripts in Studio. The code lives in `src/`, and four tools take it
 When the game starts, the Loader of each side (`src/bootstrap`) does this, in order:
 
 1. It requires every module of its `Features` folder, plus a few addons.
-2. It calls each `init`, one at a time, the highest `priority` first.
+2. It calls each `on_init`, one at a time, the highest `priority` first.
 3. `remotes` runs last, with `priority = -math.huge`, and opens the network.
-4. It calls every `start`, all at once.
-5. `Lifecycles.connect` connects the other methods, such as `player_added`.
-6. On the client, `Interfaces.connect` shows the interfaces.
+4. It calls every `on_start`, all at once.
+5. Each module that started then connects its other methods, such as `on_player_added`. A module whose `on_init` failed does not.
 
 A module that fails is warned with its trace, and does not stop the others.
 
@@ -33,7 +32,7 @@ A module that fails is warned with its trace, and does not stop the others.
 | `src/addons/shared/` | modules for both sides | `ReplicatedStorage/Addons` |
 | `src/addons/server/` | server modules | `ServerScriptService/Addons` |
 | `src/addons/client/` | client modules | `StarterPlayerScripts/Addons` |
-| `src/bootstrap/` | the two Loaders | `Loader` of each side |
+| `src/bootstrap/` | the Loader of each side, and the one of ReplicatedFirst | `Loader` |
 | `src/packages/` | what embr installs: `shared`, `server`, `luau` | `Packages`, `LuauPackages` |
 | `src/automations/` | the commands for Roblox, the packages and the lint rules | never |
 | `lune/` | small scripts of the project | never |
@@ -48,6 +47,7 @@ A module that fails is warned with its trace, and does not stop the others.
 | --- | --- |
 | `src/addons/shared/products.luau`, `configs.luau`, `assets.luau` | `embr run cloud generate`, from `cloud.toml` |
 | `cloud.lock.json` | `embr run sync` |
+| `game.lock.json` | `embr dev`, from what is in Studio, through `every-plugin` |
 | packages and tools of `ember.toml`, `.packages.sync`, `ember.lock` | `embr run packages`, from `packages.toml` |
 | `src/packages/` | `embr install` |
 | `default.project.json`, `sourcemap.json`, `dist/`, `.larvae/`, `.places/`, `game.rbxl` | the build |
@@ -67,7 +67,7 @@ The scripts and the indices of `ember.toml` are written by hand.
 | `embr build` | cleans, then makes `game.rbxl`, or `.places/<place>.rbxl` for each place |
 | `embr run place arena [id]` | adds a place to `cloud.toml` and makes its folder. The first time, it also names the place where players start |
 | `embr run publish [place]` | syncs `cloud.toml`, builds this folder and publishes it in every place, then makes the release |
-| `embr run new Shop` | makes the five files of a feature. `embr run new Shop Service` makes only this one and the ones it requires. `embr run new arena/Race` makes a feature only the arena has |
+| `embr run new Shop` | makes the five files of a feature. `embr run new Shop Service` makes only this one and the ones it requires. A provider is made only when asked: `embr run new Loading Provider`. `embr run new arena/Race` makes a feature only the arena has. `--ui ShopUI` makes its interface show a ScreenGui of StarterGui |
 | `embr run studio`, `game`, `dashboard` | opens the game there, with the `universe` of `cloud.toml`. Takes the name of another place, and `--env test` |
 | `embr fmt` | larvae fmt |
 | `embr run verify` | the format, `check`, `lint`, `typecheck` and `specs`, in a few seconds. Run it before you say you are done |
@@ -83,7 +83,7 @@ The scripts and the indices of `ember.toml` are written by hand.
 | `embr run release watch` | makes a GitHub release when the place is published. `embr dev` runs it |
 | `embr run rollback` | puts an older published version online again. Takes the name of a place |
 | `embr run clean` | deletes what the build writes |
-| `embr run sourcemap` | writes `sourcemap.json` again |
+| `embr run sourcemap` | writes `sourcemap.json` again, with `game.lock.json` in it |
 | `embr run lsp` | updates the editor's copies of larvae and Rojo |
 
 ## Features
@@ -94,6 +94,7 @@ A feature is one folder of `src/features`, or with several places, of `src/featu
 | --- | --- |
 | `ShopService.luau`, or anything in `server/` | the server |
 | `ShopController.luau`, `ShopInterface.luau`, or anything in `client/` | the client |
+| `LoadingProvider.luau` | ReplicatedFirst, see [Providers](#providers) |
 | `ShopNetwork.luau`, `ShopConstants.luau`, anything else, or in `shared/` | both |
 
 `Shop@server.luau` routes a single file. `rogen where <file>` says where it lands.
@@ -114,44 +115,79 @@ The files come from `src/automations/templates/feature`. Delete the ones a featu
 
 ### A module
 
+A service, a controller and an interface have the same shape: a table, its `on_` methods, its type, and `new` at the end.
+
 ```luau
 --!strict
 
-const Profile = require("@addons/server/profile")
+const Service = require("@addons/server/service")
 const ShopNetwork = require("@features/Shop/ShopNetwork")
 
-const ShopService = {
-	priority = 5,
-}
+const ShopService = {}
+ShopService.__index = ShopService
 
-function ShopService.init()
+function ShopService.on_init(self: ShopService)
 	ShopNetwork.Buy:on_invoke(function(player, item)
-		return ShopService.buy(player, item)
+		return self:buy(player, item)
 	end)
 end
 
-function ShopService:player_added(player: Player)
+function ShopService.on_player_added(self: ShopService, player: Player)
 	print(`{player.Name} can shop`)
 end
 
-return ShopService
+function ShopService.buy(self: ShopService, player: Player, item: string): boolean
+	return false
+end
+
+export type ShopService = typeof(ShopService)
+return Service.new(ShopService, { "DataService" }) :: ShopService
 ```
 
-Every field is optional:
+A controller is the same with `Controller.new`, from `@addons/client/controller`. The list has the names of the modules to init first, and can be left out. Nothing starts when one of them does not exist. Without `new`, no `on_` method is called.
 
-| Field | When |
+Every method is optional:
+
+| Method | When |
 | --- | --- |
-| `dependencies = { Other }` | these modules init first |
-| `priority = 5` | then the highest goes first. 0 by default |
-| `init(self)` | one module at a time, before the network opens. Connect remotes and set up products here. It can yield, which holds up the whole boot |
-| `start(self)` | all at once, when every `init` is done. Use the other modules here |
-| `player_added(self, player)`, `player_removing(self, player)` | for the players already there too |
-| `character_added(self, player, character)`, `character_removing(self, player, character)` | on every spawn |
-| `pre_simulation`, `post_simulation`, `heartbeat` `(self, delta_time)` | every frame |
-| `pre_render`, `pre_animation` `(self, delta_time)` | every frame, client only |
-| `closing(self)` | the server closes, and waits for it. Server only |
+| `on_init(self)` | one module at a time, before the network opens. Connect remotes and set up products here. It can yield, which holds up the whole boot |
+| `on_start(self)` | all at once, when every `on_init` is done. Use the other modules here |
+| `on_player_added(self, player)`, `on_player_removing(self, player)` | for the players already there too |
+| `on_character_added(self, player, character)`, `on_character_removing(self, player, character)` | on every spawn |
+| `on_pre_simulation`, `on_post_simulation`, `on_heartbeat` `(self, delta_time)` | every frame |
+| `on_pre_render`, `on_pre_animation` `(self, delta_time)` | every frame, client only |
+| `on_loaded(self)` | everything in the place has arrived. Client only |
+| `on_closing(self)` | the server closes, and waits for it. Server only |
+| `on_open(self)`, `on_close(self)` | an interface opens or closes |
+| `new(ui)`, `destroy(self)` | an interface only. `new` replaces `on_init` and returns the object, and `destroy` runs when something calls `:destroy()`, just before it is removed |
 
-Use these methods instead of connecting `Players.PlayerAdded` or `RunService` yourself. They are in `src/addons/shared/lifecycles.luau`.
+Among modules that do not depend on each other, the highest `priority` field inits first. It is 0 by default.
+
+Use these methods instead of connecting `Players.PlayerAdded` or `RunService` yourself. They are in `src/addons/shared/hooks.luau`.
+
+### Providers
+
+A provider runs in ReplicatedFirst, before the rest of the game has arrived: a loading screen, the images to load first. `embr run new Loading Provider` makes one.
+
+```luau
+const Provider = require("@addons/shared/provider")
+
+const LoadingProvider = {}
+LoadingProvider.__index = LoadingProvider
+
+function LoadingProvider.on_init(self: LoadingProvider)
+	ReplicatedFirst:RemoveDefaultLoadingScreen()
+end
+
+export type LoadingProvider = typeof(LoadingProvider)
+return Provider.new(LoadingProvider, {}) :: LoadingProvider
+```
+
+- It has the methods of a controller. `on_loaded` is when everything in the place has arrived.
+- The list of `Provider.new` has the names of other providers only.
+- It can use `@pkg`, `@addons/shared` and the files of both sides, such as `ShopConstants`. It cannot require a controller, an interface or `@addons/client`, which come after it, and `embr run check` refuses them.
+- A controller can require a provider, such as to close the loading screen, but not put it in its list.
+- Its Loader, `src/bootstrap/first.client.luau`, waits for the packages first: the Loader of the server writes how many instances each folder has, in the attribute `Size`. Roblox shows its own loading screen meanwhile.
 
 ### Requires
 
@@ -185,71 +221,124 @@ places = { lobby = 456, arena = 789 }
 
 ## Interfaces
 
-An interface is a plain table too, in a `*Interface` file. `render` returns what to show, made with [Design](https://every-luau.github.io/libraries/design), and the framework puts it in its own ScreenGui.
+An interface is an object, a child of `Interface`. `Interface.new` takes its table and a [Design](https://every-luau.github.io/libraries/design) stream, and shows the stream in a ScreenGui of its own. It is closed until something opens it, a HUD too.
 
 ```luau
-const Interfaces = require("@addons/client/interfaces")
+const Interface = require("@addons/client/interface")
 const Design = require("@pkg/design")
 const Signal = require("@pkg/signal")
 
-const ShopInterface = {
-	open = Design.atom(false),
-	window = true,
+const ShopInterface = {}
+ShopInterface.__index = ShopInterface
 
-	coins = Design.atom(0),
-	buy = Signal.new(),
-}
+ShopInterface.window = true
+ShopInterface.coins = Design.atom(0)
+ShopInterface.buy = Signal.new()
 
-function ShopInterface:render(_void: Design.Void)
-	return Design.create("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(400, 240),
-
-		[Design.children] = {
-			Interfaces.fit(),
-
-			Design.create("TextButton", {
-				Size = UDim2.fromScale(1, 1),
-				Text = Design.computed(self.coins, function(coins)
-					return `{coins} coins`
-				end),
-				Activated = function()
-					self.buy:fire("sword")
-				end,
-			}),
-		},
-	})
+function ShopInterface.on_open(self: ShopInterface)
+	print("welcome")
 end
 
-return ShopInterface
+const stream = Design.create("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(400, 240),
+
+	[Design.children] = {
+		Interface.fit(),
+
+		Design.create("TextButton", {
+			Size = UDim2.fromScale(1, 1),
+			Text = ShopInterface.coins,
+			Activated = function()
+				ShopInterface.buy:fire("sword")
+			end,
+		}),
+	},
+})
+
+export type ShopInterface = typeof(ShopInterface) & Interface.Interface
+return Interface.new(ShopInterface, stream) :: ShopInterface
 ```
 
 State goes in through atoms, and what the player does comes out through signals. The controller does both, and opens it:
 
 ```luau
-function ShopController.init()
+function ShopController.on_init(self: ShopController)
 	ShopInterface.buy:connect(function(item)
 		ShopNetwork.Buy:call(item)
 	end)
 end
 
-function ShopController:start()
-	ShopInterface.open:set(true)
+function ShopController.on_start(self: ShopController)
+	ShopInterface:open()
 end
 ```
 
+What every interface gets from `Interface`:
+
+| Member | What it does |
+| --- | --- |
+| `:open()`, `:close()`, `:toggle()` | shows and hides it, then calls `on_open` or `on_close` |
+| `:destroy()` | calls its `destroy`, then removes it for good, and cleans `self.void`. It has a type only when the interface writes a `destroy` |
+| `self.gui` | its ScreenGui, there from `new` |
+| `self.opened` | an atom that says if it is open, to animate with `Design.spring` |
+| `self.void` | what is added to it goes with the interface |
+
+The fields you can set on its table, before `new`:
+
 | Field | What it does |
 | --- | --- |
-| `render(self, void)` | returns a Design stream, an instance, or a list of them. It runs once, when every feature has started. What is added to `void` goes with the interface |
-| `open` | an atom that shows and hides it. Without it, the interface is always there, like a HUD |
 | `window = true` | opening it closes the other windows |
-| `close_time = 0.3` | it stays that long once closed, to animate with `Design.spring` on `self.open` |
-| `gui = { DisplayOrder = 5 }` | the properties of its ScreenGui |
+| `close_time = 0.3` | it stays that long once closed, for an animation |
+| `properties = { DisplayOrder = 5 }` | the properties of its ScreenGui |
 
-`Interfaces.fit()` in the children of a frame scales it with the screen, from a design made for 1280x720. It takes another resolution.
+`Interface.fit()` in the children of a frame scales it with the screen, from a design made for 1280x720. It takes another resolution.
 
-For an interface made in Studio, return a clone of it, and use `Design(clone, { Design.find "Title" { Text = self.title } })` to fill it.
+For a ScreenGui that is already in StarterGui, use `stream.ui`. `ui` and `self.gui` are this ScreenGui, with the type of everything in it. Its `ResetOnSpawn` must be off in Studio.
+
+```luau
+const stream = require("@addons/client/stream")
+
+const UI = stream.ui("ShopUI")
+export type UI = stream.InstanceOf<typeof(UI)>
+
+function ShopInterface.new(ui: UI)
+	const self = setmetatable({
+		title = Design.atom("Shop"),
+	}, ShopInterface)
+
+	return self
+end
+
+function ShopInterface.on_start(self: ShopInterface, ui: UI)
+	self.void:add(Design(ui.Main.Title, { Text = self.title }))
+end
+
+export type ShopInterface = typeof(ShopInterface.new(...)) & Interface.Interface<typeof(UI)>
+return Interface.new(ShopInterface, UI) :: ShopInterface
+```
+
+`new`, `on_start`, `on_open`, `on_close` and `destroy` get `ui`. An interface has no `on_init`: `Interface.new` refuses it. What `new` puts in `self` is there once the interface is ready, so its controller needs it in its dependencies. The type of `self` has no `void` or `close` inside `new`: use them in `on_start`. With a Design stream it is the instance shown now, and `self.gui` is the ScreenGui made around it. To follow a child that comes and goes, use the stream: `UI:child("Main")`.
+
+`embr run new Shop --ui ShopUI` makes a feature with such an interface.
+
+### Types of the instances
+
+The code knows every instance of the game: `workspace.Map.Door`, and each step of a Stream.
+
+```luau
+Stream.child(workspace, "Map"):child("Door"):property("Color") -- Stream<Color3?>
+```
+
+- The plugin `every-plugin` (`../every-plugin`) sends what is in Studio to `embr dev` at each change, which writes `game.lock.json`. Commit it. `embr run sourcemap` adds it to `sourcemap.json`, which the editor and `embr run typecheck` read.
+- `:descendant("Title")` knows every name below, and `stream.instance("Door")` every name of the game. It emits each instance called so, then each new one, scripts left out.
+- A name that is not in the game is an error. For what only exists once the game runs, or a name in a variable, give the class: `:child("Sword", "Tool")`, `:child(name, "Instance")`. `Humanoid` and `HumanoidRootPart` are always known.
+- Annotate the parameter of a `:map`, as in `:map(function(text: string)`, or Luau may not know it.
+- Instances of the same name that differ are one type with all of them: `Frame | TextLabel` when the class changes, `TextLabel?` for a child that only some have. `IsA` picks one. These, and the names below an instance, are classes of `.luau-lsp/game.d.luau`, and VS Code asks to reload when they change. Right under a service, two classes for one name have no type.
+- A child whose name is a property, such as `Text`, has no type: rename it.
+- Never give the type of an instance to a type function of ours: Luau copies the whole Roblox API each time, and the editor takes seconds. Use `index`, which does not.
+- These types of Stream are in `patches/every_stream@0.0.1.patch`, until the library is published with them.
 
 ## Network
 
@@ -308,12 +397,14 @@ after_publish = true
 ```
 
 - `gives` adds to numbers of the profile, once per receipt. `src/addons/server/purchases.luau` does it, with no code to write.
-- For anything else, leave `gives` out and call `Transaction.product(Products.products.revive.id):set_handler(callback)` in the `init` of the feature. The callback returns true once it is given.
+- For anything else, leave `gives` out and call `Transaction.product(Products.products.revive.id):set_handler(callback)` in the `on_init` of the feature. The callback returns true once it is given.
 - For a pass: `Transaction.pass(Products.passes.vip.id):observe(callback)`. It runs for who owns it already, and for who buys it now.
 - To sell, on a client: `Transaction.product(id):prompt()`.
 - For a badge: `Badge.new(Products.badges.first_win.id):give(player)`. Past 5 new badges a day, Roblox asks for Robux: `use_robux` under `[settings]` says whether a sync may pay.
 - To read a config: `Configs.get("Example")`, or `Configs.changed("Example", callback)`.
 - `after_publish` holds a change until the place is published: `true` for the root place, `"arena"` or `["root", "arena"]` for places named in `places`. Sync first, publish, then sync again, or use `embr run wait`.
+
+With `auto_sync` under `[settings]`, a save of `cloud.toml` goes to the real game by itself while `embr dev` runs, a few seconds later. It sends only what was just edited, and never removes an item or pays Robux. **So edit `cloud.toml` only when the user asked for that change**, and write the final value at once.
 
 `plan` and `check` change nothing on Roblox. **`sync` and `wait` change the real game that players see: never run them unless the user asks.** The key is `ROBLOX_API_KEY` in `.env`. Never print it or commit it.
 
@@ -326,7 +417,7 @@ after_publish = true
 
 ## Admins and debug
 
-`src/addons/server/admin.luau` says who is an admin, in `ROLES` at the top of the file, and starts the console of [Kernel](https://every-luau.github.io/libraries/kernel). The owner of the game, or of its group, needs no line there. A new command is a `Kernel.command` in the `init` of a service.
+`src/addons/server/admin.luau` says who is an admin, in `ROLES` at the top of the file, and starts the console of [Kernel](https://every-luau.github.io/libraries/kernel). The owner of the game, or of its group, needs no line there. A new command is a `Kernel.command` in the `on_init` of a service.
 
 The debug screen opens with Ctrl+Shift+D, or with `debug` in the console. Everybody has it in Studio and in the test game (`[env.test]` in `cloud.toml`). In the real game, only the role `helper` and above. It shows the fps, the ping, the memory, the character, the server, and the errors and warnings of both sides.
 
@@ -359,9 +450,12 @@ The config `Maintenance`, set to true on the Creator Hub, closes the game to eve
 | `@addons/server/admin` | who is an admin, and their console |
 | `@addons/server/debug`, `@addons/client/debug` | the debug screen above |
 | `@addons/server/maintenance` | closes the game to the players |
-| `@addons/client/interfaces` | shows the interfaces of the features |
+| `@addons/server/service`, `@addons/client/controller` | make a service and a controller |
+| `@addons/client/interface` | the parent of the interfaces |
+| `@addons/shared/provider` | makes a provider |
+| `@addons/client/stream` | `stream.ui`, the ScreenGuis of StarterGui, and `stream.instance`, what has a name in the game |
 | `@addons/shared/shop_visit` | what the client says about the shop |
-| `@addons/shared/lifecycles` | connects `player_added` and the others |
+| `@addons/shared/hooks` | calls `on_init`, `on_player_added` and the others |
 | `@addons/shared/remotes` | opens the network |
 | `@addons/shared/products`, `configs`, `assets` | generated from `cloud.toml`. `assets` exists once something is uploaded |
 | `@addons/shared/destroyable` | a base class that owns a Void |
@@ -370,7 +464,7 @@ The config `Maintenance`, set to true on the Creator Hub, closes the game to eve
 | `@addons/shared/rig` | the type of a character |
 | `@addons/shared/type_util` | type functions |
 
-An addon runs its `init` only if a Loader adds it. For a new one, edit `src/bootstrap`.
+An addon runs its `on_init` only if a Loader adds it. For a new one, edit `src/bootstrap`.
 
 ## Libraries
 

@@ -2,6 +2,7 @@
 
 const RunService = game:GetService("RunService")
 
+const Service = require("@addons/server/service")
 const Products = require("@addons/shared/products")
 const Kernel = require("@pkg/kernel")
 
@@ -42,7 +43,7 @@ const LOWEST_ROLE = "helper"
 	the group for the game of a group. in Studio everybody is
 
 	a command of your own is one [Kernel.command](https://every-luau.github.io/libraries/kernel)
-	in the `init` of a service
+	in the `on_init` of a service
 
 	:::info
 	Roblox does not tell a script who can edit the game, or who sees the server
@@ -80,7 +81,7 @@ function Admin.can_debug(player: Player): boolean
 	return Products.environment == "test" or Admin.is_admin(player)
 end
 
-function Admin.init()
+function Admin.on_init()
 	if game.CreatorType == Enum.CreatorType.Group then
 		Kernel.role("creator", 1000, { groups = { [game.CreatorId] = 255 }, aliases = { "owner" } })
 	end
@@ -92,4 +93,4 @@ function Admin.init()
 	Kernel.start()
 end
 
-return Admin
+return Service.new(Admin)

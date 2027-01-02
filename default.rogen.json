@@ -10,6 +10,7 @@
 		"*Service": "ServerScriptService/Features",
 		"*Controller": "StarterPlayer/StarterPlayerScripts/Features",
 		"*Interface": "StarterPlayer/StarterPlayerScripts/Features",
+		"*Provider": "ReplicatedFirst/Features",
 		"*": "ReplicatedStorage/Features"
 	},
 	"globIgnorePaths": [
@@ -19,6 +20,14 @@
 	],
 	"tree": {
 		"$className": "DataModel",
+		"ReplicatedFirst": {
+			"Loader": {
+				"$path": "src/bootstrap/first.client.luau"
+			},
+			"Features": {
+				"$className": "Folder"
+			}
+		},
 		"ReplicatedStorage": {
 			"Addons": {
 				"$path": "src/addons/shared"

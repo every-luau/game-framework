@@ -1,5 +1,6 @@
 --!strict
 
+const Service = require("@addons/server/service")
 const ShopVisit = require("@addons/shared/shop_visit")
 const Analystic = require("@pkg/analystic")
 const Observe = require("@pkg/observe")
@@ -116,7 +117,7 @@ end
 
 --[ LIFECYCLE ]--
 
-function Funnels.init()
+function Funnels.on_init()
 	ShopVisit.remotes.Step:connect(function(player, step)
 		if can_step(player) then
 			Funnels.visit(player, step)
@@ -138,4 +139,4 @@ function Funnels.init()
 	end)
 end
 
-return Funnels
+return Service.new(Funnels)

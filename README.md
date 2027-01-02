@@ -73,6 +73,9 @@ Open a place in Studio, then click **Connect** in the Rojo plugin. Your code is 
 | `ShopNetwork` | what the client and the server send each other |
 | `ShopConstants` | the fixed values |
 
+`embr run new Loading Provider` makes a file that runs first, before the game has loaded, for a loading
+screen.
+
 ## embr run
 
 Everything goes through `embr run <command>`. Type it alone to see every command:

@@ -34,17 +34,24 @@ describe("packages", function()
 end)
 
 describe("boot", function()
-	it("inits, starts and connects a feature", function()
+	it("inits, starts and connects a service, after its dependencies", function()
 		const folder = feature("ShopService", [[
+				local Service = require(game.ServerScriptService.Addons.service)
 				local ShopService = { calls = {} }
-				function ShopService:init() table.insert(self.calls, "init") end
-				function ShopService:start() table.insert(self.calls, "start") end
-				function ShopService:heartbeat(delta_time) self.delta_time = delta_time end
-				return ShopService
+				ShopService.__index = ShopService
+				function ShopService.on_init(self) table.insert(self.calls, _G.data_ready and "init" or "too early") end
+				function ShopService.on_start(self) table.insert(self.calls, "start") end
+				function ShopService.on_heartbeat(self, delta_time) self.delta_time = delta_time end
+				return Service.new(ShopService, { "DataService" })
+			]])
+		const data = feature("DataService", [[
+				local Service = require(game.ServerScriptService.Addons.service)
+				local DataService = {}
+				function DataService.on_init() _G.data_ready = true end
+				return Service.new(DataService)
 			]])
 
-		load(ReplicatedStorage.Packages.bootstrapper).new():add(folder):start():await()
-		load(ReplicatedStorage.Addons.lifecycles).connect(folder)
+		load(ReplicatedStorage.Packages.bootstrapper).new():add(folder):add(data):start():await()
 
 		const service = load(folder:FindFirstChild("ShopService"))
 
@@ -57,22 +64,50 @@ describe("boot", function()
 		end
 
 		folder:Destroy()
+		data:Destroy()
 
 		expect(table.concat(service.calls, " ")).toBe("init start")
 		expect(type(service.delta_time)).toBe("number")
 	end)
+end)
 
-	it("leaves out a feature that cannot be required", function()
-		const folder = feature("BrokenService", "error('broken')")
+describe("hooks", function()
+	it("connects a module once it has started, and not before", function()
+		const calls = {}
+		const module = load(ReplicatedStorage.Addons.provider).new({
+			on_init = function()
+			end,
+			on_start = function()
+				table.insert(calls, "start")
+			end,
+			on_heartbeat = function()
+				if #calls < 2 then
+					table.insert(calls, "heartbeat")
+				end
+			end,
+		}, { "DeviceProvider" })
 
-		load(ReplicatedStorage.Addons.lifecycles).connect(folder)
-		folder:Destroy()
+		module:init()
+		task.wait(0.1)
+		expect(#calls).toBe(0)
+
+		module:start()
+		for _ = 1, 60 do
+			if #calls == 2 then
+				break
+			end
+
+			task.wait()
+		end
+
+		expect(module.dependencies[1]).toBe("DeviceProvider")
+		expect(table.concat(calls, " ")).toBe("start heartbeat")
 	end)
 end)
 
 describe("purchases", function()
 	it("only gives what the profile has", function()
-		load(ServerScriptService.Addons.purchases).init()
+		load(ServerScriptService.Addons.purchases).on_init()
 	end)
 end)
 
@@ -164,78 +199,180 @@ describe("debug", function()
 	end)
 end)
 
-describe("interfaces", function()
-	const Interfaces = load(StarterPlayer.StarterPlayerScripts.Addons.interfaces)
+describe("interface", function()
+	const Interface = load((StarterPlayer.StarterPlayerScripts :: any).Addons.interface)
 	const Design = load(ReplicatedStorage.Packages.design)
+	const Stream = load(ReplicatedStorage.Packages.stream)
 
-	local function show(interface: any): (any, any)
-		const folder = Instance.new("Folder")
+	local function show(class: any, stream: any?): any
+		class.__index = class
+		class.calls = {}
+		class.text = Design.atom("a")
+		class.properties = { DisplayOrder = 5, Parent = Instance.new("Folder") }
 
-		interface.render = function(self)
-			return Design.create("TextLabel", { Name = "Label", Text = self.text })
+		function class.on_open(self)
+			table.insert(self.calls, "open")
 		end
 
-		const void = Interfaces.mount(interface, "ShopInterface", folder)
+		function class.on_close(self)
+			table.insert(self.calls, "close")
+		end
 
-		return folder:FindFirstChild("ShopInterface"), void
+		const interface = Interface.new(
+			class,
+			stream or Design.create("TextLabel", { Name = "Label", Text = class.text })
+		)
+		interface:init()
+
+		return interface
 	end
 
-	it("follows its atoms, and goes with its void", function()
-		const interface = { open = Design.atom(false), text = Design.atom("a"), gui = { DisplayOrder = 5 } }
-		const gui, void = show(interface)
+	it("opens, closes, toggles and goes away", function()
+		const interface = show({})
+		const gui = interface.gui
 
 		expect(gui.Enabled).toBe(false)
 		expect(gui.DisplayOrder).toBe(5)
-		expect(gui.Label.Text).toBe("a")
+		expect(#interface.calls).toBe(0)
 
-		interface.open:set(true)
+		interface:open()
+		interface:open()
 		interface.text:set("b")
 		expect(gui.Enabled).toBe(true)
 		expect(gui.Label.Text).toBe("b")
 
-		void:clean()
+		interface:close()
+		expect(gui.Enabled).toBe(false)
+		interface:toggle()
+		expect(gui.Enabled).toBe(true)
+		expect(table.concat(interface.calls, " ")).toBe("open close open")
+
+		interface:destroy()
 		expect(gui.Parent).toBe(nil)
 	end)
 
-	it("is always there without open", function()
-		const gui, void = show({ text = "a" })
+	it("is the object that new returns, and keeps what is on its class", function()
+		const class = {} :: any
+		class.__index = class
 
+		class.new = function(ui)
+			return setmetatable({ shown_name = ui.Name, coins = 1 }, class)
+		end
+
+		class.rename = function(self)
+			self.shown_name = "new name"
+		end
+
+		const interface = show(class)
+		expect(interface.shown_name).toBe("Label")
+		expect(interface.coins).toBe(1)
+
+		interface:rename()
+		expect(interface.shown_name).toBe("new name")
+		interface:open()
+		expect(interface.gui.Enabled).toBe(true)
+		expect(table.concat(interface.calls, " ")).toBe("open")
+		interface:destroy()
+	end)
+
+	it("takes a ScreenGui that is already there", function()
+		const parent = Instance.new("Folder")
+		const gui = Instance.new("ScreenGui")
+		local destroyed = 0
+
+		gui.Name = "MyUI"
+		gui.Parent = parent
+
+		const class: any = {
+			properties = { Parent = parent },
+			on_open = function(_self, ui)
+				expect(ui).toBe(gui)
+			end,
+			destroy = function(_self, ui)
+				expect(ui).toBe(gui)
+				expect(ui.Parent).toBe(parent)
+				destroyed += 1
+			end,
+		}
+
+		class.__index = class
+		class.new = function(ui)
+			expect(ui).toBe(gui)
+			return setmetatable({}, class)
+		end
+
+		const interface = Interface.new(class, Stream.child(parent, "MyUI", "ScreenGui"))
+
+		expect(function()
+			interface:init()
+		end).toThrow()
+
+		gui.ResetOnSpawn = false
+		interface:init()
+		expect(interface.gui).toBe(gui)
+		expect(gui.Enabled).toBe(false)
+		expect(gui.Parent).toBe(parent)
+
+		interface:open()
 		expect(gui.Enabled).toBe(true)
-		void:clean()
+		interface:destroy()
+		interface:destroy()
+		expect(gui.Parent).toBe(nil)
+		expect(destroyed).toBe(1)
+	end)
+
+	it("gives the hooks what a Design stream shows, without making it twice", function()
+		local made = 0
+		const stream = Stream.new(function(emit)
+			made += 1
+			emit(Instance.new("Frame"))
+		end)
+
+		local shown: any = nil
+		const class: any = {}
+		class.new = function(ui)
+			shown = ui
+			return setmetatable({}, class)
+		end
+
+		const interface = show(class, stream)
+
+		expect(shown.Parent).toBe(interface.gui)
+		expect(made).toBe(1)
+		interface:destroy()
 	end)
 
 	it("shows one window at a time", function()
-		const first = { open = Design.atom(true), window = true, text = "a" }
-		const second = { open = Design.atom(false), window = true, text = "b" }
-		const hud = { open = Design.atom(true), text = "c" }
-		const _, first_void = show(first)
-		const _, second_void = show(second)
-		const _, hud_void = show(hud)
+		const first = show({ window = true })
+		const second = show({ window = true })
+		const hud = show({})
 
-		second.open:set(true)
-		expect(first.open:get()).toBe(false)
-		expect(second.open:get()).toBe(true)
-		expect(hud.open:get()).toBe(true)
+		hud:open()
+		first:open()
+		second:open()
+		expect(first.gui.Enabled).toBe(false)
+		expect(second.gui.Enabled).toBe(true)
+		expect(hud.gui.Enabled).toBe(true)
 
-		first_void:clean()
-		second_void:clean()
-		hud_void:clean()
+		first:destroy()
+		second:destroy()
+		hud:destroy()
 	end)
 
 	it("stays for close_time, and stays open when it opens again", function()
-		const interface = { open = Design.atom(true), close_time = 0.1, text = "a" }
-		const gui, void = show(interface)
+		const interface = show({ close_time = 0.1 })
 
-		interface.open:set(false)
-		expect(gui.Enabled).toBe(true)
-		interface.open:set(true)
+		interface:open()
+		interface:close()
+		expect(interface.gui.Enabled).toBe(true)
+		interface:open()
 		task.wait(0.2)
-		expect(gui.Enabled).toBe(true)
+		expect(interface.gui.Enabled).toBe(true)
 
-		interface.open:set(false)
+		interface:close()
 		task.wait(0.2)
-		expect(gui.Enabled).toBe(false)
-		void:clean()
+		expect(interface.gui.Enabled).toBe(false)
+		interface:destroy()
 	end)
 end)
 
