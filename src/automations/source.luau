@@ -1,6 +1,10 @@
 --!strict
---- Opens the file of a script in your editor, when Explora or Loggy asks for it.
---- `embr dev` runs it.
+--- What the plugins of Studio ask to this project while `embr dev` runs:
+---
+---   /find, /open   the file of a script, in your editor, for Explora and Loggy
+---   /project       what this project is, so every-plugin knows the place is its own
+---   /tree          what is in the game, as types for the code, see core/tree
+---   /new           a new feature, the same as `embr run new`
 ---
 --- It listens on this computer only, and opens nothing but the files of
 --- `sourcemap.json`. The editor is VS Code. Set EVERY_EDITOR to the command
@@ -14,10 +18,12 @@ local process = require("@lune/process")
 local serde = require("@lune/serde")
 
 local map = require("./core/map")
+local studio = require("./core/studio")
+local tree = require("./core/tree")
 
 local FIRST_PORT = 34893
 local PORTS = 4
-local SOURCEMAP = "sourcemap.json"
+local SOURCEMAP = tree.SOURCEMAP
 
 type Answer = { status: number, body: string }
 
@@ -55,24 +61,15 @@ local function open(file: string, line: number): boolean
 	return ok and result.ok
 end
 
-local function answer(request: net.ServeRequest): Answer
-	-- a web page cannot send this header without asking first, and nothing here says yes
-	local question = request.path
-	local is_known = question == "/find" or question == "/open"
-
-	if request.method ~= "POST" or not is_known or request.headers["x-every-source"] ~= "1" then
-		return { status = 404, body = "" }
-	end
-
-	local ok, asked = pcall(serde.decode, "json", request.body)
-	if not ok or type(asked) ~= "table" or type(asked.path) ~= "string" then
+local function answer_source(question: string, asked: any): Answer
+	if type(asked.path) ~= "string" then
 		return { status = 400, body = "path is missing" }
 	end
 
 	local file = find(asked.path)
 	if not file then
 		-- a file made since the last sourcemap
-		process.exec("rogen", { "sourcemap", "-o", SOURCEMAP })
+		pcall(tree.write_sourcemap)
 		file = find(asked.path)
 	end
 
@@ -95,6 +92,40 @@ local function answer(request: net.ServeRequest): Answer
 	return { status = 200, body = file }
 end
 
+local function answer_studio(question: string, asked: any): Answer
+	local ok, result = pcall(studio[question], asked)
+	if not ok then
+		return { status = 400, body = tostring(result) }
+	end
+
+	if question == "/new" and result.file then
+		open(result.file, 1)
+	end
+
+	return { status = 200, body = serde.encode("json", result) }
+end
+
+local function answer(request: net.ServeRequest): Answer
+	-- a web page cannot send this header without asking first, and nothing here says yes
+	local question = request.path
+	local is_source = question == "/find" or question == "/open"
+
+	if
+		request.method ~= "POST"
+		or not (is_source or studio[question])
+		or request.headers["x-every-source"] ~= "1"
+	then
+		return { status = 404, body = "" }
+	end
+
+	local ok, asked = pcall(serde.decode, "json", request.body)
+	if not ok or type(asked) ~= "table" then
+		return { status = 400, body = "the body is not JSON" }
+	end
+
+	return if is_source then answer_source(question, asked) else answer_studio(question, asked)
+end
+
 local function listen(): number?
 	for port = FIRST_PORT, FIRST_PORT + PORTS - 1 do
 		if pcall(net.serve, port, answer) then
@@ -105,9 +136,15 @@ local function listen(): number?
 	return nil
 end
 
+-- cleaning deleted it, and the editor needs it
+local is_written, problem = pcall(tree.write_sourcemap)
+if not is_written then
+	print(problem)
+end
+
 local port = listen()
 if port then
-	print(`Explora and Loggy open the files of this project (port {port})`)
+	print(`the plugins of Studio can talk to this project (port {port})`)
 else
-	print(`{PORTS} projects are already served, so Explora and Loggy will not open the files of this one`)
+	print(`{PORTS} projects are already served, so the plugins of Studio will not find this one`)
 end

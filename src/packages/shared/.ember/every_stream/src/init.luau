@@ -22,9 +22,16 @@
 	streams, use [Design]
 
 	:::info
-	methods that change the type of the values, like [Stream:map], return an
-	untyped stream since Luau can't type them yet. annotate the result to get
-	the types back: `local name: Stream<string> = stream:map(get_name)`
+	streams are typed from the instances luau-lsp knows, which come from the
+	sourcemap: with strict DataModel types,
+	`Stream.child(StarterGui, "Shop"):child("Buy"):property("Text")` is a
+	`Stream<string?>`, and a name that isn't there is an error. give the class
+	of what only exists in the game: `:child("Sword", "Tool")`. a name alone is
+	enough for [Stream.descendant] when the sourcemap gives each instance a `*`
+	child, whose class has a field for each name below, as game-framework does.
+	annotate the
+	parameter of a [Stream:map] to complete it, and the result of
+	[Stream.combine], which Luau can't type
 	:::
 
 	Credits: [Serokai](https://github.com/serokai)
@@ -40,7 +47,8 @@ const stream_types = require("@self/types")
 export type Connection = stream_types.Connection
 export type Void = stream_types.Void
 export type SignalLike = stream_types.SignalLike
-export type Stream<T> = stream_types.Stream<T>
+export type Stream<T, Item = T, Absent = nil> = stream_types.Stream<T, Item, Absent>
+export type InstanceOf<S> = stream_types.InstanceOf<S>
 
 table.freeze(core.methods)
 
@@ -51,13 +59,13 @@ return table.freeze({
 	never = sources.never,
 	from = sources.from,
 	signal = sources.signal,
-	property = sources.property,
+	property = (sources.property :: any) :: stream_types.PropertyOf,
 	attribute = sources.attribute,
 	merge = sources.merge,
 	race = sources.race,
 	combine = sources.combine,
 	combine_table = sources.combine_table,
-	character = instances.character,
-	child = instances.child,
-	descendant = instances.descendant,
+	character = (instances.character :: any) :: (player: Player) -> stream_types.Character,
+	child = (instances.child :: any) :: stream_types.ChildOf,
+	descendant = (instances.descendant :: any) :: stream_types.DescendantOf,
 })

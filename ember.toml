@@ -87,6 +87,7 @@ serve = [
 	"larvae process --watch",
 	"lune run src/automations/dev --serve",
 	"lune run src/automations/release watch",
+	"lune run src/automations/cloud watch",
 	"lune run src/automations/source",
 ]
 
@@ -123,9 +124,10 @@ release = "lune run src/automations/release"
 rollback = "lune run src/automations/rollback"
 
 clean = "lune run lune/clean"
-sourcemap = "rogen sourcemap -o sourcemap.json"
+sourcemap = "lune run src/automations/sourcemap"
 lsp = "lune run lune/lsp"
-postinstall = "lune run src/automations/packages hook && rogen sourcemap -o sourcemap.json"
+postinstall = "lune run src/automations/packages hook && lune run src/automations/sourcemap"
 
 [patches]
 "kyrorblx/lori@0.1.7" = "patches/kyrorblx_lori@0.1.7.patch"
+"every/stream@0.0.1" = "patches/every_stream@0.0.1.patch"

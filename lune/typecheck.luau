@@ -5,7 +5,7 @@
 ---
 --- luau-lsp needs three things the editor gives it for free: the Roblox API
 --- definitions, a fresh sourcemap, and the project's aliases. This fetches the
---- first once, regenerates the second with `rogen sourcemap`, and points at .luaurc for the third.
+--- first once, regenerates the second with `embr run sourcemap`, and points at .luaurc for the third.
 ---
 --- Like every other script under lune/, this one is run straight by lune and is
 --- never processed by larvae, so it is plain Luau: no `const`, no dialect.
@@ -92,12 +92,13 @@ end
 -- is offline and idempotent).
 run("lune", { "setup" })
 
-run("rogen", { "sourcemap", "-o", "sourcemap.json" })
+run("lune", { "run", "src/automations/sourcemap" })
 
 local params = {
 	"analyze",
 	"--sourcemap=sourcemap.json",
 	`--definitions={DEFINITIONS}`,
+	"--definitions=@game=.luau-lsp/game.d.luau",
 	"--base-luaurc=.luaurc",
 	"--settings=.vscode/settings.json",
 	-- Lest writes its own framework here for the editor; it is not our code.

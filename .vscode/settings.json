@@ -11,8 +11,13 @@
   ],
   "luau-lsp.sourcemap.enabled": true,
   "luau-lsp.sourcemap.autogenerate": true,
+  "luau-lsp.sourcemap.generatorCommand": "lune run src/automations/sourcemap",
+  "luau-lsp.sourcemap.useVSCodeWatcher": true,
   "luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
   "luau-lsp.sourcemap.rojoPath": ".editor-bin/rojo.exe",
+  "luau-lsp.diagnostics.strictDatamodelTypes": true,
+  "luau-lsp.hover.strictDatamodelTypes": true,
+  "luau-lsp.types.definitionFiles": { "@game": ".luau-lsp/game.d.luau" },
   "luau-lsp.types.robloxSecurityLevel": "PluginSecurity",
   "luau-lsp.ignoreGlobs": [
     "**/.lest/**",

@@ -22,18 +22,21 @@ local function header(source: string): string
 	return `--!strict\n-- Written by \`embr run cloud\` from {source}. Do not edit it.\n`
 end
 
-local function quote(text: string): string
+function codegen.quote(text: string): string
 	return `"{string.gsub(string.gsub(text, "[\\\"]", "\\%0"), "\n", "\\n")}"`
 end
 
-local function field(key: string): string
-	local plain = string.match(key, "^[%a_][%w_]*$") and not table.find(KEYWORDS, key)
-	return if plain then key else `[{quote(key)}]`
+function codegen.is_name(text: string): boolean
+	return string.match(text, "^[%a_][%w_]*$") ~= nil and not table.find(KEYWORDS, text)
+end
+
+function codegen.field(key: string): string
+	return if codegen.is_name(key) then key else `[{codegen.quote(key)}]`
 end
 
 local function literal(value: any, indent: string): string
 	if type(value) == "string" then
-		return quote(value)
+		return codegen.quote(value)
 	elseif type(value) ~= "table" then
 		return tostring(value)
 	end
@@ -47,7 +50,7 @@ local function literal(value: any, indent: string): string
 		end
 	else
 		for _, key in files.sorted_keys(value) do
-			table.insert(lines, `{inner}{field(key)} = {literal(value[key], inner)},`)
+			table.insert(lines, `{inner}{codegen.field(key)} = {literal(value[key], inner)},`)
 		end
 	end
 
@@ -83,7 +86,7 @@ function codegen.products(wanted: manifest.Manifest, known: lock.Lock): string
 
 	for _, name in files.sorted_keys(wanted.universes) do
 		if name ~= manifest.MAIN and wanted.universes[name] ~= 0 then
-			table.insert(lines, `\t[{wanted.universes[name]}] = {quote(name)},`)
+			table.insert(lines, `\t[{wanted.universes[name]}] = {codegen.quote(name)},`)
 		end
 	end
 
@@ -92,7 +95,7 @@ function codegen.products(wanted: manifest.Manifest, known: lock.Lock): string
 	table.insert(lines, `const ids = IDS[game.GameId] or IDS[{wanted.universes[manifest.MAIN]}]`)
 	table.insert(lines, "")
 	table.insert(lines, "return table.freeze({")
-	table.insert(lines, `\tenvironment = ENVIRONMENTS[game.GameId] or {quote(manifest.MAIN)},`)
+	table.insert(lines, `\tenvironment = ENVIRONMENTS[game.GameId] or {codegen.quote(manifest.MAIN)},`)
 
 	for _, section in { "passes", "products", "badges" } do
 		table.insert(lines, `\t{section} = \{`)
@@ -100,9 +103,9 @@ function codegen.products(wanted: manifest.Manifest, known: lock.Lock): string
 		local items = (wanted :: any)[section]
 		for _, key in files.sorted_keys(items) do
 			local item: any = items[key]
-			table.insert(lines, `\t\t{field(key)} = \{`)
+			table.insert(lines, `\t\t{codegen.field(key)} = \{`)
 			table.insert(lines, `\t\t\tid = ids["{section}.{key}"],`)
-			table.insert(lines, `\t\t\tname = {quote(item.name)},`)
+			table.insert(lines, `\t\t\tname = {codegen.quote(item.name)},`)
 
 			if section ~= "badges" then
 				table.insert(lines, `\t\t\tprice = {item.price or 0},`)
@@ -142,9 +145,9 @@ function codegen.configs(wanted: manifest.Manifest, template: string): string
 			table.insert(defaults, `-- {string.gsub(config.description, "\n", " ")}`)
 		end
 
-		table.insert(defaults, `{field(key)} = {literal(config.value, "\t")},`)
+		table.insert(defaults, `{codegen.field(key)} = {literal(config.value, "\t")},`)
 
-		local value = `typeof(Defaults[{quote(key)}])`
+		local value = `typeof(Defaults[{codegen.quote(key)}])`
 		table.insert(get, `((key: "{key}") -> {value})`)
 		table.insert(changed, `((key: "{key}", callback: ({value}) -> ()) -> () -> ())`)
 		table.insert(player, `((self: PlayerAccessor, key: "{key}") -> {value})`)

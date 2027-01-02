@@ -165,7 +165,7 @@ const function descendant(root: Instance, name: string, class_name: string?): St
 end
 
 const function follow(stream: Stream<any>, project: (instance: Instance) -> Stream<any>): any
-	return stream:switch(function(instance: Instance?): Stream<any>
+	return (stream :: any):switch(function(instance: Instance?): Stream<any>
 		return if instance then project(instance) else sources.of(nil)
 	end)
 end
