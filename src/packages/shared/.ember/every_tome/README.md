@@ -10,7 +10,7 @@ a tome is a book, one page per player or per key. you make changes on a page, `c
 
 ```toml
 [dependencies]
-Tome = { name = "every/tome", version = "^0.0.1" }
+Tome = { name = "every/tome", version = "^0.0.3" }
 ```
 
 ```sh

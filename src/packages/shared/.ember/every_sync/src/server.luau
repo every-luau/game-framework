@@ -103,6 +103,7 @@ const Builder = {}
 Builder.__index = Builder
 
 local last_id = 0
+local last_left: Player? = nil
 const syncs: { [number]: Sync } = {}
 const dirty: { [Sync]: true } = {}
 
@@ -325,6 +326,7 @@ end
 const function remove_record(view: View)
 	if view.added then
 		Net.records:remove(view.key)
+		Net.records:audience(view.key, last_left or {})
 	end
 
 	view.added = false
@@ -2089,6 +2091,8 @@ if RunService:IsServer() then
 	Net.unstable_events:onServer(on_event)
 
 	Players.PlayerRemoving:Connect(function(player: Player)
+		last_left = player
+
 		for _, sync in syncs do
 			const index = table.find(sync._players, player)
 			if index then

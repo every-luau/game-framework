@@ -634,6 +634,18 @@ describe("codegen", function()
 		expect(string.find(text, 'environment = ENVIRONMENTS[game.GameId] or "main"', 1, true) ~= nil).toBe(true)
 	end)
 
+	it("has the places of every environment, by their name", function()
+		local text = codegen.products(
+			manifest.parse('[experience]\nuniverse = 7\nplaces = { arena = 71, lobby = 70 }\n[env.test]\nuniverse = 8\nplaces = { arena = 81, lobby = 80 }'),
+			lock.parse("{}")
+		)
+
+		expect(string.find(text, "[8] = {\n\t\tarena = 81,\n\t\tlobby = 80,\n\t}, -- test", 1, true) ~= nil).toBe(true)
+		expect(string.find(text, "places = PLACES[game.GameId] or PLACES[7]", 1, true) ~= nil).toBe(true)
+		expect(string.find(text, 'arena = places["arena"],', 1, true) ~= nil).toBe(true)
+		expect(string.find(codegen.products(manifest.parse(GAME), lock.parse("{}")), "PLACES", 1, true)).toBe(nil)
+	end)
+
 	it("names assets by their path", function()
 		local wanted = manifest.parse('[assets]\npaths = ["assets"]')
 		local known = lock.parse('{"assets":{"assets/icons/coin-2.png":{"id":3,"hash":""},"other/a.png":{"id":4,"hash":""}}}')

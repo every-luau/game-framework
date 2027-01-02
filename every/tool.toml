@@ -2,7 +2,7 @@
 
 [tool]
 name = "every/every"
-version = "0.1.2"
+version = "0.1.3"
 description = "Makes, checks and updates the Roblox games built on game-framework."
 tags = ["cli", "luau"]
 repository = "every-luau/game-framework"

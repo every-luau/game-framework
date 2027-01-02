@@ -2,7 +2,7 @@
 
 const Interface = require("@addons/client/interface")
 const stream = require("@addons/client/stream")
-const Design = require("@pkg/design")
+const Atom = require("@pkg/atom")
 const Signal = require("@pkg/signal")
 
 const UI = stream.ui("__UI__")
@@ -15,7 +15,7 @@ __NAME__Interface.window = true
 
 function __NAME__Interface.new(ui: UI)
 	const self = setmetatable({
-		text = Design.atom("__NAME__"),
+		text = Atom.new("__NAME__"),
 		clicked = Signal.new(),
 		closed = Signal.new(),
 	}, __NAME__Interface)

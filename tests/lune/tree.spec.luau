@@ -141,6 +141,15 @@ describe("the instances of the game", function()
 		expect(tree.guis(lock)).toEqual({ "Hud", "Shop" })
 	end)
 
+	it("says if a ScreenGui has what the code needs", function()
+		local gui = { name = "DemoUI", class = "ScreenGui", children = { { name = "Title", class = "TextLabel" } } }
+		local known = { root = { { name = "StarterGui", class = "StarterGui", children = { gui } } } }
+
+		expect(tree.has_gui(known, "DemoUI", { Title = "TextLabel" })).toBe(true)
+		expect(tree.has_gui(known, "DemoUI", { Title = "TextButton" })).toBe(false)
+		expect(tree.has_gui(known, "ShopUI", {})).toBe(false)
+	end)
+
 	it("writes the same text whatever the order, and reads it back", function()
 		local one = tree.parse({ gui('a "b"', node("B", "Frame"), node("A", "Frame")), node("Lighting", "Lighting") })
 		local other = tree.parse({ node("Lighting", "Lighting"), gui('a "b"', node("A", "Frame"), node("B", "Frame")) })

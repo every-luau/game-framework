@@ -4,7 +4,7 @@ pesde = "https://github.com/pesde-pkg/index"
 ember = "https://github.com/ember-luau/index"
 
 [tools]
-every = "ember:every/every@0.1.2"
+every = "ember:every/every@0.1.3"
 larvae = "larvae-luau/larvae@0.9.0"
 rogen = "LDGerrits/rogen@2.0.0"
 rojo = "rojo-rbx/rojo@7.8.1"
@@ -68,11 +68,11 @@ shake = { name = "every/shake", version = "^0.0.1", index = "ember" }
 signal = { name = "every/signal", version = "^0.0.2", index = "ember" }
 slider = { name = "every/slider", version = "^0.0.1", index = "ember" }
 stream = { name = "every/stream", version = "^0.0.2", index = "ember" }
-sync = { name = "every/sync", version = "^0.0.1", index = "ember" }
+sync = { name = "every/sync", version = "^0.0.2", index = "ember" }
 table = { name = "every/table", version = "^0.0.1", index = "ember" }
 thread = { name = "every/thread", version = "^0.0.1", index = "ember" }
 thumb = { name = "every/thumb", version = "^0.0.1", index = "ember" }
-tome = { name = "every/tome", version = "^0.0.2", index = "ember" }
+tome = { name = "every/tome", version = "^0.0.3", index = "ember" }
 void = { name = "every/void", version = "^0.0.1", index = "ember" }
 transaction = { name = "every/transaction", version = "^0.0.1", index = "ember" }
 weight = { name = "every/weight", version = "^0.0.1", index = "ember" }
@@ -89,6 +89,7 @@ serve = [
 	"lune run src/automations/release watch",
 	"lune run src/automations/cloud watch",
 	"lune run src/automations/source",
+	"lune run src/automations/new_files",
 ]
 
 setup = "(embr install --locked || embr install) && rojo plugin install && lune run lune/plugin && lune run lune/lsp && lune run src/automations/setup"
@@ -99,6 +100,7 @@ studio = "lune run lune/start studio"
 game = "lune run lune/start game"
 dashboard = "lune run lune/start dashboard"
 new = "lune run src/automations/feature"
+demo = "lune run src/automations/demo"
 place = "lune run src/automations/place"
 publish = "lune run src/automations/publish"
 

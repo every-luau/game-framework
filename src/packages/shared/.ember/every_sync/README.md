@@ -4,20 +4,20 @@ Sync sends data from the server to clients and keeps it up to date, with keys on
 
 the server builds a sync and changes its data with `set_value` and the other setters. with `replicate_on_change`, each change goes out at the end of the frame; without it, changes wait for `replicate` and go out together, like a commit. a client gets its copy with `Sync.client` and observes it. private keys never leave the server, and shared keys go to the players outside the list. a path is `"stats/coins"` or `{ "stats", "coins" }`, the same thing
 
-**[Documentation](https://every-luau.github.io/sync)**
+**[Documentation](https://every-luau.github.io/libraries/sync)**
 
 ## Installation
 
 ```toml
 [dependencies]
-Sync = { name = "every/sync", version = "^0.0.1" }
+Sync = { name = "every/sync", version = "^0.0.2" }
 ```
 
 ```sh
 embr install
 ```
 
-installs [Connection](https://every-luau.github.io/connection), [Future](https://every-luau.github.io/future), [Lync](https://github.com/Axp3cter/Lync), [Signal](https://every-luau.github.io/signal) and [Thread](https://every-luau.github.io/thread) with it
+installs [Connection](https://every-luau.github.io/libraries/connection), [Future](https://every-luau.github.io/libraries/future), [Lync](https://github.com/Axp3cter/Lync), [Signal](https://every-luau.github.io/libraries/signal) and [Thread](https://every-luau.github.io/libraries/thread) with it
 
 ## Server
 

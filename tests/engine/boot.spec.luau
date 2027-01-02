@@ -303,11 +303,6 @@ describe("interface", function()
 
 		const interface = Interface.new(class, Stream.child(parent, "MyUI", "ScreenGui"))
 
-		expect(function()
-			interface:init()
-		end).toThrow()
-
-		gui.ResetOnSpawn = false
 		interface:init()
 		expect(interface.gui).toBe(gui)
 		expect(gui.Enabled).toBe(false)
@@ -319,6 +314,42 @@ describe("interface", function()
 		interface:destroy()
 		expect(gui.Parent).toBe(nil)
 		expect(destroyed).toBe(1)
+	end)
+
+	it("waits for everything in a ScreenGui, and scales what has the tag", function()
+		const parent = Instance.new("Folder")
+		const gui = Instance.new("ScreenGui")
+		gui.Name = "MyUI"
+		gui:SetAttribute("Size", 2)
+		gui.Parent = parent
+
+		task.delay(0.1, function()
+			const frame = Instance.new("Frame")
+			const ui_scale = Instance.new("UIScale")
+			ui_scale:SetAttribute("Direction", Enum.AutomaticSize.None)
+			ui_scale:AddTag("BetterScale")
+			ui_scale.Parent = frame
+			frame.Parent = gui
+		end)
+
+		local found = 0
+		const class: any = { shown = "a field of the game" }
+		class.__index = class
+		class.new = function(ui)
+			found = #ui:GetDescendants()
+			return setmetatable({}, class)
+		end
+
+		const interface = Interface.new(class, Stream.child(parent, "MyUI", "ScreenGui"))
+		interface:init()
+
+		expect(found).toBe(2)
+
+		const ui_scale: UIScale = (gui :: any).Frame.UIScale
+		ui_scale:SetAttribute("Ratio", 3)
+		task.wait(0.1)
+		expect(ui_scale.Scale).toBe(3)
+		interface:destroy()
 	end)
 
 	it("gives the hooks what a Design stream shows, without making it twice", function()

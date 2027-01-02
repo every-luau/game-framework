@@ -439,6 +439,38 @@ function tree.guis(lock: Lock): { string }
 	return files.sorted_keys(names)
 end
 
+--[=[
+	@within tree
+	@function has_gui
+	@param lock Lock
+	@param name string
+	@param children { [string]: string } -- the class of each child it must have
+	@return boolean
+]=]
+function tree.has_gui(lock: Lock, name: string, children: { [string]: string }): boolean
+	local is_found = false
+	for _, nodes in lock do
+		for _, service in nodes do
+			for _, gui in if service.name == "StarterGui" then service.children or {} else {} do
+				if gui.name ~= name then
+					continue
+				end
+
+				local missing = table.clone(children)
+				for _, child in gui.children or {} do
+					if missing[child.name] == child.class then
+						missing[child.name] = nil
+					end
+				end
+
+				is_found = is_found or next(missing) == nil
+			end
+		end
+	end
+
+	return is_found
+end
+
 local function to_json(nodes: { Node }, indent: string): string
 	if #nodes == 0 then
 		return "[]"

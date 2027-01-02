@@ -54,8 +54,13 @@ TOML
 echo '{}' > .vscode/settings.json
 check "a game with features, products and its own editor"
 
+make Demo
+embr run demo
+check "a game with the demo"
+
 make Places
 sed -i 's/^universe = 0/universe = 123\nplaces = { lobby = 456, arena = 789 }/' cloud.toml
 embr run new common/Shop
 embr run new arena/Race
+embr run demo
 check "a game of several places"

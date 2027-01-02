@@ -1,6 +1,6 @@
 [package]
 name = "every/tome"
-version = "0.0.2"
+version = "0.0.3"
 description = "Tome saves data in a DataStore the way git saves code, with commits, undo, transactions and a session lock."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -33,7 +33,7 @@ version = "^0.0.2"
 
 [dependencies.Sync]
 name = "every/sync"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Thread]
 name = "every/thread"

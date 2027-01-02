@@ -92,10 +92,39 @@ function codegen.products(wanted: manifest.Manifest, known: lock.Lock): string
 
 	table.insert(lines, "}")
 	table.insert(lines, "")
+
+	local places = files.sorted_keys(wanted.env_places[manifest.MAIN])
+	if #places > 0 then
+		table.insert(lines, "-- The places of each experience, by their name in cloud.toml.")
+		table.insert(lines, "const PLACES: { [number]: { [string]: number } } = {")
+
+		for _, name in files.sorted_keys(wanted.universes) do
+			if next(wanted.env_places[name]) then
+				table.insert(lines, `\t[{wanted.universes[name]}] = {literal(wanted.env_places[name], "\t")}, -- {name}`)
+			end
+		end
+
+		table.insert(lines, "}")
+		table.insert(lines, "")
+	end
+
 	table.insert(lines, `const ids = IDS[game.GameId] or IDS[{wanted.universes[manifest.MAIN]}]`)
+
+	if #places > 0 then
+		table.insert(lines, `const places = PLACES[game.GameId] or PLACES[{wanted.universes[manifest.MAIN]}]`)
+	end
+
 	table.insert(lines, "")
 	table.insert(lines, "return table.freeze({")
 	table.insert(lines, `\tenvironment = ENVIRONMENTS[game.GameId] or {codegen.quote(manifest.MAIN)},`)
+
+	table.insert(lines, "\tplaces = {")
+
+	for _, name in places do
+		table.insert(lines, `\t\t{codegen.field(name)} = places[{codegen.quote(name)}],`)
+	end
+
+	table.insert(lines, "\t},")
 
 	for _, section in { "passes", "products", "badges" } do
 		table.insert(lines, `\t{section} = \{`)

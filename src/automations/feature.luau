@@ -8,32 +8,23 @@
 ---   every new Loading Provider          what runs first, from ReplicatedFirst. Only when asked
 ---   every new Shop --ui ShopUI          its interface shows a ScreenGui of StarterGui
 ---
+--- Without --ui, the interface shows the ScreenGui of its name, ShopUI or ShopGui, when the
+--- game draws its screens in Studio.
+---
 --- The files come from templates/feature. Change them there, and every feature
 --- made after that has the change. A file that exists is never written over.
 
 local fs = require("@lune/fs")
 
 local ask = require("./core/ask")
-local codegen = require("./core/codegen")
 local files = require("./core/files")
 local layout = require("./core/layout")
 local manifest = require("./core/manifest")
 local shell = require("./core/shell")
+local templates = require("./core/templates")
 local tree = require("./core/tree")
 
-local TEMPLATES = "src/automations/templates/feature"
 local ONLY_ASKED = { Provider = true }
-local UI_TEMPLATE = "src/automations/templates/ui/Interface.luau"
-
-local function parts(): { string }
-	local names = {}
-	for _, file in fs.readDir(TEMPLATES) do
-		table.insert(names, (string.gsub(file, "%.luau$", "")))
-	end
-
-	table.sort(names)
-	return names
-end
 
 local function choose_folder(names: { string }): string
 	if #names == 0 then
@@ -49,7 +40,7 @@ local function choose_folder(names: { string }): string
 	return if index and index > 1 then `{names[index - 1]}/` else `{layout.COMMON}/`
 end
 
-local function take_gui(arguments: { string }): string?
+local function take_gui(arguments: { string }, known: { string }): string?
 	local index = table.find(arguments, "--ui")
 	if not index then
 		return nil
@@ -62,7 +53,6 @@ local function take_gui(arguments: { string }): string?
 		error("--ui needs the name of a ScreenGui", 0)
 	end
 
-	local known = tree.guis(tree.load())
 	if not table.find(known, gui) then
 		local list = if #known > 0 then `, only {table.concat(known, ", ")}` else ""
 		error(`there is no ScreenGui called {gui}{list}. every-plugin sends them from Studio while \`every dev\` runs`, 0)
@@ -71,20 +61,11 @@ local function take_gui(arguments: { string }): string?
 	return gui
 end
 
-local function read_template(part: string, gui: string?): string
-	if not gui or part ~= "Interface" then
-		return fs.readFile(`{TEMPLATES}/{part}.luau`)
-	end
-
-	return (string.gsub(fs.readFile(UI_TEMPLATE), '"__UI__"', function()
-		return codegen.quote(gui)
-	end))
-end
-
 local function run()
 	local arguments = shell.arguments()
-	local gui = take_gui(arguments)
-	local known = parts()
+	local guis = tree.guis(tree.load())
+	local asked_gui = take_gui(arguments, guis)
+	local known = templates.parts()
 	local names = files.sorted_keys(manifest.load().places)
 
 	local asked = table.remove(arguments, 1) or ask.text("Name of the feature, like Shop")
@@ -107,6 +88,11 @@ local function run()
 		end
 	end
 
+	local gui: templates.Gui? = if asked_gui
+		then { name = asked_gui, is_known = true }
+		else templates.gui(name, guis)
+	local gui_name = if gui then gui.name else nil
+
 	local chosen = if place then `{place}/` else choose_folder(names)
 	local wanted = arguments
 	if #wanted == 0 then
@@ -118,7 +104,7 @@ local function run()
 	end
 
 	for _, part in wanted do
-		for needed in string.gmatch(read_template(part, gui), "@features/__PLACE__/__NAME__/__NAME__(%a+)") do
+		for needed in string.gmatch(templates.of_feature(part, gui_name), "@features/__PLACE__/__NAME__/__NAME__(%a+)") do
 			if not table.find(wanted, needed) then
 				table.insert(wanted, needed)
 			end
@@ -135,9 +121,14 @@ local function run()
 		if fs.isFile(path) then
 			print(`kept  {path}`)
 		else
-			local text = string.gsub(read_template(part, gui), "__NAME__", name)
+			local text = string.gsub(templates.of_feature(part, gui_name), "__NAME__", name)
 			fs.writeFile(path, (string.gsub(text, "__PLACE__/", chosen)))
 			print(`wrote {path}`)
+
+			local advice = if part == "Interface" then templates.explain(gui) else nil
+			if advice then
+				print(advice)
+			end
 		end
 	end
 end

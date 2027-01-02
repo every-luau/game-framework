@@ -210,6 +210,8 @@ module has the ids of both, and picks by `game.GameId`, so one build works in bo
 cloud.luau       the commands and their options
 setup.luau       the questions of `every setup`
 feature.luau     every new
+demo.luau        every demo
+new_files.luau   the template of an empty file, while `every dev` runs
 place.luau       every place
 build.luau       every build, for one place or several
 dev.luau         every dev

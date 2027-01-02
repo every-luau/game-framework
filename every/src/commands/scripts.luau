@@ -13,6 +13,7 @@ local scripts: { Script } = {
 	{ name = "start", group = WORK, about = "a menu of what you can do" },
 	{ name = "dev", group = WORK, about = "builds at each save and syncs with Studio" },
 	{ name = "new", group = WORK, about = "makes a feature, like every new Shop" },
+	{ name = "demo", group = WORK, about = "makes a feature with an example of everything" },
 	{ name = "place", group = WORK, about = "adds a place to the game" },
 	{ name = "build", group = WORK, about = "makes the place file" },
 	{ name = "add", group = WORK, about = "adds a package, like every add scope/name" },

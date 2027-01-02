@@ -70,6 +70,7 @@ On a computer that does not have it, `embx ember:every/every login`, then `embx 
 | `every place arena [id]` | adds a place to `cloud.toml` and makes its folder. The first time, it also names the place where players start |
 | `every publish [place]` | syncs `cloud.toml`, builds this folder and publishes it in every place, then makes the release |
 | `every new Shop` | makes the five files of a feature. `every new Shop Service` makes only this one and the ones it requires. A provider is made only when asked: `every new Loading Provider`. `every new arena/Race` makes a feature only the arena has. `--ui ShopUI` makes its interface show a ScreenGui of StarterGui |
+| `every demo` | makes the feature `Demo`, with an example of everything below. Delete its folder after. Its window drawn in Studio needs a ScreenGui, and the command says how to make it |
 | `every studio`, `game`, `dashboard` | opens the game there. Takes the name of another place, and asks which [environment](#environments), or takes `--env test` |
 | `every fmt` | larvae fmt |
 | `every verify` | formats the code, then runs `check`, `lint`, `specs` and `typecheck`, in a few seconds. `specs` goes first: it writes the types of Lest. Run it before you say you are done |
@@ -119,6 +120,8 @@ Server code that is not named `*Service` and is not in `server/` goes to every c
 | `ShopConstants` | the fixed values of both sides | holds a secret: every client can read it |
 
 The files come from `src/automations/templates/feature`. Delete the ones a feature does not need.
+
+While `every dev` runs, an empty file gets its template by its name: make `Shop/ShopInterface.luau` in the editor, and it is an interface. This works for `*Service`, `*Controller`, `*Interface`, `*Network`, `*Constants` and `*Provider`. An interface shows the ScreenGui of its name, `ShopUI` or `Shop`, when Studio has one, and a controller requires the interface that is already in its folder. Nothing that has text in it is changed. Write the whole file at once, and the template never comes.
 
 ### A module
 
@@ -220,11 +223,11 @@ places = { lobby = 456, arena = 789 }
 - A game of one place has no `places`, and its features are right in `src/features`: `@features/Shop/ShopConstants`.
 - With several, `places` has every one, with the one where players start. The features are in `src/features/common` and `src/features/<place>`: `@features/common/Shop/ShopConstants`.
 - `every place` does the change from one to several: it moves the features to `common` and rewrites their requires.
-- Each place gets the addons, the packages, the Loaders, `src/features/common` and the folder with its name. The code of the arena is not in the lobby at all, so never test `game.PlaceId`.
+- Each place gets the addons, the packages, the Loaders, `src/features/common` and the folder with its name. The code of the arena is not in the lobby at all, so never test `game.PlaceId`. `Products.places.arena` is its id in the environment that runs.
 - `common` cannot require a place, and a place cannot require another one: move what both need to `common`. Two folders cannot have the same file either. `every check` says so.
 - Passes, products, configs and saved data belong to the game, so every place shares them.
 - larvae runs once for all the places: `default.project.json` has the features of all of them, for the editor, the typecheck and the tests. `src/automations/core/layout.luau` writes the config of each place.
-- To send players to another place, use `portal`.
+- To send players to another place, use `portal`, with the id of `Products.places`.
 
 ### Environments
 
@@ -315,9 +318,10 @@ The fields you can set on its table, before `new`:
 
 `Interface.fit()` in the children of a frame scales it with the screen, from a design made for 1280x720. It takes another resolution.
 
-For a ScreenGui that is already in StarterGui, use `stream.ui`. `ui` and `self.gui` are this ScreenGui, with the type of everything in it. Its `ResetOnSpawn` must be off in Studio.
+For a ScreenGui that is already in StarterGui, use `stream.ui`. `ui` and `self.gui` are this ScreenGui, with the type of everything in it. The server turns its `ResetOnSpawn` off, and the interface waits until everything in it has arrived. A UIScale with the tag `BetterScale` is scaled with the screen.
 
 ```luau
+const Atom = require("@pkg/atom")
 const stream = require("@addons/client/stream")
 
 const UI = stream.ui("ShopUI")
@@ -325,14 +329,16 @@ export type UI = stream.InstanceOf<typeof(UI)>
 
 function ShopInterface.new(ui: UI)
 	const self = setmetatable({
-		title = Design.atom("Shop"),
+		title = Atom.new("Shop"),
 	}, ShopInterface)
 
 	return self
 end
 
 function ShopInterface.on_start(self: ShopInterface, ui: UI)
-	self.void:add(Design(ui.Main.Title, { Text = self.title }))
+	self.void:add(self.title:observe(function(text)
+		ui.Main.Title.Text = text
+	end))
 end
 
 export type ShopInterface = typeof(ShopInterface.new(...)) & Interface.Interface<typeof(UI)>
@@ -341,7 +347,9 @@ return Interface.new(ShopInterface, UI) :: ShopInterface
 
 `new`, `on_start`, `on_open`, `on_close` and `destroy` get `ui`. An interface has no `on_init`: `Interface.new` refuses it. What `new` puts in `self` is there once the interface is ready, so its controller needs it in its dependencies. The type of `self` has no `void` or `close` inside `new`: use them in `on_start`. With a Design stream it is the instance shown now, and `self.gui` is the ScreenGui made around it. To follow a child that comes and goes, use the stream: `UI:child("Main")`.
 
-`every new Shop --ui ShopUI` makes a feature with such an interface.
+`every new Shop --ui ShopUI` makes a feature with such an interface. So does `every new Shop` when StarterGui has a `ShopUI` or a `Shop`.
+
+A signal with types, written in the table of `new`, makes the code too complex to typecheck. Give it its type first: `const picked: Signal.Signal<string> = Signal.new()`, then `picked = picked`.
 
 ### Types of the instances
 

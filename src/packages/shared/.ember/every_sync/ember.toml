@@ -1,6 +1,6 @@
 [package]
 name = "every/sync"
-version = "0.0.1"
+version = "0.0.2"
 description = "Sync sends data from the server to clients and keeps it up to date, with keys only some players see."
 repository = "every-luau/libraries"
 license = "MIT"

@@ -16,6 +16,7 @@ const ids = IDS[game.GameId] or IDS[0]
 
 return table.freeze({
 	environment = ENVIRONMENTS[game.GameId] or "main",
+	places = {},
 	passes = {
 		vip = {
 			id = ids["passes.vip"],

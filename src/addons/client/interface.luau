@@ -67,12 +67,16 @@ const Void = require("@pkg/void")
 
 	function ShopInterface.new(ui: UI)
 		const self = setmetatable({
-			coins = Design.atom(0),
+			coins = Atom.new(0),
 		}, ShopInterface)
 
-		ui.Title.Text = "Shop"
-
 		return self
+	end
+
+	function ShopInterface.on_start(self: ShopInterface, ui: UI)
+		self.void:add(self.coins:observe(function(coins)
+			ui.Main.Coins.Text = tostring(coins)
+		end))
 	end
 
 	export type ShopInterface = typeof(ShopInterface.new(...)) & Interface.Interface<typeof(UI)>
@@ -117,13 +121,14 @@ export type Interface<Shown = Plain> = {
 --[ INTERNAL ]--
 
 const CONTENT_TIME = 10
+const SCALE_TAG = "BetterScale"
 
 const windows: { [any]: true } = {}
 
 const function call(interface: any, name: string)
 	const method = interface[name]
 	if method then
-		Thread(method, interface, interface.shown)
+		Thread(method, interface, interface._shown)
 	end
 end
 
@@ -135,10 +140,26 @@ const function close_others(interface: any)
 	end
 end
 
-const function adopt(interface: any, gui: ScreenGui)
-	if gui.ResetOnSpawn then
-		error(`[Interface] turn ResetOnSpawn off on "{gui.Name}" in Studio, or Roblox replaces it on every spawn`, 0)
+const function wait_for_all(gui: ScreenGui)
+	const size = gui:GetAttribute("Size")
+	const give_up = os.clock() + CONTENT_TIME
+
+	while type(size) == "number" and #gui:GetDescendants() < size and os.clock() < give_up do
+		task.wait()
 	end
+end
+
+const function scale(interface: any, gui: ScreenGui)
+	for _, instance in gui:GetDescendants() do
+		if instance:IsA("UIScale") and instance:HasTag(SCALE_TAG) then
+			interface.void:add(BetterScale.build(instance))
+		end
+	end
+end
+
+const function adopt(interface: any, gui: ScreenGui)
+	wait_for_all(gui)
+	scale(interface, gui)
 
 	const properties: { [any]: any } = table.clone(interface.properties or {})
 	properties.Parent = nil
@@ -163,7 +184,7 @@ end
 const function build(interface: any, name: string, stream: any)
 	if not Stream.is(stream) then
 		make(interface, name, stream)
-		interface.shown = interface.gui
+		interface._shown = interface.gui
 		return
 	end
 
@@ -176,7 +197,7 @@ const function build(interface: any, name: string, stream: any)
 			content:set(value)
 
 			if value ~= nil then
-				interface.shown = value
+				interface._shown = value
 			end
 		end)
 	)
@@ -198,7 +219,7 @@ const function build(interface: any, name: string, stream: any)
 		adopt(interface, first)
 	else
 		make(interface, name, content)
-		interface.shown = interface.shown or interface.gui
+		interface._shown = interface._shown or interface.gui
 	end
 end
 
@@ -281,10 +302,10 @@ end
 	makes `interface` a child of Interface. its ScreenGui, `self.gui`, has the name
 	of the script, and is there from the `new` of `interface`
 
-	a stream that gives a ScreenGui, such as `stream.ui`, is used as it is. turn its
-	`ResetOnSpawn` off in Studio, or Roblox replaces it each time the player
-	respawns. the interface fails to start when it is on, or when the stream gives
-	nothing for 10 seconds
+	a stream that gives a ScreenGui, such as `stream.ui`, is used as it is. the Loader of
+	the server turns `ResetOnSpawn` off on all of StarterGui, so Roblox does not replace it
+	when the player respawns. a UIScale of it with the tag `BetterScale` follows the size of
+	the screen. the interface fails to start when the stream gives nothing for 10 seconds
 ]=]
 function Interface.new<T>(interface: T, stream: any, dependencies: { string }?): T & Interface<any>
 	const class = interface :: any
@@ -296,12 +317,12 @@ function Interface.new<T>(interface: T, stream: any, dependencies: { string }?):
 	const on_start: ((self: any, ui: any) -> ())? = class.on_start
 	if on_start then
 		class.on_start = function(self: any)
-			on_start(self, self.shown)
+			on_start(self, self._shown)
 		end
 	end
 
 	const construct: ((ui: any) -> any)? = class.new
-	class.on_destroy = class.destroy
+	class._on_destroy = class.destroy
 	class.new = nil
 	class.destroy = nil
 	setmetatable(class, Interface)
@@ -315,7 +336,7 @@ function Interface.new<T>(interface: T, stream: any, dependencies: { string }?):
 		build(self, name, stream)
 
 		if construct then
-			const object = construct(self.shown)
+			const object = construct(self._shown)
 			if type(object) ~= "table" then
 				error(`[Interface] the new of {name} must return self`, 0)
 			end
@@ -404,12 +425,12 @@ end
 	`self.void`. a second call does nothing
 ]=]
 function Interface.destroy(self: any)
-	if self.is_destroyed then
+	if self._is_destroyed then
 		return
 	end
 
-	self.is_destroyed = true
-	call(self, "on_destroy")
+	self._is_destroyed = true
+	call(self, "_on_destroy")
 	self.void:clean()
 end
 

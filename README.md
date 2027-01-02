@@ -24,7 +24,7 @@ embr installs these for you, at the right version:
 | [Lune](https://github.com/lune-org/lune) | runs the scripts of the project |
 | [Lest](https://github.com/lest-luau/lest) | runs the tests |
 | [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) | checks the types |
-| [every](every/README.md) | makes a game, updates its framework and finds what is wrong |
+| [every](https://github.com/every-luau/game-framework/blob/main/every/README.md) | makes a game, updates its framework and finds what is wrong |
 
 ## Install
 
@@ -80,6 +80,12 @@ Open a place in Studio, then click **Connect** in the Rojo plugin. Your code is 
 | `ShopNetwork` | what the client and the server send each other |
 | `ShopConstants` | the fixed values |
 
+You can also make the files yourself: while `every dev` runs, an empty `ShopInterface.luau` or
+`ShopService.luau` gets its template by itself.
+
+`every demo` makes a feature with an example of everything: saved data, remotes, a purchase with the
+money of the game, interfaces. Delete its folder when you have seen it.
+
 `every new Loading Provider` makes a file that runs first, before the game has loaded, for a loading
 screen.
 
@@ -94,6 +100,7 @@ Everything goes through `every`, from any folder of the game. Type it alone to s
 | `every start` | a menu of what you can do, when you do not remember a command |
 | `every dev` | builds at each save and syncs with Studio |
 | `every new Shop` | makes a feature. `every new` asks for the rest |
+| `every demo` | makes a feature with an example of everything |
 | `every publish` | shows what changes, asks, then puts the game online |
 | `every build` | makes `game.rbxl` |
 | `every studio` | opens the game in Studio |
