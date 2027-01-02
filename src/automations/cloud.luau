@@ -20,6 +20,7 @@ local project = require("./core/project")
 local report = require("./core/report")
 local show_plan = require("./commands/plan")
 local sync = require("./commands/sync")
+local watch = require("./commands/watch")
 
 local SECONDS_BETWEEN_LOOKS = 30
 
@@ -32,6 +33,8 @@ embr run cloud <command> [--env name]
   check      fails when cloud.toml is wrong or a module is not up to date
   import     adds what the experience already has to cloud.toml
   doctor     checks the setup
+  watch      writes the modules at each save, and sends it with auto_sync.
+             embr dev runs it
 
 options of sync
   --yes              does not ask, for CI
@@ -45,7 +48,7 @@ options of sync
   --archive          archives the assets that left the project
 ]]
 
-local COMMANDS = { "plan", "sync", "generate", "check", "import", "doctor" }
+local COMMANDS = { "plan", "sync", "generate", "check", "import", "doctor", "watch" }
 local FLAGS = { "yes", "wait", "now", "gradual", "draft", "overwrite-draft", "archive" }
 local VALUES = { "env", "message", "released" }
 
@@ -131,6 +134,10 @@ local function run(arguments: { string }): number
 	if not command or not table.find(COMMANDS, command) then
 		print(USAGE)
 		return if command then 1 else 0
+	end
+
+	if command == "watch" then
+		watch()
 	end
 
 	local wanted = manifest.load(options.env)

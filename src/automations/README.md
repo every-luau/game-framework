@@ -26,6 +26,23 @@ Commit `cloud.toml`, `cloud.lock.json` and the modules together.
 
 In CI, `sync` needs `--yes` and the `ROBLOX_API_KEY` environment variable.
 
+### By itself
+
+```toml
+[settings]
+auto_sync = true
+```
+
+While `embr dev` runs, each save of `cloud.toml` or of an asset writes the modules, then goes to
+Roblox after 3 quiet seconds. `"test"` sends it to the game of `[env.test]` instead. Without a game
+or a key, only the modules are written.
+
+- **Only what you just edited goes out.** A price or a config changed on the Creator Hub stays.
+- **Nothing is taken away and nothing is paid by itself.** An item deleted from `cloud.toml` and a
+  badge that costs Robux wait for `embr run sync`, and so does a config when the Creator Hub has a draft.
+- What was edited while `embr dev` was closed waits for `embr run sync` too. It says so at the start.
+- What has `after_publish` goes out by itself once the place is published.
+
 ## Good to know
 
 - **Same name, no copy.** An item that Roblox already has under this name is taken over.
@@ -199,7 +216,7 @@ menu.luau        embr start
 release.luau     embr run release
 rollback.luau    embr run rollback
 github.luau      releases, with gh
-commands/        one file per command
+commands/        one file per command. watch.luau is the one of embr dev
 core/            cloud.toml, the lock, the plan, the modules. Never talks to Roblox
 roblox/          one file per Open Cloud API
 templates/       what the generated files start from

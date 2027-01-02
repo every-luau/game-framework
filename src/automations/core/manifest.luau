@@ -49,6 +49,7 @@ export type Manifest = {
 	products: { [string]: Item },
 	badges: { [string]: Badge },
 	use_robux: boolean,
+	auto_sync: string?,
 	discord: { [string]: Channel },
 	configs: { [string]: Config },
 	asset_paths: { string },
@@ -374,7 +375,7 @@ function manifest.parse(text: string, env: string?): Manifest
 	end
 
 	local settings = raw.settings or {}
-	check_fields("settings", settings, { "use_robux" })
+	check_fields("settings", settings, { "use_robux", "auto_sync" })
 
 	if settings.use_robux ~= nil and type(settings.use_robux) ~= "boolean" then
 		fail("settings.use_robux must be true or false")
@@ -401,6 +402,13 @@ function manifest.parse(text: string, env: string?): Manifest
 		fail(`there is no [env.{chosen}], only {table.concat(files.sorted_keys(universes), ", ")}`)
 	end
 
+	local auto_sync = if settings.auto_sync == true then MAIN else settings.auto_sync
+	if auto_sync == false then
+		auto_sync = nil
+	elseif auto_sync ~= nil and (type(auto_sync) ~= "string" or not universes[auto_sync]) then
+		fail('settings.auto_sync must be true, false or the name of an environment, like "test"')
+	end
+
 	local assets = raw.assets or {}
 	check_fields("assets", assets, { "paths" })
 
@@ -418,6 +426,7 @@ function manifest.parse(text: string, env: string?): Manifest
 		products = read_items("products", raw.products or {}, PRODUCT_FIELDS, places[chosen]),
 		badges = read_badges(raw.badges or {}),
 		use_robux = settings.use_robux == true,
+		auto_sync = auto_sync,
 		discord = read_channels(raw.discord or {}),
 		configs = read_configs(raw.configs or {}),
 		asset_paths = assets.paths or {},

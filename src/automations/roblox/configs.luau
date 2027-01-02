@@ -34,7 +34,7 @@ end
 
 function configs.read(send: client.Client, universe: number): State
 	local path = string.format(PATH, universe)
-	local published = send({ method = "GET", path = path })
+	local published = send({ method = "GET", path = path, missing_ok = true })
 	local draft = send({ method = "GET", path = `{path}/draft`, missing_ok = true })
 	local state: State = { published = (published and published.entries) or {} }
 

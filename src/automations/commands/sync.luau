@@ -166,21 +166,26 @@ local function only_held(steps: { plan.Step }, known: lock.Entries): { plan.Step
 	return held
 end
 
+--- Does what was held for places that are published now, and nothing else. Says whether
+--- nothing waits any more.
+function sync.look(self: project.Project, options: Options): boolean
+	local send = self.send or error("a sync needs Roblox", 0)
+	local planned = project.plan(self)
+
+	local passes = only_held(planned.passes, self.env.passes)
+	local products = only_held(planned.products, self.env.products)
+	sync_items(self, send, "passes", passes, options)
+	sync_items(self, send, "products", products, options)
+
+	return #only_held(passes, self.env.passes) + #only_held(products, self.env.products) == 0
+end
+
 --- Waits for the places to be published, then does what was held for them, and
 --- nothing else. `load` reads the project again before each look at Roblox, so
 --- an edit or another sync in the meantime counts.
 function sync.wait(load: () -> project.Project, options: Options, pause: () -> ())
 	while true do
-		local self = load()
-		local send = self.send or error("a sync needs Roblox", 0)
-		local planned = project.plan(self)
-
-		local passes = only_held(planned.passes, self.env.passes)
-		local products = only_held(planned.products, self.env.products)
-		sync_items(self, send, "passes", passes, options)
-		sync_items(self, send, "products", products, options)
-
-		if #only_held(passes, self.env.passes) + #only_held(products, self.env.products) == 0 then
+		if sync.look(load(), options) then
 			return
 		end
 
@@ -199,7 +204,7 @@ function sync.apply(self: project.Project, planned: project.Plan, options: Optio
 	if #(planned.configs or {}) > 0 then
 		local universe = self.manifest.universe
 		local published = configs.read(send, universe).published
-		local hash = configs.stage(send, universe, project.values(self, published))
+		local hash = configs.stage(send, universe, planned.values or project.values(self, published))
 
 		if options.draft then
 			print("staged the configs, publish them on the Creator Hub")

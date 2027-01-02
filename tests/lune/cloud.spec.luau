@@ -3,6 +3,7 @@
 local serde = require("@lune/serde")
 
 local Lest = require("@lest")
+local auto = require("../../src/automations/core/auto")
 local codegen = require("../../src/automations/core/codegen")
 local import = require("../../src/automations/commands/import")
 local lock = require("../../src/automations/core/lock")
@@ -37,7 +38,7 @@ value = 100
 
 --- Roblox, in memory. `log` has what was asked to change.
 local function fake_roblox(): (any, any)
-	local state = { passes = {}, products = {}, configs = {}, draft = nil :: any, badges = {}, free = 5, log = {}, next_id = 100, versions = {} }
+	local state = { passes = {}, products = {}, configs = nil :: any, draft = nil :: any, badges = {}, free = 5, log = {}, next_id = 100, versions = {} }
 
 	local function fields(request: any): { [string]: string }
 		local read = {}
@@ -117,7 +118,11 @@ local function fake_roblox(): (any, any)
 				return if state.draft then { entries = state.draft, draftHash = "old" } else nil
 			end
 
-			return { entries = state.configs }
+			if not state.configs and not request.missing_ok then
+				error("404: no published configuration yet", 0)
+			end
+
+			return if state.configs then { entries = state.configs } else nil
 		end
 
 		local passes = string.find(request.path, "game%-passes/v1") ~= nil
@@ -463,6 +468,81 @@ describe("after_publish", function()
 		fails(vip(149, '"lobby"'), 'no place "lobby"')
 		fails(vip(149, "[]"), "passes.vip.after_publish")
 		fails("[experience]\nplaces = { root = 5 }", "experience.places.root")
+	end)
+end)
+
+describe("auto sync", function()
+	local function save(before: string, after: string, known: any, send: any): (project.Project, { string })
+		local self = project.new(manifest.parse(after), known, send)
+		local edited = auto.edited(manifest.parse(before), self.manifest)
+		local planned, left = auto.narrow(project.plan(self), edited, project.published_configs(self))
+		sync.apply(self, planned, { save = function() end })
+
+		return self, left
+	end
+
+	it("sends what was edited, and leaves the changes of the website", function()
+		local roblox, send = fake_roblox()
+		local self = run_sync(GAME, lock.parse("{}"), send)
+		local vip, coins = self.env.passes.vip.id, self.env.products.coins.id
+
+		roblox.passes[vip].price = "5"
+		roblox.configs.Health = 1
+		roblox.configs.Website = true
+
+		local after = string.gsub(GAME, "price = 49", "price = 59") .. "\n[configs.Speed]\nvalue = 16\n"
+		local _, left = save(GAME, after, self.lock, send)
+
+		expect(#left).toBe(0)
+		expect(roblox.products[coins].price).toBe("59")
+		expect(roblox.passes[vip].price).toBe("5")
+		expect(roblox.configs.Speed).toBe(16)
+		expect(roblox.configs.Health).toBe(1)
+		expect(roblox.configs.Website).toBe(true)
+	end)
+
+	it("sends nothing when nothing was edited", function()
+		local roblox, send = fake_roblox()
+		local self = run_sync(GAME, lock.parse("{}"), send)
+		roblox.configs.Health = 1
+		table.clear(roblox.log)
+
+		save(GAME, GAME, self.lock, send)
+		expect(#roblox.log).toBe(0)
+	end)
+
+	it("takes nothing away, pays nothing, and says so", function()
+		local roblox, send = fake_roblox()
+		local self = run_sync(GAME, lock.parse("{}"), send)
+		local vip = self.env.passes.vip.id
+		roblox.free = 0
+		table.clear(roblox.log)
+
+		local after = '[experience]\nuniverse = 7\n[settings]\nuse_robux = true\n[badges.a]\nname = "A"\n'
+		local again, left = save(GAME, after, self.lock, send)
+
+		expect(#left).toBe(4)
+		expect(#roblox.log).toBe(0)
+		expect(again.env.passes.vip.id).toBe(vip)
+		expect(roblox.passes[vip].isForSale).toBe("true")
+	end)
+
+	it("keeps a draft of the Creator Hub", function()
+		local roblox, send = fake_roblox()
+		local self = run_sync(GAME, lock.parse("{}"), send)
+		roblox.draft = { Health = 7 }
+
+		local _, left = save(GAME, (string.gsub(GAME, "value = 100", "value = 200")), self.lock, send)
+		expect(#left).toBe(1)
+		expect(roblox.draft.Health).toBe(7)
+		expect(roblox.configs.Health).toBe(100)
+	end)
+
+	it("is off by default, and only takes a game it knows", function()
+		expect(manifest.parse(GAME).auto_sync).toBe(nil)
+		expect(manifest.parse(`{GAME}\n[settings]\nauto_sync = true`).auto_sync).toBe("main")
+		expect(manifest.parse(`{GAME}\n[settings]\nauto_sync = "test"`).auto_sync).toBe("test")
+		fails(`{GAME}\n[settings]\nauto_sync = "arena"`, "settings.auto_sync")
 	end)
 end)
 

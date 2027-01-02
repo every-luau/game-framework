@@ -29,6 +29,7 @@ export type Plan = {
 	assets: { plan.Step },
 	configs: { configs.Change }?,
 	draft: { configs.Change }?,
+	values: configs.Values?,
 }
 
 local project = {}
@@ -122,6 +123,11 @@ function project.values(self: Project, published: configs.Values): configs.Value
 	end
 
 	return values
+end
+
+--- The configs that Roblox has now.
+function project.published_configs(self: Project): configs.Values
+	return if self.send then configs.read(self.send, self.manifest.universe).published else {}
 end
 
 function project.published(self: Project, send: client.Client): plan.Published

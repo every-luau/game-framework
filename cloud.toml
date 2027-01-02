@@ -3,6 +3,8 @@
 #   embr run plan     shows what will change
 #   embr run sync     changes it
 #
+# While `embr dev` runs, each save is sent by itself: see auto_sync below.
+#
 # Lines that start with # are off. Remove the # to use them.
 # More help: src/automations/README.md
 
@@ -26,6 +28,10 @@ universe = 0
 [settings]
 # Roblox gives 5 free badges a day. true = pay Robux for more, false = wait for tomorrow.
 use_robux = false
+
+# true = while `embr dev` runs, each save of this file goes to the real game. "test" = to the
+# game of [env.test]. What is deleted, or costs Robux, still needs `embr run sync`.
+auto_sync = true
 
 # A Discord message for each release. Put the webhook in DISCORD_WEBHOOK, never here.
 # [discord.players]
