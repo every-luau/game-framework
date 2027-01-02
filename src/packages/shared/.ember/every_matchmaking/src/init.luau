@@ -42,6 +42,7 @@
 	:::
 ]=]
 
+const Players = game:GetService("Players")
 const RunService = game:GetService("RunService")
 
 const Future = require("./packages/roblox/Future")
@@ -91,6 +92,9 @@ export type Status = tickets.Status
 	.teams { { number } } -- the UserIds of each team
 	.rating number -- the average of its players
 	.created number -- seconds since 1970
+	.size number? -- how many players each team can have
+	.region string? -- when they all have the same
+	.data any -- what [Builder:set_setup] returned
 
 	players put together by a queue. MemoryStore keeps it for 6 hours
 ]=]
@@ -111,6 +115,8 @@ export type Builder = {
 	set_range: (self: Builder, start: number, growth: number, most: number?) -> Builder,
 	set_minimum: (self: Builder, players: number, seconds: number) -> Builder,
 	set_portal: (self: Builder, portal: any) -> Builder,
+	set_region_wait: (self: Builder, seconds: number) -> Builder,
+	set_setup: (self: Builder, callback: (match: Match) -> any) -> Builder,
 	set_data: (self: Builder, callback: (match: Match) -> any) -> Builder,
 	set_mock: (self: Builder, mock: boolean) -> Builder,
 	build: (self: Builder) -> MatchQueue,
@@ -125,6 +131,8 @@ type Fields = {
 	_most: number,
 	_minimum: number?,
 	_patience: number,
+	_region_patience: number?,
+	_setup: ((match: Match) -> any)?,
 	_portal: any,
 	_data: ((match: Match) -> any)?,
 	_mock: boolean?,
@@ -239,6 +247,56 @@ end
 --[=[
 	@within MatchQueue
 	@category Builder
+	@method set_region_wait
+	@param seconds number
+	@return Builder
+	@error "set_region_wait needs a number from 0"
+
+	allows a match between two regions once both sides waited `seconds`. without
+	it, players who gave [MatchQueue:join] a region never meet those of another,
+	so a quiet region can wait for a long time
+]=]
+function BuilderClass.set_region_wait(self: Fields, seconds: number): any
+	check_positive(seconds, "set_region_wait")
+
+	self._region_patience = seconds
+	return self
+end
+
+--[=[
+	@within MatchQueue
+	@category Builder
+	@method set_setup
+	@param callback (match: Match) -> any
+	@return Builder
+	@error "set_setup needs a function"
+
+	chooses what the whole match shares, such as its map. it runs once for each
+	match, on the server that makes it, and what it returns is `match.data`
+	everywhere: on the tickets, and in the arena. it must be a value MemoryStore
+	can keep
+
+	when it errors, the players stay in the queue. a match can still be dropped
+	after it, if a player cancels at that moment, so do not count matches in it
+
+	```lua
+	:set_setup(function(match)
+		return { map = MAPS[math.random(#MAPS)] }
+	end)
+	```
+]=]
+function BuilderClass.set_setup(self: Fields, callback: (match: Match) -> any): any
+	if type(callback) ~= "function" then
+		error(`[Matchmaking] set_setup needs a function, got {typeof(callback)}`, 2)
+	end
+
+	self._setup = callback
+	return self
+end
+
+--[=[
+	@within MatchQueue
+	@category Builder
 	@method set_portal
 	@param portal Portal -- the place of the match, from the Portal library
 	@return Builder
@@ -331,9 +389,11 @@ function BuilderClass.build(self: Fields): MatchQueue
 			most = self._most,
 			minimum = self._minimum,
 			patience = self._patience,
+			region_patience = self._region_patience,
 		},
 		portal = self._portal,
 		data = self._data,
+		setup = self._setup,
 		mock = use_mock,
 	}, function(): any
 		return service.pick(use_mock)
@@ -352,7 +412,7 @@ end
 	@error "new needs a name"
 
 	starts a queue, to set up then to open with `build`. make one for each mode,
-	and one for each thing players cannot agree on, like a map or a region
+	and one for each thing players cannot agree on, like a map
 ]=]
 const function new(name: string): Builder
 	if not RunService:IsServer() then
@@ -383,7 +443,18 @@ const function find_ticket(player: Player): QueueTicket?
 	return tickets.find(player) :: any
 end
 
+const BEAT = 10
+
 local match: Future<Match?>? = nil
+local opened: {}? = nil
+
+const function read(id: string): Match?
+	const found = boards.read_match(boards.new(function(): any
+		return service.pick(nil)
+	end, ""), id)
+
+	return if found then tickets.info_of(found) else nil
+end
 
 --[=[
 	@within Matchmaking
@@ -412,14 +483,9 @@ const function get_match(): Future<Match?>
 	end
 
 	const future = Future.new(function(pass: (Match?) -> (), fail: (any) -> ())
-		const ok, result = Retryer.exp(0, 2, 5, function(): any
-			return boards.read_match(boards.new(function(): any
-				return service.pick(nil)
-			end, ""), id)
-		end)
-
+		const ok, result = Retryer.exp(0, 2, 5, read, id)
 		if ok then
-			pass(if result then table.freeze(result :: any) else nil)
+			pass(result)
 		else
 			match = nil
 			fail(`[Matchmaking] could not read the match of this server: {result}`)
@@ -431,6 +497,16 @@ const function get_match(): Future<Match?>
 	end
 
 	return future
+end
+
+const function team_of(found: Match?, user_id: any): number?
+	for team, users in if found then found.teams else {} do
+		if table.find(users, user_id) then
+			return team
+		end
+	end
+
+	return nil
 end
 
 --[=[
@@ -461,16 +537,86 @@ const function get_team(player: Person): Future<number?>
 
 	return Future.new(function(pass: (number?) -> ())
 		const found: Match? = get_match():await()
-		if found then
-			for team, users in found.teams do
-				if table.find(users, user_id :: number) then
-					pass(team)
-					return
-				end
-			end
+		const team = team_of(found, user_id)
+
+		if team or not found then
+			pass(team)
+			return
 		end
 
-		pass(nil)
+		match = nil
+		pass(team_of(get_match():await(), user_id))
+	end) :: any
+end
+
+--[=[
+	@within Matchmaking
+	@function set_open
+	@param open boolean
+	@return Future<boolean>
+	@yields
+	@error "set_open needs a boolean"
+
+	opens the match of this server to the queue, which then fills its empty
+	places with waiting players before it makes a new match, with the same rules
+	for the rating, the region and parties. call it with false once it is too
+	late to join. returns a `Future` of whether this server has a match
+
+	while it is open, whoever left, or never came, loses their place after a
+	minute. ask [Matchmaking.get_team] for each player who joins
+
+	```lua
+	Matchmaking.set_open(true)
+	task.delay(120, Matchmaking.set_open, false)
+	```
+]=]
+const function set_open(open: boolean): Future<boolean>
+	if type(open) ~= "boolean" then
+		error(`[Matchmaking] set_open needs a boolean, got {typeof(open)}`, 2)
+	end
+
+	const run = {}
+	opened = run
+
+	return Future.new(function(pass: (boolean) -> (), fail: (any) -> ())
+		const found: Match? = get_match():await()
+		if not found or not found.size then
+			pass(false)
+			return
+		end
+
+		const board = boards.new(function(): any
+			return service.pick(nil)
+		end, found.queue)
+
+		const function beat(): boolean
+			const present = {}
+			for _, player in Players:GetPlayers() do
+				table.insert(present, player.UserId)
+			end
+
+			const now = boards.set_open(board, found.id, open, present)
+			if now and opened == run then
+				match = Future.resolve(tickets.info_of(now)) :: any
+			end
+
+			return now ~= nil
+		end
+
+		const ok, result = Retryer.exp(0, 2, 5, beat)
+		if ok then
+			pass(result)
+		else
+			fail(`[Matchmaking] could not {if open then "open" else "close"} the match: {result}`)
+		end
+
+		while open and opened == run do
+			task.wait(BEAT)
+
+			if opened == run then
+				pcall(beat)
+			end
+		end
 	end) :: any
 end
 
@@ -479,5 +625,6 @@ return table.freeze({
 	find_ticket = find_ticket,
 	get_match = get_match,
 	get_team = get_team,
+	set_open = set_open,
 	Status = tickets.Status,
 })

@@ -28,6 +28,9 @@ export type MatchInfo = {
 	teams: { { number } },
 	rating: number,
 	created: number,
+	size: number?,
+	region: string?,
+	data: any,
 }
 
 export type QueueTicket = {
@@ -49,6 +52,7 @@ export type Self = {
 	_players: { Player },
 	_users: { number },
 	_rating: number,
+	_region: string?,
 	_joined: number,
 	_ended: number?,
 	_status: Status,
@@ -97,6 +101,23 @@ QueueTicket.__index = QueueTicket
 	fires with each new status, and why for `Cancelled` and `Failed`
 ]=]
 
+const ticket = {
+	Status = Status,
+}
+
+function ticket.info_of(match: boards.Match): MatchInfo
+	return table.freeze({
+		id = match.id,
+		queue = match.queue,
+		teams = match.teams,
+		rating = match.rating,
+		created = match.created,
+		size = match.size,
+		region = match.region,
+		data = match.data,
+	}) :: any
+end
+
 const function set_status(self: Self, status: Status, why: string?)
 	self._status = status
 	self._why = why
@@ -135,12 +156,13 @@ const function entry_of(self: Self): boards.Entry
 		joined = self._joined,
 		seen = self._joined,
 		rating = self._rating,
+		region = self._region,
 		users = self._users,
 	}
 end
 
 const function found(self: Self, match: MatchInfo)
-	self._match = table.freeze(match) :: any
+	self._match = match
 	set_status(self, Status.Matched)
 	self.matched:fire(match :: any)
 
@@ -180,7 +202,8 @@ const function search(self: Self)
 				end
 			end
 
-			return if entry and entry.match then boards.read_match(self._board, entry.match) else nil
+			const match = if entry and entry.match then boards.read_match(self._board, entry.match) else nil
+			return if match and boards.has(match, self._users[1]) then ticket.info_of(match) else nil
 		end)
 
 		if self._status ~= Status.Searching then
@@ -304,10 +327,6 @@ function QueueTicket.__tostring(self: Self): string
 	return `QueueTicket({self._board.name}, {self._status})`
 end
 
-const ticket = {
-	Status = Status,
-}
-
 function ticket.find(player: Player): Self?
 	return tickets[player]
 end
@@ -317,6 +336,7 @@ function ticket.new(
 	id: string,
 	players: { Player },
 	rating: number,
+	region: string?,
 	send: ((match: MatchInfo, players: { Player }) -> (boolean, string?))?
 ): Self
 	const users = {}
@@ -332,6 +352,7 @@ function ticket.new(
 		_players = players,
 		_users = users,
 		_rating = rating,
+		_region = region,
 		_joined = clock.now(),
 		_status = Status.Searching,
 		_send = send,

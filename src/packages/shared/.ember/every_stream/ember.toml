@@ -1,6 +1,6 @@
 [package]
 name = "every/stream"
-version = "0.0.1"
+version = "0.0.2"
 description = "Stream follows values over time and builds reactive code out of them."
 repository = "every-luau/libraries"
 license = "MIT"

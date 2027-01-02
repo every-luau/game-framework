@@ -1,0 +1,9 @@
+# What `embr run publish` puts on ember, for `every = "ember:every/every@..."` in the games.
+
+[tool]
+name = "every/every"
+version = "0.1.0"
+description = "Makes, checks and updates the Roblox games built on game-framework."
+tags = ["cli", "luau"]
+repository = "every-luau/game-framework"
+license = "MIT"

@@ -1,6 +1,6 @@
 [package]
 name = "every/ghost"
-version = "0.0.1"
+version = "0.0.2"
 description = "Ghost keeps an instance on the server, or sends it to one player only, where their client gets it by name."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -17,7 +17,7 @@ version = "^0.0.1"
 
 [dependencies.Observable]
 name = "every/observable"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Person]
 name = "every/person"

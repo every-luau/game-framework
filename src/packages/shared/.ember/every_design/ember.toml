@@ -1,6 +1,6 @@
 [package]
 name = "every/design"
-version = "0.0.1"
+version = "0.0.2"
 description = "Design builds reactive UI out of props, with streams, atoms, special keys, actions, control flow, keyed lists, springs and tweens."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -13,7 +13,7 @@ includes = ["src", "default.project.json", "README.md", "LICENSE"]
 
 [dependencies.Atom]
 name = "every/atom"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Connection]
 name = "every/connection"
@@ -25,7 +25,7 @@ version = "^0.0.1"
 
 [dependencies.Stream]
 name = "every/stream"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Void]
 name = "every/void"

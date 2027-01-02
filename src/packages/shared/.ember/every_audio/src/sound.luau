@@ -2,67 +2,22 @@
 
 const RunService = game:GetService("RunService")
 
-const Signal = require("../packages/roblox/Signal")
-
 const effects = require("./effects")
 const graph = require("./graph")
-const mixer = require("./mixer")
+const playback = require("./playback")
 const types = require("./types")
-
-const LOAD_TIMEOUT = 10
 
 const NO_END = 86400
 
-type Settings = {
-	_assets: { string },
-	_group: string,
-	_volume_min: number,
-	_volume_max: number,
-	_speed_min: number,
-	_speed_max: number,
-	_pitch_min: number,
-	_pitch_max: number,
-	_loop: boolean,
-	_region: NumberRange?,
-	_loop_region: NumberRange?,
-	_delay: number,
-	_fade_in: number,
-	_fade_out: number,
-	_max_playing: number?,
-	_rolloff: { [number]: number }?,
-	_effects: { [string]: { [string]: any } },
-}
-
+type Settings = playback.Settings
+type SoundSelf = playback.Sound
 type Builder = Settings & { _built: boolean }
-
-type SoundSelf = Settings & {
-	_playing: { PlaybackSelf },
-	_chain: { effects.Effect },
-}
-
-type PlaybackSelf = {
-	ended: Signal.Signal<()>,
-	_sound: SoundSelf,
-	_player: AudioPlayer,
-	_effects: { [string]: Instance },
-	_owned: { Instance },
-	_voice: mixer.Voice,
-	_connections: { RBXScriptConnection },
-	_loading: RBXScriptConnection?,
-	_asset: number,
-	_alive: boolean,
-	_started: boolean,
-	_stopping: boolean,
-}
 
 const BuilderClass = {}
 BuilderClass.__index = BuilderClass
 
 const SoundClass = {}
 SoundClass.__index = SoundClass
-
-const PlaybackClass = {}
-PlaybackClass.__index = PlaybackClass
 
 const function is_number(value: any): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -89,20 +44,10 @@ const function check_between(min: any, max: any, low: number, high: number, said
 	return min, top
 end
 
-const function check_fade(fade: any, said: string, level: number)
-	if fade ~= nil and (not is_number(fade) or fade < 0) then
-		error(`{said} takes a fade of 0 seconds or more, got {tostring(fade)}`, level + 1)
-	end
-end
-
 const function check_client(said: string, level: number)
 	if not RunService:IsClient() then
 		error(`{said} plays on the client, call it from a LocalScript`, level + 1)
 	end
-end
-
-const function random_between(min: number, max: number): number
-	return min + math.random() * (max - min)
 end
 
 const function asset_of(value: any): string?
@@ -115,227 +60,12 @@ const function asset_of(value: any): string?
 	return nil
 end
 
-const function pick(sound: SoundSelf, last: number): number
-	const count = #sound._assets
-	if count == 1 then
-		return 1
-	end
-
-	local index = math.random(1, count - 1)
-	if index >= last and last > 0 then
-		index += 1
-	end
-
-	return index
-end
-
-const function end_playback(self: PlaybackSelf)
-	if not self._alive then
-		return
-	end
-
-	self._alive = false
-	mixer.remove(self._voice)
-
-	const playing = self._sound._playing
-	const index = table.find(playing, self)
-
-	if index then
-		table.remove(playing, index)
-	end
-
-	const loading = self._loading
-	if loading then
-		loading:Disconnect()
-		self._loading = nil
-	end
-
-	for _, connection in self._connections do
-		connection:Disconnect()
-	end
-
-	for at = #self._owned, 1, -1 do
-		self._owned[at]:Destroy()
-	end
-
-	self.ended:fire()
-end
-
-const function stop(self: PlaybackSelf, fade: number)
-	if not self._alive or self._stopping then
-		return
-	end
-
-	self._stopping = true
-	const playing = self._sound._playing
-	const index = table.find(playing, self)
-
-	if index then
-		table.remove(playing, index)
-	end
-
-	if not self._started then
-		end_playback(self)
-
-		return
-	end
-
-	mixer.fade(self._voice, 0, fade, function()
-		end_playback(self)
-	end)
-end
-
-const function play_when_ready(self: PlaybackSelf)
-	const player = self._player
-	if player.IsReady then
-		player:Play()
-		return
-	end
-
-	const loading = player:GetPropertyChangedSignal("IsReady"):Connect(function()
-		if player.IsReady and self._alive then
-			const current = self._loading
-			if current then
-				current:Disconnect()
-				self._loading = nil
-			end
-
-			player:Play()
-		end
-	end)
-
-	self._loading = loading
-
-	task.delay(LOAD_TIMEOUT, function()
-		if self._loading == loading and self._alive then
-			warn(`Audio could not load {player.Asset} in {LOAD_TIMEOUT} seconds, check the asset id and that the game may use it`)
-			end_playback(self)
-		end
-	end)
-end
-
-const function start_asset(self: PlaybackSelf)
-	const sound = self._sound
-	const player = self._player
-	self._asset = pick(sound, self._asset)
-
-	player.Asset = sound._assets[self._asset]
-	player.Looping = sound._loop and #sound._assets == 1
-	player.PlaybackSpeed = random_between(sound._speed_min, sound._speed_max)
-
-	if sound._region then
-		player.PlaybackRegion = sound._region
-	end
-
-	if sound._loop_region then
-		player.LoopRegion = sound._loop_region
-	end
-
-	const shifter = self._effects.AudioPitchShifter
-	if shifter then
-		(shifter :: AudioPitchShifter).Pitch = random_between(sound._pitch_min, sound._pitch_max)
-	end
-
-	play_when_ready(self)
-end
-
-const function begin(self: PlaybackSelf, fade: number)
-	self._started = true
-	mixer.add(self._voice)
-
-	if fade > 0 then
-		mixer.fade(self._voice, 1, fade)
-	end
-
-	start_asset(self)
-end
-
-const function new_playback(
-	sound: SoundSelf,
-	player: AudioPlayer,
-	made: { [string]: Instance },
-	owned: { Instance },
-	fade: number
-): types.AudioPlayback
-	const voice: mixer.Voice = {
-		volume = random_between(sound._volume_min, sound._volume_max),
-		group = sound._group,
-		fade = if fade > 0 then 0 else 1,
-		target = 1,
-		remaining = 0,
-		apply = function(volume: number)
-			player.Volume = volume
-		end,
-		faded = nil,
-	}
-
-	const self: PlaybackSelf = {
-		ended = Signal.new(),
-		_sound = sound,
-		_player = player,
-		_effects = made,
-		_owned = owned,
-		_voice = voice,
-		_connections = {},
-		_loading = nil,
-		_asset = 0,
-		_alive = true,
-		_started = false,
-		_stopping = false,
-	}
-
-	setmetatable(self :: any, PlaybackClass)
-
-	table.insert(
-		self._connections,
-		player.Ended:Connect(function()
-			if not self._alive then
-				return
-			end
-
-			if sound._loop and not self._stopping then
-				start_asset(self)
-			else
-				end_playback(self)
-			end
-		end)
-	)
-
-	table.insert(
-		self._connections,
-		owned[#owned].Destroying:Connect(function()
-			end_playback(self)
-		end)
-	)
-
-	table.insert(sound._playing, self)
-	const max = sound._max_playing
-
-	if max then
-		while #sound._playing > max do
-			stop(sound._playing[1], sound._fade_out)
-		end
-	end
-
-	if sound._delay > 0 then
-		task.delay(sound._delay, function()
-			if self._alive then
-				begin(self, fade)
-			end
-		end)
-	else
-		begin(self, fade)
-	end
-
-	return self :: any
-end
-
 const function play_flat(sound: SoundSelf, fade: number?, said: string, level: number): types.AudioPlayback
 	check_client(said, level + 1)
-	check_fade(fade, said, level + 1)
+	playback.check_fade(fade, said, level + 1)
 	const player, made, owned = graph.flat(sound._chain)
 
-	return new_playback(sound, player, made, owned, fade or sound._fade_in)
+	return playback.new(sound, player, made, owned, fade or sound._fade_in)
 end
 
 const function play_spatial(sound: SoundSelf, where: any, fade: number?, said: string, level: number): types.AudioPlayback
@@ -348,75 +78,14 @@ const function play_spatial(sound: SoundSelf, where: any, fade: number?, said: s
 		error(`{said} takes a BasePart, an Attachment or a Vector3, got a {typeof(where)}`, level + 1)
 	end
 
-	check_fade(fade, said, level + 1)
+	playback.check_fade(fade, said, level + 1)
 	const player, made, owned = graph.spatial(where, sound._rolloff, sound._chain)
 
-	return new_playback(sound, player, made, owned, fade or sound._fade_in)
+	return playback.new(sound, player, made, owned, fade or sound._fade_in)
 end
 
 --[=[
-	@class AudioPlayback
-	@client
-
-	one play of an [AudioClip], from [AudioClip:play], [AudioClip:play_at] or
-	the same on the [Builder]. it ends on its own once the asset is over, unless
-	the sound loops
-]=]
-
---[=[
-	@within AudioPlayback
-	@prop ended Signal<()>
-
-	fires once the playback is over: the asset ended, [AudioPlayback:stop] was
-	called, or the part it played from was destroyed
-]=]
-
---[=[
-	@within AudioPlayback
-	@method get_sound
-	@return AudioClip
-
-	returns the sound this is a play of
-]=]
-function PlaybackClass.get_sound(self: PlaybackSelf): types.AudioClip
-	return self._sound :: any
-end
-
---[=[
-	@within AudioPlayback
-	@method is_playing
-	@return boolean
-
-	returns whether it is still playing, or waiting for its delay. false once
-	[AudioPlayback.ended] fired
-]=]
-function PlaybackClass.is_playing(self: PlaybackSelf): boolean
-	return self._alive
-end
-
---[=[
-	@within AudioPlayback
-	@method stop
-	@param fade number? -- seconds to fade out, [Builder:set_fade_out] by default
-	@error "stop takes a fade" -- the fade is not 0 seconds or more
-
-	stops it, after fading out. does nothing once it ended
-]=]
-function PlaybackClass.stop(self: PlaybackSelf, fade: number?)
-	check_fade(fade, "stop", 2)
-	stop(self, fade or self._sound._fade_out)
-end
-
---[=[
-	@class AudioClip
-	@client
-
-	what [Builder:build] gives: a sound to play as many times as needed, each
-	play with its own [AudioPlayback]
-]=]
-
---[=[
-	@within AudioClip
+	@within Audio
 	@method get_group
 	@return string
 
@@ -427,7 +96,7 @@ function SoundClass.get_group(self: SoundSelf): string
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@method play
 	@param fade number? -- seconds to fade in, [Builder:set_fade_in] by default
 	@return AudioPlayback
@@ -449,7 +118,7 @@ function SoundClass.play(self: SoundSelf, fade: number?): types.AudioPlayback
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@method play_at
 	@param where BasePart | Attachment | Vector3
 	@param fade number? -- seconds to fade in, [Builder:set_fade_in] by default
@@ -474,39 +143,41 @@ end
 
 const sound = {}
 
-function sound.new(assets: any): types.Builder
+function sound.new(assets: any, said: string, group: string, overlap: boolean): types.Builder
 	const list: { string } = {}
 	const given = if type(assets) == "table" then assets else { assets }
 
 	for index, value in given do
 		const asset = asset_of(value)
 		if asset == nil or type(index) ~= "number" then
-			error(`Audio.new takes an asset id or a list of them, like "rbxassetid://123" or 123, got {tostring(value)}`, 3)
+			error(`Audio.{said} takes an asset id or a list of them, like "rbxassetid://123" or 123, got {tostring(value)}`, 3)
 		end
 
 		table.insert(list, asset)
 	end
 
 	if #list == 0 then
-		error("Audio.new takes an asset id or a list of them, got an empty list", 3)
+		error(`Audio.{said} takes an asset id or a list of them, got an empty list`, 3)
 	end
 
 	const builder: Builder = {
 		_assets = list,
-		_group = "sfx",
+		_group = group,
 		_volume_min = 1,
 		_volume_max = 1,
 		_speed_min = 1,
 		_speed_max = 1,
 		_pitch_min = 1,
 		_pitch_max = 1,
-		_loop = false,
+		_loop = not overlap,
 		_region = nil,
 		_loop_region = nil,
 		_delay = 0,
-		_fade_in = 0,
-		_fade_out = 0,
-		_max_playing = nil,
+		_fade_in = if overlap then 0 else 1,
+		_fade_out = if overlap then 0 else 1,
+		_max_playing = if overlap then nil else 1,
+		_overlap = overlap,
+		_priority = 0,
 		_rolloff = nil,
 		_effects = {},
 		_built = false,
@@ -515,12 +186,13 @@ function sound.new(assets: any): types.Builder
 	return setmetatable(builder, BuilderClass) :: any
 end
 
-function sound.is(value: any): boolean
-	return type(value) == "table" and getmetatable(value) == SoundClass
+function sound.play_zone(self: any, fade: number, priority: number?): types.AudioPlayback
+	const player, made, owned = graph.flat(self._chain)
+	return playback.new(self, player, made, owned, fade, priority or self._priority)
 end
 
-function sound.is_live(playback: any): boolean
-	return playback._alive and not playback._stopping
+function sound.is(value: any): boolean
+	return type(value) == "table" and getmetatable(value) == SoundClass
 end
 
 const function snapshot(self: Builder): SoundSelf
@@ -546,6 +218,8 @@ const function snapshot(self: Builder): SoundSelf
 		_fade_in = self._fade_in,
 		_fade_out = self._fade_out,
 		_max_playing = self._max_playing,
+		_overlap = self._overlap,
+		_priority = self._priority,
 		_rolloff = if self._rolloff then table.freeze(table.clone(self._rolloff)) else nil,
 		_effects = table.freeze(set),
 		_playing = {},
@@ -561,19 +235,27 @@ const function set_effect(self: Builder, class: string, properties: { [string]: 
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@interface Builder
 	@client
 
-	what [Audio.new] returns. every setter is optional. [Builder:build] gives
-	the [AudioClip] to play again and again, and [Builder:play] plays it once
-	without building
+	what [Audio.sfx] and [Audio.music] return. every setter is optional, and
+	[Builder:build] gives the [Audio] to play
+
+	- how it sounds: [Builder:set_volume], [Builder:set_pitch], [Builder:set_speed]
+	- what plays: [Builder:set_loop], [Builder:set_region], [Builder:set_loop_region]
+	- when it plays: [Builder:set_delay], [Builder:set_fade_in], [Builder:set_fade_out]
+	- with other sounds: [Builder:set_group], [Builder:set_overlap],
+	  [Builder:set_priority], [Builder:set_max_playing]
+	- in 3D: [Builder:set_rolloff]
+	- effects: [Builder:set_echo], [Builder:set_reverb], [Builder:set_distortion],
+	  [Builder:set_equalizer], [Builder:set_tremolo], [Builder:set_chorus],
+	  [Builder:set_flanger]
 
 	```lua
-	local Shot = Audio.new({ 101, 102 })
+	local Shot = Audio.sfx({ 101, 102 })
 		:set_volume(0.8, 1)
 		:set_pitch(0.9, 1.1)
-		:set_reverb(1.5)
 		:set_rolloff(10, 200)
 		:set_max_playing(4)
 		:build()
@@ -581,15 +263,17 @@ end
 ]=]
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_group
 	@param group string
 	@return Builder
 
-	the group the sound plays in, `"sfx"` by default. [Audio.set_volume] sets
-	the volume of a group, like `"music"` or `"ui"`, for the settings of a game.
-	the zones of a group take turns, see [Audio.zone]
+	the group the sound plays in: `"sfx"` from [Audio.sfx], `"music"` from
+	[Audio.music]. [Audio.set_group_volume]
+	sets the volume of a group, like `"music"` or `"ui"`, for the settings of a game.
+	the sounds of a group that do not overlap take turns, see
+	[Builder:set_overlap]
 ]=]
 function BuilderClass.set_group(self: Builder, group: string): Builder
 	check_open(self, "set_group")
@@ -603,7 +287,7 @@ function BuilderClass.set_group(self: Builder, group: string): Builder
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_volume
 	@param min number
@@ -621,7 +305,7 @@ function BuilderClass.set_volume(self: Builder, min: number, max: number?): Buil
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_pitch
 	@param min number
@@ -634,7 +318,7 @@ end
 	plays through an AudioPitchShifter
 
 	```lua
-	Audio.new(789):set_pitch(1.1, 1.3):play()
+	Audio.sfx(789):set_pitch(1.1, 1.3):build():play()
 	```
 ]=]
 function BuilderClass.set_pitch(self: Builder, min: number, max: number?): Builder
@@ -645,7 +329,7 @@ function BuilderClass.set_pitch(self: Builder, min: number, max: number?): Build
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_speed
 	@param min number
@@ -669,13 +353,13 @@ function BuilderClass.set_speed(self: Builder, min: number, max: number?): Build
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_loop
 	@param loop boolean
 	@return Builder
 
-	plays the sound until it is stopped. a sound with a list of assets goes on
+	plays the sound until it is stopped, which [Audio.music] does by default. a sound with a list of assets goes on
 	with another one of them each time one ends, like a playlist
 ]=]
 function BuilderClass.set_loop(self: Builder, loop: boolean): Builder
@@ -690,7 +374,7 @@ function BuilderClass.set_loop(self: Builder, loop: boolean): Builder
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_region
 	@param start number -- seconds into the asset
@@ -713,7 +397,7 @@ function BuilderClass.set_region(self: Builder, start: number, finish: number?):
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_loop_region
 	@param start number -- seconds into the asset
@@ -736,7 +420,7 @@ function BuilderClass.set_loop_region(self: Builder, start: number, finish: numb
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_delay
 	@param seconds number
@@ -754,13 +438,14 @@ function BuilderClass.set_delay(self: Builder, seconds: number): Builder
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_fade_in
 	@param seconds number
 	@return Builder
 
-	how long each play fades in when it is not given a fade, 0 by default
+	how long each play fades in when it is not given a fade. 0 by default, and 1
+	for [Audio.music]
 ]=]
 function BuilderClass.set_fade_in(self: Builder, seconds: number): Builder
 	check_open(self, "set_fade_in")
@@ -771,14 +456,15 @@ function BuilderClass.set_fade_in(self: Builder, seconds: number): Builder
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_fade_out
 	@param seconds number
 	@return Builder
 
 	how long [AudioPlayback:stop] fades out when it is not given a fade, and a play
-	pushed out by [Builder:set_max_playing], 0 by default
+	pushed out by [Builder:set_max_playing]. 0 by default, and 1 for
+	[Audio.music]
 ]=]
 function BuilderClass.set_fade_out(self: Builder, seconds: number): Builder
 	check_open(self, "set_fade_out")
@@ -789,14 +475,15 @@ function BuilderClass.set_fade_out(self: Builder, seconds: number): Builder
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_max_playing
 	@param count number
 	@return Builder
 
 	the most plays of a built sound heard at once: past it, the oldest one
-	stops, like gunshots that would pile up. no limit by default
+	stops, like gunshots that would pile up. no limit by default, and 1 for
+	[Audio.music], so playing it again starts it over
 ]=]
 function BuilderClass.set_max_playing(self: Builder, count: number): Builder
 	check_open(self, "set_max_playing")
@@ -810,14 +497,73 @@ function BuilderClass.set_max_playing(self: Builder, count: number): Builder
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
+	@category Builder
+	@method set_overlap
+	@param overlap boolean
+	@return Builder
+
+	whether it plays over the other sounds of its group. true for [Audio.sfx].
+	false for [Audio.music]: the sounds of a group that do not overlap take
+	turns. the one with the highest [Builder:set_priority] plays, and the others
+	pause, then go on from where they were
+
+	```lua
+	-- the voice of a character, one line at a time
+	local Hello = Audio.sfx(501):set_group("voice"):set_overlap(false):build()
+	```
+]=]
+function BuilderClass.set_overlap(self: Builder, overlap: boolean): Builder
+	check_open(self, "set_overlap")
+
+	if type(overlap) ~= "boolean" then
+		error(`set_overlap takes a boolean, got a {typeof(overlap)}`, 2)
+	end
+
+	self._overlap = overlap
+	return self
+end
+
+--[=[
+	@within Audio
+	@category Builder
+	@method set_priority
+	@param priority number
+	@return Builder
+
+	which sound of a group plays when they take turns: the highest priority, 0
+	by default, then the last one played. it changes nothing for a sound that
+	overlaps, see [Builder:set_overlap]
+
+	```lua
+	local Theme = Audio.music(601):build()
+	local Boss = Audio.music(602):set_priority(10):build()
+
+	Theme:play()
+	local fight = Boss:play() -- the theme pauses
+	fight:stop() -- the theme goes on from where it was
+	```
+]=]
+function BuilderClass.set_priority(self: Builder, priority: number): Builder
+	check_open(self, "set_priority")
+
+	if not is_number(priority) then
+		error(`set_priority takes a number, got {tostring(priority)}`, 2)
+	end
+
+	self._priority = priority
+	return self
+end
+
+--[=[
+	@within Audio
 	@category Builder
 	@method set_rolloff
 	@param min number -- studs heard at full volume
 	@param max number -- studs where it is not heard anymore
 	@return Builder
 
-	how a sound played with [AudioClip:play_at] fades with distance: at full volume
+	how a sound played with [Audio:play_at] fades with distance: at full volume
 	up to `min` studs, then down to nothing at `max`. without it, Roblox uses
 	the default curve of an AudioEmitter
 ]=]
@@ -839,7 +585,7 @@ function BuilderClass.set_rolloff(self: Builder, min: number, max: number): Buil
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_echo
 	@param delay number -- seconds between echoes, 0.001 to 5
@@ -849,7 +595,7 @@ end
 	repeats the sound, through an AudioEcho
 
 	```lua
-	Audio.new(301):set_echo(0.3, 0.4):play() -- a shout in a canyon
+	Audio.sfx(301):set_echo(0.3, 0.4):build():play() -- a shout in a canyon
 	```
 ]=]
 function BuilderClass.set_echo(self: Builder, delay: number, feedback: number): Builder
@@ -861,7 +607,7 @@ function BuilderClass.set_echo(self: Builder, delay: number, feedback: number): 
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_reverb
 	@param decay number -- seconds the reverb takes to fade, 0.1 to 20
@@ -878,7 +624,7 @@ function BuilderClass.set_reverb(self: Builder, decay: number): Builder
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_distortion
 	@param level number -- 0 to 1
@@ -895,7 +641,7 @@ function BuilderClass.set_distortion(self: Builder, level: number): Builder
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_equalizer
 	@param low number -- decibels, -80 to 10
@@ -907,7 +653,7 @@ end
 	AudioEqualizer. 0 leaves a band as it is
 
 	```lua
-	Audio.new(401):set_equalizer(-80, 0, -80):play() -- a voice on a phone
+	Audio.sfx(401):set_equalizer(-80, 0, -80):build():play() -- a voice on a phone
 	```
 ]=]
 function BuilderClass.set_equalizer(self: Builder, low: number, mid: number, high: number): Builder
@@ -920,7 +666,7 @@ function BuilderClass.set_equalizer(self: Builder, low: number, mid: number, hig
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_tremolo
 	@param frequency number -- times a second, 0.1 to 20
@@ -939,7 +685,7 @@ function BuilderClass.set_tremolo(self: Builder, frequency: number, depth: numbe
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_chorus
 	@param depth number -- 0 to 1, up to 100 ms between the copies
@@ -958,7 +704,7 @@ function BuilderClass.set_chorus(self: Builder, depth: number, rate: number): Bu
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method set_flanger
 	@param depth number -- 0.01 to 1, up to 10 ms of delay
@@ -977,60 +723,18 @@ function BuilderClass.set_flanger(self: Builder, depth: number, rate: number): B
 end
 
 --[=[
-	@within AudioClip
+	@within Audio
 	@category Builder
 	@method build
-	@return AudioClip
+	@return Audio
 
 	gives the sound, to play as many times as needed
 ]=]
-function BuilderClass.build(self: Builder): types.AudioClip
+function BuilderClass.build(self: Builder): types.Audio
 	check_open(self, "build")
 	self._built = true
 
 	return snapshot(self) :: any
-end
-
---[=[
-	@within AudioClip
-	@category Builder
-	@method play
-	@param fade number? -- seconds to fade in, [Builder:set_fade_in] by default
-	@return AudioPlayback
-	@client
-	@error "play plays on the client" -- called on the server
-
-	plays the sound once in 2D, without building it, for a sound played in
-	one place only. the builder can still change and play again
-
-	```lua
-	Audio.new(123):set_pitch(1.5):set_volume(0.5):play()
-	```
-]=]
-function BuilderClass.play(self: Builder, fade: number?): types.AudioPlayback
-	return play_flat(snapshot(self), fade, "play", 2)
-end
-
---[=[
-	@within AudioClip
-	@category Builder
-	@method play_at
-	@param where BasePart | Attachment | Vector3
-	@param fade number? -- seconds to fade in, [Builder:set_fade_in] by default
-	@return AudioPlayback
-	@client
-	@error "play_at plays on the client" -- called on the server
-	@error "play_at takes a BasePart, an Attachment or a Vector3" -- `where` is none of them
-
-	plays the sound once in 3D from `where`, without building it, like
-	[Builder:play]
-
-	```lua
-	Audio.new(456):set_pitch(0.8, 1.2):play_at(workspace.Door)
-	```
-]=]
-function BuilderClass.play_at(self: Builder, where: types.Where, fade: number?): types.AudioPlayback
-	return play_spatial(snapshot(self), where, fade, "play_at", 2)
 end
 
 return sound

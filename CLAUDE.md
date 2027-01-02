@@ -36,6 +36,7 @@ A module that fails is warned with its trace, and does not stop the others.
 | `src/packages/` | what embr installs: `shared`, `server`, `luau` | `Packages`, `LuauPackages` |
 | `src/automations/` | the commands for Roblox, the packages and the lint rules | never |
 | `lune/` | small scripts of the project | never |
+| `every/` | the code of the `every` command, with its own CLAUDE.md. Only this repository has it, a game does not | never |
 | `tests/` | Lest specs | never |
 | `packages.toml` | the packages you add and the tools | never |
 | `patches/` | our changes to packages that are not ours, applied by `embr install` | never |
@@ -61,7 +62,7 @@ The scripts and the indices of `ember.toml` are written by hand.
 
 | Command | What it does |
 | --- | --- |
-| `embr run setup` | for a new computer: installs the packages and tools, the Rojo plugin of Studio and the editor's copies of larvae and Rojo. Then it asks for what `cloud.toml` and `.env` miss, so only a person can answer it |
+| `embr run setup` | for a new computer: installs the packages and tools, the plugins of Studio (Rojo and `every-plugin`) and the editor's copies of larvae and Rojo. Then it asks for what `cloud.toml` and `.env` miss, so only a person can answer it |
 | `embr start` | a menu of the commands below, for a person |
 | `embr dev` | with several places, takes the names of the ones to work on, and asks a person who gives none. It asks to open Studio, then cleans, builds, and watches the files, the packages and Studio. It never ends: run it in the background |
 | `embr build` | cleans, then makes `game.rbxl`, or `.places/<place>.rbxl` for each place |
@@ -84,6 +85,8 @@ The scripts and the indices of `ember.toml` are written by hand.
 | `embr run rollback` | puts an older published version online again. Takes the name of a place |
 | `embr run clean` | deletes what the build writes |
 | `embr run sourcemap` | writes `sourcemap.json` again, with `game.lock.json` in it |
+| `every update`, `version`, `diff`, `doctor` | the version of the framework in this game. `every` also takes every command above: `every verify` |
+| `embr run plugin` | puts `every-plugin` in Studio, at the version of `lune/plugin.luau` |
 | `embr run lsp` | updates the editor's copies of larvae and Rojo |
 
 ## Features
@@ -338,7 +341,6 @@ Stream.child(workspace, "Map"):child("Door"):property("Color") -- Stream<Color3?
 - Instances of the same name that differ are one type with all of them: `Frame | TextLabel` when the class changes, `TextLabel?` for a child that only some have. `IsA` picks one. These, and the names below an instance, are classes of `.luau-lsp/game.d.luau`, and VS Code asks to reload when they change. Right under a service, two classes for one name have no type.
 - A child whose name is a property, such as `Text`, has no type: rename it.
 - Never give the type of an instance to a type function of ours: Luau copies the whole Roblox API each time, and the editor takes seconds. Use `index`, which does not.
-- These types of Stream are in `patches/every_stream@0.0.1.patch`, until the library is published with them.
 
 ## Network
 

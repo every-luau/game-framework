@@ -1,6 +1,6 @@
 [package]
 name = "every/matchmaking"
-version = "0.0.1"
+version = "0.0.2"
 description = "Matchmaking puts players of every server in a queue, makes fair teams by rating, and sends each match to a server of its own."
 repository = "every-luau/libraries"
 license = "MIT"

@@ -1,6 +1,6 @@
 [package]
 name = "every/observable"
-version = "0.0.1"
+version = "0.0.2"
 description = "Observable follows a set of things that come and go, and hands out a Brio for each while it is there."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -21,7 +21,7 @@ version = "^0.0.2"
 
 [dependencies.Stream]
 name = "every/stream"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Thread]
 name = "every/thread"

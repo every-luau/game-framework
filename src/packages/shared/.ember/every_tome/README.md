@@ -4,7 +4,7 @@ Tome saves data in a DataStore the way git saves code, with commits, undo, trans
 
 a tome is a book, one page per player or per key. you make changes on a page, `commit` them, and `save` writes the commits. until the save, a commit can be undone, which makes a transaction easy: commit each step, and undo the ones before when one fails. one server holds a page at a time, so nothing writes over it. the schema fills a new page, repairs a loaded one, and refuses a commit that breaks it
 
-**[Documentation](https://every-luau.github.io/tome)**
+**[Documentation](https://every-luau.github.io/libraries/tome)**
 
 ## Installation
 
@@ -17,7 +17,7 @@ Tome = { name = "every/tome", version = "^0.0.1" }
 embr install
 ```
 
-installs [Atom](https://every-luau.github.io/atom), [Connection](https://every-luau.github.io/connection), [Future](https://every-luau.github.io/future), [Schema](https://every-luau.github.io/schema), [Signal](https://every-luau.github.io/signal), [Sync](https://every-luau.github.io/sync), [Thread](https://every-luau.github.io/thread) and [Void](https://every-luau.github.io/void) with it
+installs [Atom](https://every-luau.github.io/libraries/atom), [Connection](https://every-luau.github.io/libraries/connection), [Future](https://every-luau.github.io/libraries/future), [Schema](https://every-luau.github.io/libraries/schema), [Signal](https://every-luau.github.io/libraries/signal), [Sync](https://every-luau.github.io/libraries/sync), [Thread](https://every-luau.github.io/libraries/thread) and [Void](https://every-luau.github.io/libraries/void) with it
 
 ## Server
 

@@ -1,6 +1,6 @@
 [package]
 name = "every/observe"
-version = "0.0.1"
+version = "0.0.2"
 description = "Observe hands out a Brio for every player, character, instance, tag or value, now and later."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -13,11 +13,11 @@ includes = ["src", "default.project.json", "README.md", "LICENSE"]
 
 [dependencies.Observable]
 name = "every/observable"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Stream]
 name = "every/stream"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Void]
 name = "every/void"

@@ -1,0 +1,24 @@
+# Manifest of the `every` command. Run `embr install` and the scripts in this folder.
+
+[package]
+name = "every/cli"
+version = "0.1.0"
+private = true
+description = "The command that makes, checks and updates the games built on game-framework."
+repository = "https://github.com/every-luau/game-framework"
+license = "MIT"
+
+[target]
+environment = "lune"
+main = "src/main.luau"
+
+[tools]
+lest = "lest-luau/lest@0.6.0"
+lune = "lune-org/lune@0.11.2"
+luau-lsp = "JohnnyMorganz/luau-lsp@1.69.0"
+
+[scripts]
+build = "lune run scripts/build"
+publish = "lune run scripts/build all && lune run scripts/publish"
+test = "lest run"
+typecheck = "luau-lsp analyze --platform=standard --base-luaurc=.luaurc --ignore=vendor/** --ignore=.lest/** src scripts tests"

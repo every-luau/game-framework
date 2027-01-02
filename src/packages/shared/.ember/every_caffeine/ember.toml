@@ -1,6 +1,6 @@
 [package]
 name = "every/caffeine"
-version = "0.0.1"
+version = "0.0.2"
 description = "Caffeine keeps unanchored parts from falling asleep in Roblox physics."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -17,7 +17,7 @@ version = "^0.0.2"
 
 [dependencies.Observe]
 name = "every/observe"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [tools]
 lest = "lest-luau/lest@0.6.0"

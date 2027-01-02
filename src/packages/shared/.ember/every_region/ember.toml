@@ -1,6 +1,6 @@
 [package]
 name = "every/region"
-version = "0.0.1"
+version = "0.0.2"
 description = "Region is a shape that reports what enters and leaves it, every frame, without physics queries."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -29,7 +29,7 @@ version = "^0.0.1"
 
 [dependencies.Observe]
 name = "every/observe"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Signal]
 name = "every/signal"

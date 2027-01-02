@@ -11,15 +11,16 @@ export type Area = BasePart | Model | Folder | { contains_point: (self: any, poi
 export type AudioPlayback = {
 	ended: Signal<()>,
 
-	get_sound: (self: AudioPlayback) -> AudioClip,
+	get_audio: (self: AudioPlayback) -> Audio,
 	is_playing: (self: AudioPlayback) -> boolean,
+	is_covered: (self: AudioPlayback) -> boolean,
 	stop: (self: AudioPlayback, fade: number?) -> (),
 }
 
-export type AudioClip = {
-	get_group: (self: AudioClip) -> string,
-	play: (self: AudioClip, fade: number?) -> AudioPlayback,
-	play_at: (self: AudioClip, where: Where, fade: number?) -> AudioPlayback,
+export type Audio = {
+	get_group: (self: Audio) -> string,
+	play: (self: Audio, fade: number?) -> AudioPlayback,
+	play_at: (self: Audio, where: Where, fade: number?) -> AudioPlayback,
 }
 
 export type Builder = {
@@ -34,6 +35,8 @@ export type Builder = {
 	set_fade_in: (self: Builder, seconds: number) -> Builder,
 	set_fade_out: (self: Builder, seconds: number) -> Builder,
 	set_max_playing: (self: Builder, count: number) -> Builder,
+	set_overlap: (self: Builder, overlap: boolean) -> Builder,
+	set_priority: (self: Builder, priority: number) -> Builder,
 	set_rolloff: (self: Builder, min: number, max: number) -> Builder,
 	set_echo: (self: Builder, delay: number, feedback: number) -> Builder,
 	set_reverb: (self: Builder, decay: number) -> Builder,
@@ -42,9 +45,7 @@ export type Builder = {
 	set_tremolo: (self: Builder, frequency: number, depth: number?) -> Builder,
 	set_chorus: (self: Builder, depth: number, rate: number) -> Builder,
 	set_flanger: (self: Builder, depth: number, rate: number) -> Builder,
-	build: (self: Builder) -> AudioClip,
-	play: (self: Builder, fade: number?) -> AudioPlayback,
-	play_at: (self: Builder, where: Where, fade: number?) -> AudioPlayback,
+	build: (self: Builder) -> Audio,
 }
 
 export type AudioZone = {
@@ -57,7 +58,7 @@ export type AudioZone = {
 }
 
 export type ZoneBuilder = {
-	set_sound: (self: ZoneBuilder, sound: AudioClip) -> ZoneBuilder,
+	set_audio: (self: ZoneBuilder, audio: Audio) -> ZoneBuilder,
 	set_priority: (self: ZoneBuilder, priority: number) -> ZoneBuilder,
 	set_fade: (self: ZoneBuilder, seconds: number) -> ZoneBuilder,
 	build: (self: ZoneBuilder) -> AudioZone,

@@ -32,5 +32,14 @@ jobs:
       - name: Typecheck
         run: embr run typecheck
 
+      # Only game-framework has this folder: a game made by every does not.
+      - name: Test every
+        if: hashFiles('every/ember.toml') != ''
+        working-directory: every
+        run: |
+          embr install
+          embr test
+          embr run typecheck
+
       - name: Build
         run: embr build

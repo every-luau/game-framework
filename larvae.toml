@@ -18,6 +18,7 @@ exclude = [
 	".lest/**",
 	".vscode/**",
 	"src/automations/**",
+	"every/**",
 	"lune/**",
 	"tests/**",
 	"*.json",

@@ -1,0 +1,7 @@
+[suites.cli]
+include = ["tests/**/*.spec.luau"]
+backend = "lune"
+
+[settings]
+backend = "lune"
+timeout_ms = 60000

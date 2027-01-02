@@ -14,6 +14,7 @@ cryptography = "daily3014/cryptography@^3.1.1"
 png = "picguin/png@^"
 
 [tools]
+every = "ember:every/every@0.1.0"
 larvae = "larvae-luau/larvae@0.9.0"
 lest = "lest-luau/lest@0.6.0"
 luau-lsp = "JohnnyMorganz/luau-lsp@1.69.0"

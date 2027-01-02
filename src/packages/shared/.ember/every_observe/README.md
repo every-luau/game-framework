@@ -2,9 +2,9 @@
 
 Observe hands out a Brio for every player, character, instance, tag or value, now and later
 
-each observer returns an [Observable](https://every-luau.github.io/observable). subscribing to it gives a [Brio](https://every-luau.github.io/brio) for what already exists, then for what comes later. `brio:get_value()` reads it, and `brio:to_void()` gives a [Void](https://every-luau.github.io/void) cleaned once that thing is gone. subscribing returns a [Connection](https://every-luau.github.io/connection) that stops observing
+each observer returns an [Observable](https://every-luau.github.io/libraries/observable). subscribing to it gives a [Brio](https://every-luau.github.io/libraries/brio) for what already exists, then for what comes later. `brio:get_value()` reads it, and `brio:to_void()` gives a [Void](https://every-luau.github.io/libraries/void) cleaned once that thing is gone. subscribing returns a [Connection](https://every-luau.github.io/libraries/connection) that stops observing
 
-**[Documentation](https://every-luau.github.io/observe)**
+**[Documentation](https://every-luau.github.io/libraries/observe)**
 
 ## Installation
 
@@ -17,7 +17,7 @@ Observe = { name = "every/observe", version = "^0.0.1" }
 embr install
 ```
 
-installs [Observable](https://every-luau.github.io/observable), [Stream](https://every-luau.github.io/stream) and [Void](https://every-luau.github.io/void) with it
+installs [Observable](https://every-luau.github.io/libraries/observable), [Stream](https://every-luau.github.io/libraries/stream) and [Void](https://every-luau.github.io/libraries/void) with it
 
 ## Usage
 

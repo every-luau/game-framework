@@ -4,7 +4,7 @@ Device tells what each player plays on and with, live on the client and on the s
 
 on a client, Device reads the platform (computer, phone, tablet, console or VR), the input in use (keyboard, gamepad or touch), the buttons of the gamepad, the orientation and the size of the screen, and follows every change. each client sends what it reads to the server, which checks it, so the server knows each player too
 
-**[Documentation](https://every-luau.github.io/device)**
+**[Documentation](https://every-luau.github.io/libraries/device)**
 
 ## Installation
 

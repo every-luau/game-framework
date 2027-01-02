@@ -4,7 +4,7 @@ Matchmaking puts players of every server in a queue, makes fair teams by rating,
 
 a player or a party joins a queue from any server, and one server makes the matches for all of them. the ones who waited the longest go first, with the closest ratings, in a range that widens as they wait. a party is never split, and teams are evened out by rating
 
-**[Documentation](https://every-luau.github.io/matchmaking)**
+**[Documentation](https://every-luau.github.io/libraries/matchmaking)**
 
 ## Installation
 
@@ -17,9 +17,9 @@ Matchmaking = { name = "every/matchmaking", version = "^0.0.1" }
 embr install
 ```
 
-installs [Future](https://every-luau.github.io/future), [Global](https://every-luau.github.io/global), [Person](https://every-luau.github.io/person), [Retryer](https://every-luau.github.io/retryer) and [Signal](https://every-luau.github.io/signal) with it
+installs [Future](https://every-luau.github.io/libraries/future), [Global](https://every-luau.github.io/libraries/global), [Person](https://every-luau.github.io/libraries/person), [Retryer](https://every-luau.github.io/libraries/retryer) and [Signal](https://every-luau.github.io/libraries/signal) with it
 
-it runs on the server. [Portal](https://every-luau.github.io/portal) is not installed with it, add it to send the players
+it runs on the server. [Portal](https://every-luau.github.io/libraries/portal) is not installed with it, add it to send the players
 
 ## Usage
 
@@ -36,8 +36,8 @@ local ranked = Matchmaking.new("Ranked")
 	:build()
 
 local ticket = ranked:join(player, 1250)
--- a party stays in the same team
-local party = ranked:join({ leader, friend }, 1300)
+-- a party stays in the same team. with a rating for each, it searches closer to the best one
+local party = ranked:join({ leader, friend }, { 1300, 900 })
 
 ticket.changed:connect(function(status, why)
 	show_status(player, status, why) -- MATCHED, SENT, CANCELLED or FAILED, in Matchmaking.Status
@@ -50,6 +50,21 @@ local in_time = ticket:cancel():await()
 local info = ranked:get_info():await()
 print(info.players, info.wait) --> 34 12.5
 ```
+
+## Regions and maps
+
+```lua
+Matchmaking.new("Ranked")
+	:set_teams(2, 4)
+	:set_region_wait(30) -- after 30 seconds, regions can play together
+	:set_setup(function(match) -- once for each match
+		return { map = MAPS[math.random(#MAPS)] }
+	end)
+	:build()
+	:join(player, 1250, "EU")
+```
+
+what `set_setup` returns is `match.data` everywhere, so the whole match agrees on the map
 
 ## In the arena
 
@@ -64,7 +79,14 @@ Players.PlayerAdded:Connect(function(player)
 end)
 ```
 
-someone may never arrive, so do not wait for everyone forever. give the ratings back with [Elo](https://every-luau.github.io/elo) once it is over
+a match that lost players can take new ones from the queue, with the same rules
+
+```lua
+Matchmaking.set_open(true)
+task.delay(120, Matchmaking.set_open, false) -- too late to join
+```
+
+someone may never arrive, so do not wait for everyone forever. give the ratings back with [Elo](https://every-luau.github.io/libraries/elo) once it is over
 
 in Studio without access to MemoryStore, the queue is kept in memory. `set_teams(1, 1)` makes a match alone
 

@@ -1,6 +1,6 @@
 [package]
 name = "every/atom"
-version = "0.0.1"
+version = "0.0.2"
 description = "Atom is a value you set and follow like a stream."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -17,7 +17,7 @@ version = "^0.0.2"
 
 [dependencies.Stream]
 name = "every/stream"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Thread]
 name = "every/thread"

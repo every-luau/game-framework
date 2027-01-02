@@ -5,31 +5,45 @@
 
 	Audio plays sounds in 2D or 3D with the audio objects of Roblox, with volume groups, fades and zones
 
-	play a sound once straight from [Audio.new] with [Builder:play], or build
-	it and play it as many times as needed: in 2D with [AudioClip:play], or from a
-	part or a position with [AudioClip:play_at]. each play can take a pitch and a
-	speed at random in a range, so a sound played often does not repeat.
-	each sound is in a group, like `"music"` or `"sfx"`, whose volume
-	[Audio.set_volume] sets for the whole game. a zone plays a sound while the
-	local player is in a place, and fades between places
+	there are two kinds of sounds:
+
+	- [Audio.sfx] is a sound effect. it plays over the others, as many times as
+	  needed
+	- [Audio.music] is a music. it loops, and one plays at a time: the one with the
+	  highest priority. the others pause, then go on from where they were
+
+	both give a [Builder], whose setters say how it sounds. [Builder:build] gives
+	the `Audio`, the finished sound to keep and play
 
 	```lua
 	local Audio = require(path.to.Audio)
 
-	-- once, without building
-	Audio.new(123):set_pitch(1.5):set_volume(0.5):play()
+	local Click = Audio.sfx(123):set_volume(0.5):build()
+	local Step = Audio.sfx({ 456, 789 }):set_pitch(0.9, 1.1):build()
 
-	-- built once, played again and again
-	local Click = Audio.new("rbxassetid://123"):set_group("ui"):build()
-	local Step = Audio.new({ 456, 789 }):set_pitch(0.9, 1.1):set_rolloff(5, 60):build()
+	Click:play() -- in 2D
+	Step:play_at(character.LeftFoot) -- in 3D, from a part or a position
+	```
 
-	Click:play()
-	Step:play_at(character.LeftFoot)
+	each play gives an [AudioPlayback], to stop that play or know when it ends
 
-	local TownMusic = Audio.new(111):set_group("music"):set_loop(true):build()
-	Audio.zone(workspace.Zones.Town):set_sound(TownMusic):set_fade(2):build()
+	```lua
+	local Theme = Audio.music(111):build()
+	local Boss = Audio.music(222):set_priority(10):build()
 
-	Audio.set_volume("music", 0.5)
+	Theme:play()
+	local fight = Boss:play() -- the theme pauses
+	fight:stop() -- the theme goes on from where it was
+	```
+
+	each sound is in a group, `"sfx"` or `"music"` unless [Builder:set_group]
+	gives another one, and [Audio.set_group_volume] sets the volume of a whole
+	group, for the settings of a game. [Audio.zone] plays a sound while the local
+	player is in a place
+
+	```lua
+	Audio.set_group_volume("music", 0.5)
+	Audio.zone(workspace.Zones.Town):set_audio(Theme):build()
 	```
 
 	:::info
@@ -48,7 +62,7 @@ const zone = require("@self/zone")
 export type Where = types.Where
 export type Area = types.Area
 export type AudioPlayback = types.AudioPlayback
-export type AudioClip = types.AudioClip
+export type Audio = types.Audio
 export type Builder = types.Builder
 export type AudioZone = types.AudioZone
 export type ZoneBuilder = types.ZoneBuilder
@@ -57,7 +71,7 @@ export type ZoneBuilder = types.ZoneBuilder
 	@within Audio
 	@type Where BasePart | Attachment | Vector3
 
-	where [AudioClip:play_at] plays a sound from
+	where [Audio:play_at] plays a sound from
 ]=]
 
 --[=[
@@ -71,23 +85,44 @@ export type ZoneBuilder = types.ZoneBuilder
 
 --[=[
 	@within Audio
-	@function new
+	@function sfx
 	@param assets string | number | { string | number } -- `"rbxassetid://123"`, `123`, or a list of them
 	@return Builder
-	@error "Audio.new takes an asset id or a list of them" -- an asset is not one
+	@error "Audio.sfx takes an asset id or a list of them" -- an asset is not one
 
-	returns a builder for a sound. with a list of assets, each play takes one
-	at random, never the one played last
+	returns a builder for a sound effect, in the group `"sfx"`. it plays over
+	the other sounds, and over itself. with a list of assets, each play takes
+	one at random, never the one played last
 
 	```lua
-	local Hit = Audio.new({ 101, 102, 103 })
-		:set_volume(0.8)
-		:set_speed(0.95, 1.05)
-		:build()
+	local Hit = Audio.sfx({ 101, 102, 103 }):set_speed(0.95, 1.05):build()
+	Hit:play_at(workspace.Dummy.Head)
 	```
 ]=]
-const function new(assets: string | number | { string | number }): Builder
-	return sound.new(assets)
+const function sfx(assets: string | number | { string | number }): Builder
+	return sound.new(assets, "sfx", "sfx", true)
+end
+
+--[=[
+	@within Audio
+	@function music
+	@param assets string | number | { string | number } -- `"rbxassetid://123"`, `123`, or a list of them
+	@return Builder
+	@error "Audio.music takes an asset id or a list of them" -- an asset is not one
+
+	returns a builder for a music, in the group `"music"`. it loops, fades in and
+	out over 1 second, and takes turns with the other music of its group: the
+	highest [Builder:set_priority] plays, and at the same priority the last one
+	played. the others pause, then go on from where they were. with a list of
+	assets, it plays one after the other like a playlist
+
+	```lua
+	local Lobby = Audio.music({ 201, 202, 203 }):set_volume(0.4):build()
+	local Boss = Audio.music(204):set_priority(10):build()
+	```
+]=]
+const function music(assets: string | number | { string | number }): Builder
+	return sound.new(assets, "music", "music", false)
 end
 
 --[=[
@@ -98,16 +133,16 @@ end
 	@error "Audio.zone takes" -- the area is not one
 
 	returns a builder for a zone that plays its sound while the local player
-	is in `area`. in each group, only the zone with the highest priority
-	plays, and changing zones fades from one sound to the other. a zone with no
-	area is everywhere, for what plays outside the others
+	is in `area`. its music takes turns with the other music of its group, so
+	with a higher priority a place inside another one plays over it. a zone with
+	no area is everywhere, for what plays outside the others
 
 	```lua
-	local Wind = Audio.new(201):set_group("ambience"):set_loop(true):build()
-	local Cave = Audio.new(202):set_group("ambience"):set_loop(true):build()
+	local Wind = Audio.music(201):set_group("ambience"):build()
+	local Cave = Audio.music(202):set_group("ambience"):build()
 
-	Audio.zone():set_sound(Wind):build() -- everywhere
-	Audio.zone(workspace.Zones.Cave):set_sound(Cave):set_priority(1):set_fade(3):build()
+	Audio.zone():set_audio(Wind):build() -- everywhere
+	Audio.zone(workspace.Zones.Cave):set_audio(Cave):set_priority(1):set_fade(3):build()
 	```
 ]=]
 const function new_zone(area: Area?): ZoneBuilder
@@ -116,26 +151,26 @@ end
 
 --[=[
 	@within Audio
-	@function set_volume
+	@function set_group_volume
 	@param group string -- a group, or `"master"` for every sound
 	@param volume number
-	@error "set_volume takes" -- the group is not a name, or the volume is under 0
+	@error "set_group_volume takes" -- the group is not a name, or the volume is under 0
 
 	sets the volume of every sound of `group`, playing or not, 1 by default.
 	`"master"` multiplies every group
 
 	```lua
-	Audio.set_volume("music", settings.music_volume)
-	Audio.set_volume("master", 0) -- mutes everything
+	Audio.set_group_volume("music", settings.music_volume)
+	Audio.set_group_volume("master", 0) -- mutes everything
 	```
 ]=]
-const function set_volume(group: string, volume: number)
+const function set_group_volume(group: string, volume: number)
 	if type(group) ~= "string" or #group == 0 then
-		error(`Audio.set_volume takes the name of a group, got {tostring(group)}`, 2)
+		error(`Audio.set_group_volume takes the name of a group, got {tostring(group)}`, 2)
 	end
 
 	if type(volume) ~= "number" or volume ~= volume or volume < 0 or volume == math.huge then
-		error(`Audio.set_volume takes a volume of 0 or more, got {tostring(volume)}`, 2)
+		error(`Audio.set_group_volume takes a volume of 0 or more, got {tostring(volume)}`, 2)
 	end
 
 	mixer.set_volume(group, volume)
@@ -143,13 +178,13 @@ end
 
 --[=[
 	@within Audio
-	@function get_volume
+	@function get_group_volume
 	@param group string -- a group, or `"master"`
 	@return number
 
-	returns the volume of `group`, 1 unless [Audio.set_volume] changed it
+	returns the volume of `group`, 1 unless [Audio.set_group_volume] changed it
 ]=]
-const function get_volume(group: string): number
+const function get_group_volume(group: string): number
 	return mixer.get_volume(group)
 end
 
@@ -159,16 +194,17 @@ end
 	@param value any
 	@return boolean
 
-	returns whether `value` is a sound built with [Audio.new]
+	returns whether `value` is a sound built with [Audio.sfx] or [Audio.music]
 ]=]
 const function is(value: any): boolean
 	return sound.is(value)
 end
 
 return table.freeze({
-	new = new,
+	sfx = sfx,
+	music = music,
 	zone = new_zone,
-	set_volume = set_volume,
-	get_volume = get_volume,
+	set_group_volume = set_group_volume,
+	get_group_volume = get_group_volume,
 	is = is,
 })

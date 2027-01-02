@@ -5,7 +5,17 @@ export type Ticket = {
 	joined: number,
 	rating: number,
 	size: number,
+	region: string?,
 }
+
+export type Opening = {
+	id: string,
+	rating: number,
+	region: string?,
+	free: { number },
+}
+
+export type Seat = { ticket: Ticket, match: string, team: number }
 
 export type Settings = {
 	teams: number,
@@ -15,6 +25,7 @@ export type Settings = {
 	most: number,
 	minimum: number?,
 	patience: number,
+	region_patience: number?,
 }
 
 export type Group = { { Ticket } }
@@ -30,6 +41,73 @@ const matcher = {}
 function matcher.reach(ticket: Ticket, settings: Settings, now: number): number
 	const waited = math.max(now - ticket.joined, 0)
 	return math.min(settings.range + settings.growth * waited, settings.most)
+end
+
+const function agrees(one: Ticket, region: string?, joined: number, settings: Settings, now: number): boolean
+	if one.region == nil or region == nil or one.region == region then
+		return true
+	end
+
+	const patience = settings.region_patience or math.huge
+	return now - one.joined >= patience and now - joined >= patience
+end
+
+function matcher.party_rating(ratings: { number }): number
+	local sum, best = 0, -math.huge
+	for _, rating in ratings do
+		sum += rating
+		best = math.max(best, rating)
+	end
+
+	return (sum / #ratings + best) / 2
+end
+
+const function sort_by_wait(tickets: { Ticket }): { Ticket }
+	const queue = table.clone(tickets)
+	table.sort(queue, function(a: Ticket, b: Ticket): boolean
+		return if a.joined == b.joined then a.id < b.id else a.joined < b.joined
+	end)
+
+	return queue
+end
+
+function matcher.backfill(tickets: { Ticket }, openings: { Opening }, settings: Settings, now: number): { Seat }
+	const free: { [Opening]: { number } } = {}
+	for _, opening in openings do
+		free[opening] = table.clone(opening.free)
+	end
+
+	const seats = {}
+	for _, ticket in sort_by_wait(tickets) do
+		const reach = matcher.reach(ticket, settings, now)
+		local best: Opening? = nil
+		local best_gap, best_team = math.huge, 0
+
+		for _, opening in openings do
+			const gap = math.abs(opening.rating - ticket.rating)
+			if gap > reach or gap >= best_gap or not agrees(ticket, opening.region, -math.huge, settings, now) then
+				continue
+			end
+
+			local team, room = 0, ticket.size - 1
+			for index, count in free[opening] do
+				if count > room then
+					team, room = index, count
+				end
+			end
+
+			if team > 0 then
+				best, best_gap, best_team = opening, gap, team
+			end
+		end
+
+		if best then
+			free[best][best_team] -= ticket.size
+			table.insert(seats, { ticket = ticket, match = best.id, team = best_team })
+		end
+	end
+
+	return seats
 end
 
 const function fill(tickets: { Ticket }, slots: { number }): Group?
@@ -153,11 +231,7 @@ const function slots_for(players: number, teams: number): { number }
 end
 
 function matcher.find(tickets: { Ticket }, settings: Settings, now: number): { Group }
-	const queue = table.clone(tickets)
-	table.sort(queue, function(a: Ticket, b: Ticket): boolean
-		return if a.joined == b.joined then a.id < b.id else a.joined < b.joined
-	end)
-
+	const queue = sort_by_wait(tickets)
 	const used: { [Ticket]: boolean } = {}
 	const matches = {}
 
@@ -171,12 +245,18 @@ function matcher.find(tickets: { Ticket }, settings: Settings, now: number): { G
 
 		for _, other in queue do
 			const limit = (reach + matcher.reach(other, settings, now)) / 2
-			if other ~= oldest and not used[other] and math.abs(other.rating - oldest.rating) <= limit then
+			const near = math.abs(other.rating - oldest.rating) <= limit
+
+			if other ~= oldest and not used[other] and near and agrees(oldest, other.region, other.joined, settings, now) then
 				table.insert(close, other)
 			end
 		end
 
 		table.sort(close, function(a: Ticket, b: Ticket): boolean
+			if (a.region == oldest.region) ~= (b.region == oldest.region) then
+				return a.region == oldest.region
+			end
+
 			const one, two = math.abs(a.rating - oldest.rating), math.abs(b.rating - oldest.rating)
 			if one ~= two then
 				return one < two
@@ -189,8 +269,20 @@ function matcher.find(tickets: { Ticket }, settings: Settings, now: number): { G
 		local players = oldest.size
 
 		for index = 1, math.min(#close, CANDIDATES) do
-			table.insert(candidates, close[index])
-			players += close[index].size
+			const other = close[index]
+			local fits = true
+
+			for _, one in candidates do
+				if not agrees(one, other.region, other.joined, settings, now) then
+					fits = false
+					break
+				end
+			end
+
+			if fits then
+				table.insert(candidates, other)
+				players += other.size
+			end
 		end
 
 		const full = settings.teams * settings.size

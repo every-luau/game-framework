@@ -1,9 +1,0 @@
-{
-  "name": "every_lifecycle",
-  "tree": {
-    "$className": "Folder",
-    "src": {
-      "$path": "src"
-    }
-  }
-}

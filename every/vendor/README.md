@@ -1,0 +1,1 @@
+`kona/` is [Kona](https://github.com/0a-r4/kona-cli) 0.2.0 (`0aa105c`), MIT, without `LuteAdapter.luau` and `init.luau`, which only run on Lute. Do not change it here. Once 0.2.0 is on pesde, a dependency can replace it.

@@ -1,6 +1,6 @@
 [package]
 name = "every/tome"
-version = "0.0.1"
+version = "0.0.2"
 description = "Tome saves data in a DataStore the way git saves code, with commits, undo, transactions and a session lock."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -13,7 +13,7 @@ includes = ["src", "default.project.json", "README.md", "LICENSE"]
 
 [dependencies.Atom]
 name = "every/atom"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Connection]
 name = "every/connection"

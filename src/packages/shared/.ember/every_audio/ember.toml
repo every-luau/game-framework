@@ -1,6 +1,6 @@
 [package]
 name = "every/audio"
-version = "0.0.1"
+version = "0.0.2"
 description = "Audio plays sounds in 2D or 3D with the audio objects of Roblox, with volume groups, fades and zones."
 repository = "every-luau/libraries"
 license = "MIT"

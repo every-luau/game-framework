@@ -24,6 +24,7 @@ embr installs these for you, at the right version:
 | [Lune](https://github.com/lune-org/lune) | runs the scripts of the project |
 | [Lest](https://github.com/lest-luau/lest) | runs the tests |
 | [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp) | checks the types |
+| [every](every/README.md) | makes a game, updates its framework and finds what is wrong |
 
 ## Install
 
@@ -37,12 +38,14 @@ download. On Windows:
 
 Open a new terminal. `embr --version` has to answer.
 
-**2. Get the project.**
+**2. Make your game.** In the folder where you keep your projects:
 
 ```console
-git clone https://github.com/every-luau/game-framework.git
-cd game-framework
+embx ember:every/every create MyGame
+cd MyGame
 ```
+
+Later, `every update` brings in a new version of the framework and keeps your changes.
 
 **3. Install the rest.** The login opens your browser, and is needed for the `every/*` packages.
 
@@ -51,7 +54,7 @@ embr auth login
 embr run setup
 ```
 
-`setup` installs the packages, the tools and the Rojo plugin of Studio. Restart Studio if it was open.
+`setup` installs the packages, the tools and the plugins of Studio, Rojo and `every-plugin`. Restart Studio if it was open.
 Then it asks for the link of your game, its name, its GitHub repository and your Roblox key. Skip what
 you do not have yet: run it again later, it takes seconds and only asks for what is missing.
 

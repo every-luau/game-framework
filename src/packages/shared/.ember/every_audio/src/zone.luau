@@ -6,6 +6,7 @@ const RunService = game:GetService("RunService")
 const Signal = require("../packages/roblox/Signal")
 
 const area = require("./area")
+const playbacks = require("./playback")
 const sounds = require("./sound")
 const types = require("./types")
 
@@ -13,8 +14,8 @@ const CHECK_INTERVAL = 0.1
 
 type ZoneBuilder = {
 	_area: any,
-	_sound: types.AudioClip?,
-	_priority: number,
+	_sound: types.Audio?,
+	_priority: number?,
 	_fade: number,
 	_built: boolean,
 }
@@ -23,18 +24,12 @@ type ZoneSelf = {
 	entered: Signal.Signal<()>,
 	left: Signal.Signal<()>,
 	_area: area.Area?,
-	_sound: types.AudioClip,
-	_group: string,
-	_priority: number,
+	_sound: types.Audio,
+	_priority: number?,
 	_fade: number,
+	_playback: types.AudioPlayback?,
 	_inside: boolean,
-	_entered_at: number,
 	_alive: boolean,
-}
-
-type Layer = {
-	zone: ZoneSelf?,
-	playback: types.AudioPlayback?,
 }
 
 const BuilderClass = {}
@@ -44,11 +39,9 @@ const ZoneClass = {}
 ZoneClass.__index = ZoneClass
 
 const zones: { ZoneSelf } = {}
-const layers: { [string]: Layer } = {}
 
 local heartbeat: RBXScriptConnection? = nil
 local since_check = 0
-local entries = 0
 
 const function is_number(value: any): boolean
 	return type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
@@ -75,45 +68,13 @@ const function where_player(): Vector3?
 	return if camera then camera.CFrame.Position else nil
 end
 
-const function winner_of(group: string): ZoneSelf?
-	local best: ZoneSelf? = nil
-	for _, zone in zones do
-		if zone._group ~= group or not zone._inside then
-			continue
-		end
-
-		if
-			best == nil
-			or zone._priority > best._priority
-			or (zone._priority == best._priority and zone._entered_at > best._entered_at)
-		then
-			best = zone
-		end
-	end
-
-	return best
-end
-
-const function resolve(group: string)
-	const layer: Layer = layers[group] or { zone = nil, playback = nil }
-	layers[group] = layer
-
-	const winner = winner_of(group)
-	const current = layer.zone
-
-	if winner == current then
-		return
-	end
-
-	const fade = if winner then winner._fade elseif current then current._fade else 0
-	const playback = layer.playback
+const function stop_playing(self: ZoneSelf)
+	const playback = self._playback
+	self._playback = nil
 
 	if playback then
-		playback:stop(fade)
+		playback:stop(self._fade)
 	end
-
-	layer.zone = winner
-	layer.playback = if winner then winner._sound:play(fade) else nil
 end
 
 const function step(delta: number)
@@ -126,9 +87,11 @@ const function step(delta: number)
 	since_check = 0
 
 	const point = where_player()
-	const changed: { [string]: true } = {}
-
 	for _, zone in table.clone(zones) do
+		if not zone._alive then
+			continue
+		end
+
 		const zone_area = zone._area
 		const inside = if zone_area == nil then true elseif point then zone_area.contains(point) else false
 
@@ -137,19 +100,14 @@ const function step(delta: number)
 		end
 
 		zone._inside = inside
-		changed[zone._group] = true
 
 		if inside then
-			entries += 1
-			zone._entered_at = entries
+			zone._playback = sounds.play_zone(zone._sound, zone._fade, zone._priority)
 			zone.entered:fire()
 		else
+			stop_playing(zone)
 			zone.left:fire()
 		end
-	end
-
-	for group in changed do
-		resolve(group)
 	end
 end
 
@@ -197,25 +155,19 @@ end
 	@method is_playing
 	@return boolean
 
-	returns whether the sound of the zone is the one its group plays. false
-	when another zone of the group has a higher priority, and once a sound
-	that is not looped ended
+	returns whether the sound of the zone is heard. false while another music
+	of its group has the turn, and once a sound that is not looped ended
 ]=]
 function ZoneClass.is_playing(self: ZoneSelf): boolean
-	const layer = layers[self._group]
-	if layer == nil or layer.zone ~= self then
-		return false
-	end
-
-	const playback = layer.playback
-	return playback ~= nil and sounds.is_live(playback)
+	const playback = self._playback
+	return playback ~= nil and playbacks.is_live(playback)
 end
 
 --[=[
 	@within AudioZone
 	@method destroy
 
-	removes the zone: its sound fades out, the zone it covered plays again,
+	removes the zone: its sound fades out, the music it covered goes on,
 	and its signals are disconnected
 ]=]
 function ZoneClass.destroy(self: ZoneSelf)
@@ -235,12 +187,12 @@ function ZoneClass.destroy(self: ZoneSelf)
 		zone_area.destroy()
 	end
 
+	stop_playing(self)
+
 	if self._inside then
 		self._inside = false
 		self.left:fire()
 	end
-
-	resolve(self._group)
 
 	self.entered:destroy()
 	self.left:destroy()
@@ -261,7 +213,7 @@ function zone.new(value: any): types.ZoneBuilder
 	return setmetatable({
 		_area = value,
 		_sound = nil,
-		_priority = 0,
+		_priority = nil,
 		_fade = 1,
 		_built = false,
 	}, BuilderClass) :: any
@@ -283,24 +235,24 @@ end
 --[=[
 	@within AudioZone
 	@category ZoneBuilder
-	@method set_sound
-	@param sound AudioClip
+	@method set_audio
+	@param audio Audio
 	@return ZoneBuilder
-	@error "set_sound takes a sound" -- not a sound built with Audio.new
+	@error "set_audio takes a sound" -- not a sound built with Audio.sfx or Audio.music
 
-	the sound the zone plays, from the start each time the player comes in.
-	loop it with [Builder:set_loop] for music or ambience. its group is the
-	group of the zone: one zone plays at a time in each group, so a music zone
-	and a wind zone play together
+	the sound the zone plays, from the start each time the player comes in. an
+	[Audio.music] takes turns with the other music of its group, from a zone or
+	from [Audio:play]. an [Audio.sfx] plays over the rest, with
+	[Builder:set_loop] to go on until the player leaves
 ]=]
-function BuilderClass.set_sound(self: ZoneBuilder, sound: types.AudioClip): ZoneBuilder
-	check_open(self, "set_sound")
+function BuilderClass.set_audio(self: ZoneBuilder, audio: types.Audio): ZoneBuilder
+	check_open(self, "set_audio")
 
-	if not sounds.is(sound) then
-		error(`set_sound takes a sound built with Audio.new, got a {typeof(sound)}`, 2)
+	if not sounds.is(audio) then
+		error(`set_audio takes a sound built with Audio.sfx or Audio.music, got a {typeof(audio)}`, 2)
 	end
 
-	self._sound = sound
+	self._sound = audio
 	return self
 end
 
@@ -311,9 +263,9 @@ end
 	@param priority number
 	@return ZoneBuilder
 
-	which zone plays when the player is in several of a group: the highest
-	priority, 0 by default, then the last one entered. a house in a town plays
-	over it with a higher priority
+	the priority of the music while the zone plays it, the one of
+	[Builder:set_priority] by default. a house in a town plays over it with a
+	higher priority
 ]=]
 function BuilderClass.set_priority(self: ZoneBuilder, priority: number): ZoneBuilder
 	check_open(self, "set_priority")
@@ -353,7 +305,7 @@ end
 	@method build
 	@return AudioZone
 	@client
-	@error "build needs a sound" -- set_sound was not called
+	@error "build needs a sound" -- set_audio was not called
 	@error "zones play on the client" -- called on the server
 
 	gives the zone, which checks right away whether the player is in it
@@ -367,7 +319,7 @@ function BuilderClass.build(self: ZoneBuilder): types.AudioZone
 
 	const built_sound = self._sound
 	if built_sound == nil then
-		error("build needs a sound, give it one with set_sound", 2)
+		error("build needs a sound, give it one with set_audio", 2)
 	end
 
 	self._built = true
@@ -377,11 +329,10 @@ function BuilderClass.build(self: ZoneBuilder): types.AudioZone
 		left = Signal.new(),
 		_area = if self._area ~= nil then area.new(self._area) else nil,
 		_sound = built_sound,
-		_group = built_sound:get_group(),
 		_priority = self._priority,
 		_fade = self._fade,
 		_inside = false,
-		_entered_at = 0,
+		_playback = nil,
 		_alive = true,
 	}
 

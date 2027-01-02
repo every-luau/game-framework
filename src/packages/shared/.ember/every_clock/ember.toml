@@ -1,6 +1,6 @@
 [package]
 name = "every/clock"
-version = "0.0.1"
+version = "0.0.2"
 description = "Clock is a time that moves at a speed, the same on the server and every client."
 repository = "every-luau/libraries"
 license = "MIT"
@@ -16,7 +16,7 @@ wally = "https://github.com/UpliftGames/wally-index"
 
 [dependencies.Atom]
 name = "every/atom"
-version = "^0.0.1"
+version = "^0.0.2"
 
 [dependencies.Connection]
 name = "every/connection"

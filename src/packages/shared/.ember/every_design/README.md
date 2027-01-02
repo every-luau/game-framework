@@ -2,9 +2,9 @@
 
 Design builds reactive UI out of props, with streams, atoms, special keys, actions, control flow, keyed lists, springs and tweens
 
-a property given an atom, a [Stream](https://every-luau.github.io/stream), a Future or a ValueBase follows it, and only that property is written when it changes. special keys connect events, read properties back, set attributes and tags, and hand out the instance. children can be instances, streams, lists, futures and actions, shown on a condition, picked by a value or made one per key of a list. springs and tweens move any value toward a goal. everything goes away with the instance
+a property given an atom, a [Stream](https://every-luau.github.io/libraries/stream), a Future or a ValueBase follows it, and only that property is written when it changes. special keys connect events, read properties back, set attributes and tags, and hand out the instance. children can be instances, streams, lists, futures and actions, shown on a condition, picked by a value or made one per key of a list. springs and tweens move any value toward a goal. everything goes away with the instance
 
-**[Documentation](https://every-luau.github.io/design)**
+**[Documentation](https://every-luau.github.io/libraries/design)**
 
 ## Installation
 
@@ -17,7 +17,7 @@ Design = { name = "every/design", version = "^0.0.1" }
 embr install
 ```
 
-installs [Atom](https://every-luau.github.io/atom), [Connection](https://every-luau.github.io/connection), [Future](https://every-luau.github.io/future), [Stream](https://every-luau.github.io/stream) and [Void](https://every-luau.github.io/void) with it
+installs [Atom](https://every-luau.github.io/libraries/atom), [Connection](https://every-luau.github.io/libraries/connection), [Future](https://every-luau.github.io/libraries/future), [Stream](https://every-luau.github.io/libraries/stream) and [Void](https://every-luau.github.io/libraries/void) with it
 
 ## Usage
 

@@ -4,7 +4,7 @@ Ghost keeps an instance on the server, or sends it to one player only, where the
 
 Roblox sends everything in `workspace` to every client. Ghost hides a hitbox so no exploiter can read it, and gives each player a chest, a quest marker or a door of their own that the others never receive
 
-**[Documentation](https://every-luau.github.io/ghost)**
+**[Documentation](https://every-luau.github.io/libraries/ghost)**
 
 ## Installation
 
